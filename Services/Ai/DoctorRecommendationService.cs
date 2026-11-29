@@ -8,7 +8,7 @@ namespace ClinicSystem.Services.Ai;
 
 public class RecommendedDoctor
 {
-    public int DoctorId { get; set; }
+    public string DoctorId { get; set; } = "";
     public string Name { get; set; } = "";
     public decimal ConsultationFee { get; set; }
     public List<TimeSlot> Slots { get; set; } = new();

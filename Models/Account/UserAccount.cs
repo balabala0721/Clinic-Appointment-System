@@ -14,16 +14,17 @@ namespace ClinicSystem.Models.Account
     {
         Active,
         Blocked,
-        Deactivated
+        Inactive,
+        Deleted,
+        Pending
     }
 
     [Index("Email", IsUnique = true)]
+    [Index("PhoneNo", IsUnique = true)]
     public class User
     {
         [Key]
-        [Required]
-        [MaxLength(11)]
-        public int UserId { get; set; }
+        public string UserId { get; set; } = " ";
 
         [Required]
         [MaxLength(100)]
@@ -33,9 +34,7 @@ namespace ClinicSystem.Models.Account
         [MaxLength(50)]
         public string Email { get; set; } = " ";
 
-        [Required]
-        [MaxLength(20)]
-        public string PhoneNo { get; set; } = " ";
+        public string? PhoneNo { get; set; }
 
         [Required]
         [MaxLength(256)]
@@ -48,8 +47,8 @@ namespace ClinicSystem.Models.Account
         public AccountStatus AccountStatus { get; set; } = AccountStatus.Active;
 
         [Required]
-        public DateTime CreatedAt { get; set; }
+        public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
-        public string PhotoUrl { get; set; } = " ";
+        public string? PhotoUrl { get; set; }
     }
 }

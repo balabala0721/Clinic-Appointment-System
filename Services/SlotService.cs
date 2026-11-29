@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace ClinicSystem.Services;
 
-public record TimeSlot(int DoctorId, DateOnly Date, TimeOnly Start, TimeOnly End);
+public record TimeSlot(string DoctorId, DateOnly Date, TimeOnly Start, TimeOnly End);
 
 /// <summary>
 /// Generates bookable slots from the doctor's weekly timetable.
@@ -19,7 +19,7 @@ public class SlotService
 
     public SlotService(ClinicDbContext db) => _db = db;
 
-    public Task<List<TimeSlot>> GetAvailableSlotsAsync(int doctorId, DateOnly date) =>
+    public Task<List<TimeSlot>> GetAvailableSlotsAsync(string doctorId, DateOnly date) =>
         GetAvailableSlotsAsync(doctorId, date, date);
 
     /// <summary>
@@ -27,7 +27,7 @@ public class SlotService
     /// Loads the data for the whole range in 3 queries, then works in memory,
     /// so searching 14 days costs the same number of queries as searching 1.
     /// </summary>
-    public async Task<List<TimeSlot>> GetAvailableSlotsAsync(int doctorId, DateOnly fromDate, DateOnly toDate)
+    public async Task<List<TimeSlot>> GetAvailableSlotsAsync(string doctorId, DateOnly fromDate, DateOnly toDate)
     {
         var today = ClinicClock.Today;
         var lastBookable = today.AddDays(ClinicSettings.MaxBookingDaysAhead);
@@ -88,7 +88,7 @@ public class SlotService
     }
 
     /// <summary>Finds the slot that starts at exactly this time, or null if it isn't free.</summary>
-    public async Task<TimeSlot?> FindSlotAsync(int doctorId, DateOnly date, TimeOnly start)
+    public async Task<TimeSlot?> FindSlotAsync(string doctorId, DateOnly date, TimeOnly start)
     {
         var slots = await GetAvailableSlotsAsync(doctorId, date);
         return slots.FirstOrDefault(s => s.Start == start);

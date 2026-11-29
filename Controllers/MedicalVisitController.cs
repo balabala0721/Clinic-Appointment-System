@@ -42,11 +42,11 @@ namespace ClinicSystem.Controllers
             {
                 var doctorId = await _currentUserService.GetDoctorIdAsync();
 
-                if (!doctorId.HasValue)
+                if (string.IsNullOrWhiteSpace(doctorId))
                     return Forbid();
 
                 var doctorRecords =
-                    await _medicalVisitService.GetByDoctorIdAsync(doctorId.Value);
+                    await _medicalVisitService.GetByDoctorIdAsync(doctorId);
 
                 return View("Index", doctorRecords);
             }
@@ -55,11 +55,11 @@ namespace ClinicSystem.Controllers
             {
                 var patientId = await _currentUserService.GetPatientIdAsync();
 
-                if (!patientId.HasValue)
+                if (string.IsNullOrWhiteSpace(patientId))
                     return Forbid();
 
                 var patientRecords =
-                    await _medicalVisitService.GetByPatientIdAsync(patientId.Value);
+                    await _medicalVisitService.GetByPatientIdAsync(patientId);
 
                 return View("Index", patientRecords);
             }
@@ -69,7 +69,7 @@ namespace ClinicSystem.Controllers
 
         // ADMIN, DOCTOR, PATIENT: View one permitted record
         [Authorize(Roles = "Admin,Doctor,Patient")]
-        public async Task<IActionResult> Details(int id)
+        public async Task<IActionResult> Details(string id)
         {
             var record = await _medicalVisitService.GetByIdAsync(id);
 
@@ -80,14 +80,14 @@ namespace ClinicSystem.Controllers
             {
                 var doctorId = await _currentUserService.GetDoctorIdAsync();
 
-                if (!doctorId.HasValue || record.DoctorId != doctorId.Value)
+                if (string.IsNullOrWhiteSpace(doctorId) || record.DoctorId != doctorId)
                     return Forbid();
             }
             else if (_currentUserService.IsInRole("Patient"))
             {
                 var patientId = await _currentUserService.GetPatientIdAsync();
 
-                if (!patientId.HasValue || record.PatientId != patientId.Value)
+                if (string.IsNullOrWhiteSpace(patientId) || record.PatientId != patientId)
                     return Forbid();
             }
 
@@ -138,7 +138,7 @@ namespace ClinicSystem.Controllers
         // ADMIN: Display delete confirmation page
         [Authorize(Roles = "Admin")]
         [HttpGet]
-        public async Task<IActionResult> Delete(int id)
+        public async Task<IActionResult> Delete(string id)
         {
             var record = await _medicalVisitService.GetByIdAsync(id);
 
@@ -152,7 +152,7 @@ namespace ClinicSystem.Controllers
         // ADMIN: Display the Edit Medical Visit form
         [Authorize(Roles = "Admin")]
         [HttpGet]
-        public async Task<IActionResult> Edit(int id)
+        public async Task<IActionResult> Edit(string id)
         {
             var record = await _medicalVisitService.GetByIdAsync(id);
 
@@ -167,7 +167,7 @@ namespace ClinicSystem.Controllers
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(
-            int id,
+            string id,
             [Bind("Symptoms,Diagnosis,Treatment,FollowUpDate,Notes")]
         MedicalVisit updatedRecord)
         {
@@ -192,7 +192,7 @@ namespace ClinicSystem.Controllers
         [Authorize(Roles = "Admin")]
         [HttpPost, ActionName("Delete")]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> DeleteConfirmed(int id)
+        public async Task<IActionResult> DeleteConfirmed(string id)
         {
             var success = await _medicalVisitService.DeleteAsync(id);
 

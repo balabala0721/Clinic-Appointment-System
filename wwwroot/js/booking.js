@@ -39,7 +39,7 @@ $(function () {
         $bookBtn.prop('disabled', true);
 
         Clinic.postJson('/Appointments/Book', {
-            doctorId: parseInt($doctor.val(), 10),
+            doctorId: $doctor.val(),
             date: $date.val(),
             startTime: selectedTime,
             reason: $('#reason').val()

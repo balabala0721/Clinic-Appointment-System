@@ -3,9 +3,11 @@ namespace ClinicSystem.Models.ViewModels
 {
     public class AppointmentReportView
     {
-        public int AppointmentId { get; set; }
+        public string AppointmentId { get; set; } = "";
 
-        public int PatientId { get; set; }
+        public string PatientId { get; set; } = "";
+
+        public string DoctorId { get; set; } = "";
 
         public DateOnly AppointmentDate { get; set; }
 

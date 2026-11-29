@@ -16,13 +16,13 @@ namespace ClinicSystem.Services
 
         // CREATE
         public async Task<MedicalVisit?> CreateAsync(
-            MedicalVisit record, int createdByUserId)
+            MedicalVisit record, string createdByUserId)
         {
             // Check whether this appointment exists
-            if (record.AppointmentId.HasValue)
+            if (!string.IsNullOrWhiteSpace(record.AppointmentId))
             {
                 var appointment = await _context.Appointments
-                    .FindAsync(record.AppointmentId.Value);
+                    .FindAsync(record.AppointmentId);
 
                 if (appointment == null)
                 {
@@ -46,7 +46,8 @@ namespace ClinicSystem.Services
             else
             {
                 // Walk-in visits must have patient and doctor IDs
-                if (record.PatientId <= 0 || record.DoctorId <= 0)
+                if (string.IsNullOrWhiteSpace(record.PatientId)
+                    || string.IsNullOrWhiteSpace(record.DoctorId))
                 {
                     return null;
                 }
@@ -64,7 +65,7 @@ namespace ClinicSystem.Services
         }
 
         // GET BY ID
-        public async Task<MedicalVisit?> GetByIdAsync(int visitId)
+        public async Task<MedicalVisit?> GetByIdAsync(string visitId)
         {
             return await _context.MedicalVisits
                 .Include(r => r.Appointment)
@@ -89,7 +90,7 @@ namespace ClinicSystem.Services
 
         // GET RECORDS BY PATIENT
         public async Task<List<MedicalVisit>> GetByPatientIdAsync(
-            int patientId)
+            string patientId)
         {
             return await _context.MedicalVisits
                 .Include(r => r.Appointment)
@@ -103,7 +104,7 @@ namespace ClinicSystem.Services
 
         // UPDATE
         public async Task<bool> UpdateAsync(
-            int visitId, MedicalVisit updatedRecord)
+            string visitId, MedicalVisit updatedRecord)
         {
             var record = await _context.MedicalVisits
                 .FirstOrDefaultAsync(r =>
@@ -128,7 +129,7 @@ namespace ClinicSystem.Services
         }
 
         // DELETE (SOFT DELETE)
-        public async Task<bool> DeleteAsync(int visitId)
+        public async Task<bool> DeleteAsync(string visitId)
         {
             var record = await _context.MedicalVisits
                 .FirstOrDefaultAsync(r =>
@@ -150,7 +151,7 @@ namespace ClinicSystem.Services
 
         // SEARCH BY PATIENT ID AND VISIT DATE
         public async Task<List<MedicalVisit>> SearchAsync(
-            int? patientId,
+            string? patientId,
             DateTime? visitDate)
         {
             var query = _context.MedicalVisits
@@ -160,10 +161,10 @@ namespace ClinicSystem.Services
                 .Where(r => !r.IsDeleted)
                 .AsQueryable();
 
-            if (patientId.HasValue)
+            if (!string.IsNullOrWhiteSpace(patientId))
             {
                 query = query.Where(r =>
-                    r.PatientId == patientId.Value);
+                    r.PatientId == patientId);
             }
 
             if (visitDate.HasValue)
@@ -182,7 +183,7 @@ namespace ClinicSystem.Services
         }
 
         // GET RECORDS BY DOCTOR
-        public async Task<List<MedicalVisit>> GetByDoctorIdAsync(int doctorId)
+        public async Task<List<MedicalVisit>> GetByDoctorIdAsync(string doctorId)
         {
             return await _context.MedicalVisits
                 .Include(r => r.Patient)
