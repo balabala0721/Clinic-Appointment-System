@@ -59,7 +59,7 @@ namespace ClinicSystem.Models.ViewModels.AdminVM
 
         [Display(Name = "Id Number*")]
         [Required(ErrorMessage = "Id Number is required.")]
-        public string? IdNumber { get; set; }
+        public string IdNumber { get; set; } = " ";
 
         [Display(Name = "Gender*")]
         [Required(ErrorMessage = "Gender is required.")]
@@ -95,7 +95,8 @@ namespace ClinicSystem.Models.ViewModels.AdminVM
         [Range(1, 30, ErrorMessage = "Years of experience must be between 1 and 30.")]
         public int YearsOfExperience { get; set; } = 1;
 
-        [Display(Name = "Consultation Fee*")]
+        [Display(Name = "Consultation Fee (RM)*")]
+        [Required(ErrorMessage = "Consultation Fee is required.")]
         public decimal ConsultationFee { get; set; }
 
         [Display(Name = "Bio")]

@@ -28,11 +28,11 @@ namespace ClinicSystem.Controllers.Account
             // Check if ID number format is correct and match to ID type
             if (vm.IdType == IdType.NRIC && !Regex.IsMatch(vm.IdNumber, @"^(\d{12}|\d{6}-\d{2}-\d{4})$"))
             {
-                ModelState.AddModelError("IdNumber", "Invalid NRIC number*");
+                ModelState.AddModelError("IdNumber", "Invalid NRIC number");
             }
             else if (vm.IdType == IdType.Passport && !Regex.IsMatch(vm.IdNumber, @"^[A-Z]{2}\d{5}$"))
             {
-                ModelState.AddModelError("IdNumber", "Invalid Passport number*");
+                ModelState.AddModelError("IdNumber", "Invalid Passport number");
             }
 
             // Check if the email is already registered
@@ -53,21 +53,14 @@ namespace ClinicSystem.Controllers.Account
             }
 
             // Generate formatted UserId (USER)
-            var lastUser = await context.Users
-                .OrderByDescending(u => u.UserId)
-                .FirstOrDefaultAsync(); // Find latest ID
+            var allUserIds = await context.Users.Select(u => u.UserId).ToListAsync();
 
-            string newUserId;
+            int maxNumber = allUserIds.Where(id => id.StartsWith("USR") && int.TryParse(id.Substring(3), out _))
+                                      .Select(id => int.Parse(id.Substring(3)))
+                                      .DefaultIfEmpty(0)
+                                      .Max();
 
-            if (lastUser == null)
-            {
-                newUserId = $"USR{1:D5}"; // First ID
-            }
-            else
-            {
-                int nextNumber = int.Parse(lastUser.UserId.Substring(1)) + 1;
-                newUserId = $"USR{nextNumber:D5}"; // New ID
-            }
+            string newUserId = $"USR{(maxNumber + 1):D5}";
 
             // Create a new User entity
             var user = new User
@@ -82,21 +75,14 @@ namespace ClinicSystem.Controllers.Account
             user.PasswordHash = hasher.HashPassword(user, vm.Password);
 
             // Generate formatted PatientId (PATIENT)
-            var lastPatient = await context.Patients
-                .OrderByDescending(u => u.UserId)
-                .FirstOrDefaultAsync(); // Find latest ID
+            var allPatientIds = await context.Patients.Select(u => u.PatientId).ToListAsync();
 
-            string newPatientId;
+            int maxNumberP = allPatientIds.Where(id => id.StartsWith("PAT") && int.TryParse(id.Substring(3), out _))
+                                          .Select(id => int.Parse(id.Substring(3)))
+                                          .DefaultIfEmpty(0)
+                                          .Max();
 
-            if (lastPatient == null)
-            {
-                newPatientId = $"PAT{1:D5}"; // First ID
-            }
-            else
-            {
-                int nextNumber = int.Parse(lastPatient.PatientId.Substring(1)) + 1;
-                newPatientId = $"PAT{nextNumber:D5}"; // New ID
-            }
+            string newPatientId = $"PAT{(maxNumberP + 1):D5}";
 
             // Create a new Patient entity
             var patient = new Patient

@@ -20,6 +20,7 @@ namespace ClinicSystem.Models.Account
     }
 
     [Index("Email", IsUnique = true)]
+    [Index("PhoneNo", IsUnique = true)]
     public class User
     {
         [Key]

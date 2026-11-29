@@ -2,6 +2,9 @@
 @model ClinicSystem.Models.ViewModels.AdminVM.AccAddVM
 
 <div class="container my-5" style="max-width: 830px;">
+    <div class="mb-3">
+        <a asp-action="Index" class="text-decoration-none text-secondary fs-6 fw-medium d-inline-block mb-1 ms-0">﹤Back to Users List</a>
+    </div>
     <form asp-action="Add" asp-controller="UsersManagement" method="post">
         <!-- Users Photo -->
         <div class="card shadow-sm border rounded-3 mb-3">
@@ -192,7 +195,7 @@
                             </div>
                         </div>
                         <div class="col-md-2">
-                            <button id="add-qua-btn" type="button">+ Add another</button>
+                            <button id="add-qua-btn" type="button" class="btn btn-outline-primary btn-sm mt-1 px-3 text-nowrap">+ Add another</button>
                         </div>
                     </div>
 
@@ -223,8 +226,8 @@
             </div>
         </div>
 
-        <div>
-            <button type="submit" class="btn btn-primary btn-lg">Add</button>
+        <div class="mt-4 d-flex gap-2">
+            <button type="submit" class="btn btn-primary px-4 py-2 fw-semibold shadow-sm">Add</button>
         </div>
     </form>
 </div>

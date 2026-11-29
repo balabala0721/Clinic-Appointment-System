@@ -16,7 +16,7 @@ partial class ClinicDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261129045201_UpdateNew";
+    public override string LastMigrationId => "20261129065240_AAAA";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -175,7 +175,7 @@ partial class ClinicDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("nvarchar(256)");
 
                 b.Property<string>("PhoneNo")
-                    .HasColumnType("nvarchar(max)");
+                    .HasColumnType("nvarchar(450)");
 
                 b.Property<string>("PhotoUrl")
                     .HasColumnType("nvarchar(max)");
@@ -188,6 +188,10 @@ partial class ClinicDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("Email")
                     .IsUnique();
+
+                b.HasIndex("PhoneNo")
+                    .IsUnique()
+                    .HasFilter("[PhoneNo] IS NOT NULL");
 
                 b.ToTable("Users", t =>
                     {
