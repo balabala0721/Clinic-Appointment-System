@@ -7,9 +7,10 @@
 
 <div class="container my-5" style="max-width: 830px;">
     <div class="mb-3">
-        <a asp-action="Index" class="text-decoration-none text-secondary fs-6 fw-medium d-inline-block mb-1 ms-0">﹤Back to Users List</a>
+        <a asp-action="Index" asp-controller="UsersManagement" class="text-decoration-none text-secondary fs-6 fw-medium d-inline-block mb-1 ms-0">﹤Back to Users List</a>
     </div>
-    <form asp-action="Add" asp-controller="UsersManagement" method="post">
+    <form asp-action="Edit" asp-controller="UsersManagement" method="post">
+        <input asp-for="UserId" type="hidden" />
         <!-- Users Photo -->
         <div class="card shadow-sm border rounded-3 mb-3">
             <div class="card-body p-4">
@@ -38,21 +39,13 @@
                     </div>
 
                     <div class="col-md-4">
-                        <div class-row g-1>
-                            <label asp-for="Role" class="form-label"></label>
-                            <span asp-validation-for="Role" class="text-danger small" style="font-style:italic; font-size:small"></span>
-                        </div>
-                        <select asp-for="Role" class="form-select">
-                            <option value="">--- Select Option ---</option>
-                            @foreach (var roles in Enum.GetValues<Role>())
-                            {
-                                <option value="@roles">@roles</option>
-                            }
-                        </select>
+                        <label asp-for="Role" class="form-label"></label>
+                        <input class="form-control" value="@Model.Role" disabled />
+                        <input type="hidden" asp-for="Role" />
                     </div>
 
                     <div class="col-md-6">
-                        <div class-row g-1>
+                        <div>
                             <label asp-for="Email" class="form-label"></label>
                             <span asp-validation-for="Email" class="text-danger small" style="font-style:italic; font-size:small"></span>
                         </div>
@@ -60,7 +53,7 @@
                     </div>
 
                     <div class="col-md-6">
-                        <div class-row g-1>
+                        <div>
                             <label asp-for="PhoneNo" class="form-label"></label>
                             <span asp-validation-for="PhoneNo" class="text-danger small" style="font-style:italic; font-size:small"></span>
                         </div>
@@ -79,29 +72,18 @@
                     </div>
 
                     <div class="col-md-6">
-                        <div class-row g-1>
-                            <label asp-for="IdType" class="form-label"></label>
-                            <span asp-validation-for="IdType" class="text-danger small" style="font-style:italic; font-size:small"></span>
-                        </div>
-                        <select asp-for="IdType" class="form-select">
-                            <option value="">--- Select Option ---</option>
-                            @foreach (var IDtype in Enum.GetValues<IdType>())
-                            {
-                                <option value="@IDtype">@IDtype</option>
-                            }
-                        </select>
+                        <label asp-for="IdType" class="form-label"></label>
+                        <input class="form-control" value="@Model.IdType" disabled />
+                        <input type="hidden" asp-for="IdType" />
                     </div>
-
                     <div class="col-md-6">
-                        <div class-row g-1>
-                            <label asp-for="IdNumber" class="form-label"></label>
-                            <span asp-validation-for="IdNumber" class="text-danger small" style="font-style:italic; font-size:small"></span>
-                        </div>
-                        <input asp-for="IdNumber" class="form-control" />
+                        <label asp-for="IdNumber" class="form-label"></label>
+                        <input class="form-control" value="@Model.IdNumber" disabled />
+                        <input type="hidden" asp-for="IdNumber" />
                     </div>
 
                     <div class="col-md-4">
-                        <div class-row g-1>
+                        <div>
                             <label asp-for="Nationality" class="form-label"></label>
                             <span asp-validation-for="Nationality" class="text-danger small" style="font-style:italic; font-size:small"></span>
                         </div>
@@ -115,7 +97,7 @@
                     </div>
 
                     <div class="col-md-4">
-                        <div class-row g-1>
+                        <div>
                             <label asp-for="Gender" class="form-label"></label>
                             <span asp-validation-for="Gender" class="text-danger small" style="font-style:italic; font-size:small"></span>
                         </div>
@@ -129,7 +111,7 @@
                     </div>
 
                     <div class="col-md-4">
-                        <div class-row g-1>
+                        <div>
                             <label asp-for="DateOfBirth" class="form-label"></label>
                             <span asp-validation-for="DateOfBirth" class="text-danger small" style="font-style:italic; font-size:small"></span>
                         </div>
@@ -137,7 +119,7 @@
                     </div>
 
                     <div class="col-md-6">
-                        <div class-row g-1>
+                        <div>
                             <label asp-for="EmergencyContactName" class="form-label"></label>
                             <span asp-validation-for="EmergencyContactName" class="text-danger small" style="font-style:italic; font-size:small"></span>
                         </div>
@@ -145,7 +127,7 @@
                     </div>
 
                     <div class="col-md-6">
-                        <div class-row g-1>
+                        <div>
                             <label asp-for="EmergencyContactPhone" class="form-label"></label>
                             <span asp-validation-for="EmergencyContactPhone" class="text-danger small" style="font-style:italic; font-size:small"></span>
                         </div>
@@ -153,7 +135,7 @@
                     </div>
 
                     <div class="col-md-12">
-                        <div class-row g-1>
+                        <div>
                             <label asp-for="Address" class="form-label"></label>
                             <span asp-validation-for="Address" class="text-danger small" style="font-style:italic; font-size:small"></span>
                         </div>
@@ -177,10 +159,23 @@
                             <span asp-validation-for="Qualifications" class="text-danger small" style="font-style:italic; font-size:small"></span>
                         </div>
                         <div id="qua-wrapper">
-                            <div class="qualification-row mb-2 d-flex gap-2 align-items-center">
-                                <input asp-for="Qualifications" class="form-control qualification-input" />
-                                <button class="btn-close" type="button"></button>
-                            </div>
+                            @if (Model.Qualifications != null && Model.Qualifications.Count > 0)
+                            {
+                                foreach (var qualification in Model.Qualifications)
+                                {
+                                    <div class="qualification-row mb-2 d-flex gap-2 align-items-center">
+                                        <input type="text" name="Qualifications" value="@qualification" class="form-control qualification-input" required />
+                                        <button class="btn-close" type="button" aria-label="Remove"></button>
+                                    </div>
+                                }
+                            }
+                            else
+                            {
+                                <div class="qualification-row mb-2 d-flex gap-2 align-items-center">
+                                    <input type="text" name="Qualifications" class="form-control qualification-input" />
+                                    <button class="btn-close" type="button" aria-label="Remove"></button>
+                                </div>
+                            }
                         </div>
                         <div class="col-md-2">
                             <button id="add-qua-btn" type="button" class="btn btn-outline-primary btn-sm mt-1 px-3 text-nowrap">+ Add another</button>
@@ -215,7 +210,7 @@
         </div>
 
         <div class="mt-4 d-flex gap-2">
-            <button type="submit" class="btn btn-primary px-4 py-2 fw-semibold shadow-sm">Add</button>
+            <button type="submit" class="btn btn-primary px-4 py-2 fw-semibold shadow-sm">Save All Changes</button>
         </div>
     </form>
 </div>
@@ -230,12 +225,12 @@
             const patientCard = document.querySelector("#patientDetailsCard");
             const doctorCard = document.querySelector("#doctorDetailsCard");
 
-            if (!(roleSelect instanceof HTMLSelectElement) || !(patientCard instanceof HTMLElement) || !(doctorCard instanceof HTMLElement)) {
+            if (!(roleSelect instanceof HTMLInputElement) || !(patientCard instanceof HTMLElement) || !(doctorCard instanceof HTMLElement)) {
                 return;
             }
 
             function togglePatientCard() {
-                if (!(roleSelect instanceof HTMLSelectElement) || !(patientCard instanceof HTMLElement) || !(doctorCard instanceof HTMLElement)) {
+                if (!(roleSelect instanceof HTMLInputElement) || !(patientCard instanceof HTMLElement) || !(doctorCard instanceof HTMLElement)) {
                     return;
                 }
 
@@ -249,11 +244,11 @@
                     patientCard.style.display = "none";
                     doctorCard.style.display = "none";
                 }
+
+                doctorCard.querySelectorAll("input").forEach(i => i.disabled = roleSelect.value !== "Doctor");
             }
 
             togglePatientCard();
-
-            roleSelect.addEventListener("change", togglePatientCard);
 
             // Click add another button for multiple input and remove input
             const wrapper = document.querySelector("#qua-wrapper");
