@@ -43,9 +43,6 @@ namespace ClinicSystem.Models.ViewModels.AdminVM
         [Required(ErrorMessage = "Role is required.")]
         public Role Role { get; set; }
 
-        [DataType(DataType.DateTime)]
-        public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
-
         [Display(Name = "Profile Photo")]
         [Url(ErrorMessage = "Please enter a valid photo URL.")]
         [DataType(DataType.ImageUrl)]
@@ -93,7 +90,7 @@ namespace ClinicSystem.Models.ViewModels.AdminVM
         [Display(Name = "Years Of Experience*")]
         [Required(ErrorMessage = " Years of experience is required.")]
         [Range(1, 30, ErrorMessage = "Years of experience must be between 1 and 30.")]
-        public int YearsOfExperience { get; set; } = 1;
+        public int YearsOfExperience { get; set; }
 
         [Display(Name = "Consultation Fee (RM)*")]
         [Required(ErrorMessage = "Consultation Fee is required.")]

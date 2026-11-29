@@ -22,7 +22,17 @@ namespace ClinicSystem.Controllers.Admin
         [HttpGet]
         public async Task<IActionResult> Edit(string id)
         {
-            var user = await context.Users.FindAsync(id);
+            var user = await context.Users.FirstOrDefaultAsync(u => u.UserId == id);
+
+            var vm = new AccEditVM
+            {
+                FullName = user.FullName,
+                Email = user.Email,
+                PhoneNo = user.PhoneNo,
+                Role = user.Role,
+                CreatedAt = user.CreatedAt,
+                PhotoUrl = user.PhotoUrl
+            };
 
             return View(user);
         }
