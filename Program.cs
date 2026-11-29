@@ -31,6 +31,9 @@ builder.Services.AddScoped<SlotService>();
 builder.Services.AddScoped<AppointmentService>();
 builder.Services.AddScoped<ScheduleService>();
 
+// ---- Medical Visit Record service
+builder.Services.AddScoped<MedicalVisitService>();
+
 // ---- AI services
 builder.Services.Configure<GeminiOptions>(builder.Configuration.GetSection("Gemini"));
 builder.Services.AddHttpClient<GeminiClient>(c => c.Timeout = TimeSpan.FromSeconds(AiSettings.RequestTimeoutSeconds));

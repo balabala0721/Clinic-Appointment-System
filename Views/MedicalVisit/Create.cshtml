@@ -1,0 +1,106 @@
+﻿@model ClinicSystem.Models.Entities.MedicalVisit
+
+@{
+    ViewData["Title"] = "Create Medical Visit Record";
+}
+
+<h2>Create Medical Visit Record</h2>
+
+<div class="card">
+    <div class="card-body">
+
+        <form asp-action="Create" method="post">
+
+            <div asp-validation-summary="ModelOnly"
+                 class="text-danger"></div>
+
+            <div class="mb-3">
+                <label asp-for="AppointmentId"
+                       class="form-label">Appointment ID (Optional)</label>
+
+                <input asp-for="AppointmentId"
+                       class="form-control"
+                       type="number" />
+
+                <span asp-validation-for="AppointmentId"
+                      class="text-danger"></span>
+
+                <small class="text-muted">
+                    Leave empty for a walk-in patient.
+                    If an appointment ID is provided, patient and doctor
+                    information will be obtained from that appointment.
+                </small>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="PatientId"
+                       class="form-label">Patient ID</label>
+
+                <input asp-for="PatientId"
+                       class="form-control"
+                       type="number" />
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="DoctorId"
+                       class="form-label">Doctor ID</label>
+
+                <input asp-for="DoctorId"
+                       class="form-control"
+                       type="number" />
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Symptoms"
+                       class="form-label">Symptoms</label>
+
+                <textarea asp-for="Symptoms"
+                          class="form-control"></textarea>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Diagnosis"
+                       class="form-label">Diagnosis</label>
+
+                <textarea asp-for="Diagnosis"
+                          class="form-control"></textarea>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Treatment"
+                       class="form-label">Treatment</label>
+
+                <textarea asp-for="Treatment"
+                          class="form-control"></textarea>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="FollowUpDate"
+                       class="form-label">Follow-up Date</label>
+
+                <input asp-for="FollowUpDate"
+                       class="form-control"
+                       type="date" />
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Notes"
+                       class="form-label">Additional Notes</label>
+
+                <textarea asp-for="Notes"
+                          class="form-control"></textarea>
+            </div>
+
+            <button type="submit" class="btn btn-primary">
+                Save Record
+            </button>
+
+            <a asp-action="Index"
+               class="btn btn-secondary">
+                Cancel
+            </a>
+
+        </form>
+
+    </div>
+</div>

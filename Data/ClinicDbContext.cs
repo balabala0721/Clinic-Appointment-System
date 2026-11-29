@@ -39,7 +39,8 @@ public class ClinicDbContext : DbContext
     public DbSet<PaymentCancellationRequest> PaymentCancellationRequests => Set<PaymentCancellationRequest>();
     public DbSet<Notification> Notifications => Set<Notification>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
-    public DbSet<GeneratedReportHistory> GeneratedReportHistories { get; set; }
+    public DbSet<GeneratedReportHistory> GeneratedReportHistories
+        => Set<GeneratedReportHistory>();
     public DbSet<AppointmentReportView> AppointmentReports => Set<AppointmentReportView>();
 
     public DbSet<DrugInventoryReportView> DrugInventoryReports { get; set; }
@@ -80,10 +81,10 @@ public class ClinicDbContext : DbContext
         modelBuilder.Entity<Patient>(e =>
         {
             e.ToTable("Patients", t => t.HasCheckConstraint("CK_Patients_Gender", "[Gender] IN ('Male','Female')"));
-            e.HasOne<User>().WithMany().HasForeignKey(p => p.UserId);
+            e.HasOne(p => p.User).WithOne().HasForeignKey<Patient>(p => p.UserId);
+            e.Navigation(p => p.User).AutoInclude();       // name/phone/email live on User - always load it
             e.HasIndex(p => p.UserId).IsUnique();          // one patient profile per login
             e.HasIndex(p => p.IdNumber).IsUnique();        // EF makes nullable unique indexes ignore NULLs
-            e.Property(p => p.User.CreatedAt).HasDefaultValueSql(UtcNowSql);
         });
 
         // ---------------------------------------------------------- doctors
@@ -96,7 +97,8 @@ public class ClinicDbContext : DbContext
         modelBuilder.Entity<Doctor>(e =>
         {
             e.ToTable("Doctors");
-            e.HasOne<User>().WithMany().HasForeignKey(d => d.UserId);
+            e.HasOne(d => d.User).WithOne().HasForeignKey<Doctor>(d => d.UserId);
+            e.Navigation(d => d.User).AutoInclude();       // name/phone/email live on User - always load it
             e.HasIndex(d => d.UserId).IsUnique();
             e.HasOne(d => d.Specialisation).WithMany().HasForeignKey(d => d.SpecialisationId);
         });
@@ -255,6 +257,18 @@ public class ClinicDbContext : DbContext
         {
             e.HasNoKey();
             e.ToView("vw_PaymentReport");
+        });
+
+        modelBuilder.Entity<GeneratedReportHistory>(e =>
+        {
+            e.ToTable("GeneratedReportHistories");
+
+            e.HasKey(r => r.ReportId);
+
+            e.HasOne(r => r.User)
+                .WithMany()
+                .HasForeignKey(r => r.UserId)
+                .OnDelete(DeleteBehavior.Restrict);
         });
 
 

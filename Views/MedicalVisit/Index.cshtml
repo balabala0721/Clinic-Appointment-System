@@ -1,0 +1,67 @@
+﻿@model List<ClinicSystem.Models.Entities.MedicalVisit>
+
+@{
+    ViewData["Title"] = "Medical Visit Records";
+}
+
+<h2>Medical Visit Records</h2>
+
+@if (User.IsInRole("Admin"))
+{
+    <p>View and manage all medical visit records in the system.</p>
+}
+else if (User.IsInRole("Doctor"))
+{
+    <p>View medical visit records associated with your patients.</p>
+}
+else if (User.IsInRole("Patient"))
+{
+    <p>View your own medical visit history.</p>
+}
+
+@if (Model == null || !Model.Any())
+{
+    <div class="alert alert-info">
+        No medical visit records found.
+    </div>
+}
+else
+{
+    <table class="table table-bordered table-striped">
+        <thead>
+            <tr>
+                <th>Visit ID</th>
+                <th>Patient ID</th>
+                <th>Doctor ID</th>
+                <th>Visit Date</th>
+                <th>Diagnosis</th>
+                <th>Follow-up Date</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            @foreach (var record in Model)
+            {
+                <tr>
+                    <td>@record.VisitId</td>
+                    <td>@record.PatientId</td>
+                    <td>@record.DoctorId</td>
+                    <td>@record.VisitDate.ToString("dd/MM/yyyy")</td>
+                    <td>@(record.Diagnosis ?? "Not provided")</td>
+                    <td>
+                        @(record.FollowUpDate?.ToString("dd/MM/yyyy") ?? "None")
+                    </td>
+                    <td>
+                        <a asp-controller="MedicalVisit"
+                           asp-action="Details"
+                           asp-route-id="@record.VisitId"
+                           class="btn btn-primary btn-sm">
+                            Details
+                        </a>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
