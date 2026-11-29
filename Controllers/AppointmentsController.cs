@@ -30,7 +30,7 @@ public class AppointmentsController : Controller
     // ------------------------------------------------------------- patient
 
     [Authorize(Roles = Roles.Patient)]
-    public async Task<IActionResult> Book(int? doctorId, DateOnly? date)
+    public async Task<IActionResult> Book(string? doctorId, DateOnly? date)
     {
         var today = ClinicClock.Today;
         var vm = new BookPageViewModel
@@ -48,7 +48,7 @@ public class AppointmentsController : Controller
 
     /// <summary>AJAX: free slots for one doctor on one date. Used by Book and reschedule.</summary>
     [HttpGet]
-    public async Task<IActionResult> Slots(int doctorId, DateOnly date)
+    public async Task<IActionResult> Slots(string doctorId, DateOnly date)
     {
         var slots = await _slots.GetAvailableSlotsAsync(doctorId, date);
         return Json(slots.Select(s => new
@@ -66,7 +66,7 @@ public class AppointmentsController : Controller
         var patientId = await _me.GetPatientIdAsync();
         if (patientId == null) return Json(new { success = false, message = "Patient profile not found." });
 
-        var result = await _appointments.BookAsync(patientId.Value, request.DoctorId, request.Date,
+        var result = await _appointments.BookAsync(patientId, request.DoctorId, request.Date,
             request.StartTime, request.Reason, _me.UserId);
         return Json(new { success = result.Success, message = result.Message });
     }
@@ -76,7 +76,7 @@ public class AppointmentsController : Controller
     {
         var patientId = await _me.GetPatientIdAsync();
         if (patientId == null) return Forbid();
-        return View(await _appointments.GetPatientAppointmentsAsync(patientId.Value));
+        return View(await _appointments.GetPatientAppointmentsAsync(patientId));
     }
 
     // ---------------------------------------------- shared: patient + staff
@@ -105,7 +105,7 @@ public class AppointmentsController : Controller
     /// Patients may only touch their own appointments (PatientId returned);
     /// staff/admin may touch any (PatientId = null).
     /// </summary>
-    private async Task<(bool Forbidden, int? PatientId)> OwnerPatientIdAsync()
+    private async Task<(bool Forbidden, string? PatientId)> OwnerPatientIdAsync()
     {
         if (_me.IsInRole(Roles.Staff) || _me.IsInRole(Roles.Admin)) return (false, null);
         var patientId = await _me.GetPatientIdAsync();
@@ -115,7 +115,7 @@ public class AppointmentsController : Controller
     // --------------------------------------------------------------- admin
 
     [Authorize(Roles = Roles.Admin)]
-    public async Task<IActionResult> Manage(DateOnly? date, int? doctorId, string? patientName, string? status, int page = 1)
+    public async Task<IActionResult> Manage(DateOnly? date, string? doctorId, string? patientName, string? status, int page = 1)
     {
         var vm = new ManageAppointmentsViewModel
         {
@@ -157,10 +157,10 @@ public class AppointmentsController : Controller
     // ------------------------------------------------------- status (shared)
 
     [HttpPost, Authorize(Roles = Roles.Admin + "," + Roles.Doctor), ValidateAntiForgeryToken]
-    public async Task<IActionResult> UpdateStatus(int id, string status, string? returnUrl)
+    public async Task<IActionResult> UpdateStatus(string id, string status, string? returnUrl)
     {
         // Doctors: restricted to their own appointments and doctor-only transitions.
-        int? doctorId = null;
+        string? doctorId = null;
         if (_me.IsInRole(Roles.Doctor) && !_me.IsInRole(Roles.Staff) && !_me.IsInRole(Roles.Admin))
         {
             doctorId = await _me.GetDoctorIdAsync();
@@ -170,6 +170,6 @@ public class AppointmentsController : Controller
         var result = await _appointments.UpdateStatusAsync(id, status, doctorId);
         TempData[result.Success ? "Success" : "Error"] = result.Message;
         if (Url.IsLocalUrl(returnUrl)) return Redirect(returnUrl);
-        return doctorId.HasValue ? RedirectToAction(nameof(Doctor)) : RedirectToAction(nameof(Manage));
+        return doctorId != null ? RedirectToAction(nameof(Doctor)) : RedirectToAction(nameof(Manage));
     }
 }

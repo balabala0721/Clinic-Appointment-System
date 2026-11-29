@@ -21,7 +21,7 @@ namespace ClinicSystem.Models.Account
     public class User
     {
         [Key]
-        public int UserId { get; set; }
+        public string UserId { get; set; } = "";
 
         [Required]
         [MaxLength(100)]

@@ -28,7 +28,7 @@ public class DoctorSchedulesController : Controller
     // Only Admin can CHANGE timetables or leave - those affect every booking.
 
     [Authorize(Roles = Roles.StaffOrAdmin)]
-    public async Task<IActionResult> Index(int? specialisationId, string? search)
+    public async Task<IActionResult> Index(string? specialisationId, string? search)
     {
         var doctors = await _db.Doctors.Include(d => d.Specialisation)
             .Where(d => (specialisationId == null || d.SpecialisationId == specialisationId)
@@ -59,12 +59,12 @@ public class DoctorSchedulesController : Controller
     // ------------------------------------------- admin: one doctor's timetable
 
     [Authorize(Roles = Roles.Admin)]
-    public async Task<IActionResult> Edit(int doctorId, int? scheduleId)
+    public async Task<IActionResult> Edit(string doctorId, string? scheduleId)
     {
         var vm = await BuildEditViewModelAsync(doctorId);
         if (vm == null) return NotFound();
 
-        if (scheduleId.HasValue)
+        if (!string.IsNullOrEmpty(scheduleId))
         {
             var row = vm.Schedules.FirstOrDefault(s => s.ScheduleId == scheduleId);
             if (row != null) vm.Form = ScheduleFormModel.From(row);
@@ -86,7 +86,7 @@ public class DoctorSchedulesController : Controller
     }
 
     [HttpPost, Authorize(Roles = Roles.Admin), ValidateAntiForgeryToken]
-    public async Task<IActionResult> Deactivate(int scheduleId, int doctorId)
+    public async Task<IActionResult> Deactivate(string scheduleId, string doctorId)
     {
         var result = await _schedules.DeactivateScheduleAsync(scheduleId);
         TempData[result.Success ? "Success" : "Error"] = result.Message;
@@ -110,7 +110,7 @@ public class DoctorSchedulesController : Controller
         View(await _schedules.GetLeavesAsync(status, null));
 
     [HttpPost, Authorize(Roles = Roles.Admin), ValidateAntiForgeryToken]
-    public async Task<IActionResult> ReviewLeave(int leaveId, bool approve)
+    public async Task<IActionResult> ReviewLeave(string leaveId, bool approve)
     {
         var result = await _schedules.ReviewLeaveAsync(leaveId, approve, _me.UserId);
         TempData[result.Success ? "Success" : "Error"] = result.Message;
@@ -127,11 +127,11 @@ public class DoctorSchedulesController : Controller
     {
         var doctorId = await _me.GetDoctorIdAsync();
         if (doctorId == null) return Forbid();
-        var vm = await BuildWeekViewModelAsync(doctorId.Value, week, includeAppointments: true);
+        var vm = await BuildWeekViewModelAsync(doctorId, week, includeAppointments: true);
         if (vm == null) return NotFound();
         vm.IsOwnSchedule = true;
         // FR 8.14: doctor sees the status of their own leave requests (current and upcoming)
-        vm.MyLeaveRequests = (await _schedules.GetLeavesAsync(null, doctorId.Value))
+        vm.MyLeaveRequests = (await _schedules.GetLeavesAsync(null, doctorId))
                              .Where(l => l.EndDate >= ClinicClock.Today)
                              .OrderByDescending(l => l.CreatedAt).ToList();
         return View("Week", vm);
@@ -143,7 +143,7 @@ public class DoctorSchedulesController : Controller
         var doctorId = await _me.GetDoctorIdAsync();
         if (doctorId == null) return Forbid();
         // DoctorId always comes from the login, never from the form.
-        var result = await _schedules.SubmitLeaveAsync(doctorId.Value, form.StartDate, form.EndDate,
+        var result = await _schedules.SubmitLeaveAsync(doctorId, form.StartDate, form.EndDate,
             form.StartTime, form.EndTime, form.Reason, autoApprove: false, reviewerUserId: null);
         TempData[result.Success ? "Success" : "Error"] = result.Message;
         return RedirectToAction(nameof(Mine));
@@ -151,7 +151,7 @@ public class DoctorSchedulesController : Controller
 
     // --------------------------------------------------- patient: view a doctor
 
-    public async Task<IActionResult> Doctor(int id, DateOnly? week)
+    public async Task<IActionResult> Doctor(string id, DateOnly? week)
     {
         var vm = await BuildWeekViewModelAsync(id, week, includeAppointments: false);
         return vm == null ? NotFound() : View("Week", vm);
@@ -159,7 +159,7 @@ public class DoctorSchedulesController : Controller
 
     // ----------------------------------------------------------------- helpers
 
-    private async Task<EditScheduleViewModel?> BuildEditViewModelAsync(int doctorId)
+    private async Task<EditScheduleViewModel?> BuildEditViewModelAsync(string doctorId)
     {
         var doctor = await _db.Doctors.Include(d => d.Specialisation).AsNoTracking()
                               .FirstOrDefaultAsync(d => d.DoctorId == doctorId);
@@ -174,7 +174,7 @@ public class DoctorSchedulesController : Controller
         };
     }
 
-    private async Task<DoctorWeekViewModel?> BuildWeekViewModelAsync(int doctorId, DateOnly? week, bool includeAppointments)
+    private async Task<DoctorWeekViewModel?> BuildWeekViewModelAsync(string doctorId, DateOnly? week, bool includeAppointments)
     {
         var doctor = await _db.Doctors.Include(d => d.Specialisation).AsNoTracking()
                               .FirstOrDefaultAsync(d => d.DoctorId == doctorId);

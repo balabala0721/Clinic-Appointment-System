@@ -52,7 +52,7 @@ public class AccountController : Controller
     }
 
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> Login(int userId)
+    public async Task<IActionResult> Login(string userId)
     {
         if (!_env.IsDevelopment()) return NotFound();
 
@@ -112,4 +112,4 @@ public class AccountController : Controller
     };
 }
 
-public record DevLoginUser(int UserId, string Role, string Email, string DisplayName);
+public record DevLoginUser(string UserId, string Role, string Email, string DisplayName);

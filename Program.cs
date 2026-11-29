@@ -12,6 +12,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllersWithViews();
 builder.Services.AddScoped<DrugInventoryPdfService>();
+builder.Services.AddScoped<ReportPdfService>();
 builder.Services.AddHttpContextAccessor();
 
 // ---- Database (one shared DbContext for the whole team)
@@ -95,6 +96,7 @@ if (app.Environment.IsDevelopment())
         }
 
         await db.Database.MigrateAsync();
+        await ReportViews.EnsureReportViewsAsync(db);
         await DevDataSeeder.SeedAsync(db);      // TEMPORARY - remove with the test login
     }
     catch (Exception ex)

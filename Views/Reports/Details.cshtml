@@ -29,7 +29,35 @@
                 @Model.UserId
             </p>
 
-            <a asp-action="History" class="btn btn-secondary">
+            <p>
+                <strong>Start Date:</strong>
+                @Model.StartDate.ToString("dd/MM/yyyy")
+            </p>
+
+            <p>
+                <strong>End Date:</strong>
+                @Model.EndDate.ToString("dd/MM/yyyy")
+            </p>
+
+            <a asp-action="ViewReport"
+               asp-route-id="@Model.ReportId"
+               class="btn btn-info">
+                View Report
+            </a>
+
+            <a asp-action="Edit"
+               asp-route-id="@Model.ReportId"
+               class="btn btn-warning ms-1">
+                Update
+            </a>
+
+            <a asp-action="Delete"
+               asp-route-id="@Model.ReportId"
+               class="btn btn-danger ms-1">
+                Delete
+            </a>
+
+            <a asp-action="History" class="btn btn-secondary ms-1">
                 Back to History
             </a>
         </div>

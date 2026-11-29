@@ -42,7 +42,7 @@ ASP.NET Core MVC (.NET 8) · SQL Server · EF Core · jQuery/AJAX · Gemini API
 
 | File | What it does |
 |---|---|
-| `Data/ClinicDbContext.cs` | **Database design**: tables, keys, unique indexes, CHECK rules, double-booking index |
+| `Data/ClinicDbContext.cs` | **Database design**: prefixed string IDs, keys, unique indexes, CHECK rules, double-booking index |
 | `Data/ReportViews.cs` | SQL views for Report Management, added in the InitialCreate migration |
 | `Config/ClinicSettings.cs` | **Every adjustable value**: booking window, cancel cutoff, slot length, AI limits |
 | `Config/ClinicClock.cs` | Malaysia time. The server may run in UTC, so never use `DateTime.Now` for appointments |

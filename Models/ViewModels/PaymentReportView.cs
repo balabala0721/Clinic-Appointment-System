@@ -21,6 +21,6 @@ namespace ClinicSystem.Models.ViewModels
 
         public string? PaymentMethod { get; set; }
 
-        public int PatientId { get; set; }
+        public string PatientId { get; set; } = "";
     }
 }

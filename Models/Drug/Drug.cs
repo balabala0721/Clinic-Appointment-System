@@ -18,27 +18,19 @@ public enum DrugCategory
     Analgesics,
     Antibiotics,
     Antihistamines,
-    Antipyretics,
     Antacids,
-    Antitussives,
-    Expectorants,
-    Antidiarrheals,
-    Laxatives,
-    Antifungals,
     Antiseptics,
     Antidiabetics,
-    Antihypertensives,
     Bronchodilators,
+    Cardiovascular,
     Corticosteroids,
 
-    // Additional categories
-    Vitamins,
     Dermatologicals,
-    Cardiovascular,
+    ENT,
     Gastrointestinal,
     MuscleRelaxants,
     Ophthalmic,
-    ENT
+    Vitamins,
 }
 
 public class Drug
@@ -77,6 +69,9 @@ public class Drug
     public int MinStockLevel { get; set; }
     [Required]
     public bool IsActive { get; set; } = true;
+
+    [Required]
+    public DateTime AddedDate { get; set; } = DateTime.UtcNow;
 
     // Automatically determine stock status
     [NotMapped]

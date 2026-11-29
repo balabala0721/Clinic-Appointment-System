@@ -12,8 +12,8 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace ClinicSystem.Migrations;
 
 [DbContext(typeof(ClinicDbContext))]
-[Migration("20261127073557_InitialCreate")]
-partial class _20261127073557_InitialCreate
+[Migration("20261129021348_InitialCreate")]
+partial class _20261129021348_InitialCreate
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -27,11 +27,9 @@ partial class _20261127073557_InitialCreate
 
         modelBuilder.Entity("ClinicSystem.Models.Account.Doctor", b =>
             {
-                var doctorId = b.Property<int>("DoctorId")
-                    .ValueGeneratedOnAdd()
-                    .HasColumnType("int");
-
-                SqlServerPropertyBuilderExtensions.UseIdentityColumn(doctorId);
+                b.Property<string>("DoctorId")
+                    .HasMaxLength(16)
+                    .HasColumnType("nvarchar(16)");
 
                 b.Property<string>("Bio")
                     .HasColumnType("nvarchar(max)");
@@ -45,12 +43,15 @@ partial class _20261127073557_InitialCreate
                     .HasMaxLength(150)
                     .HasColumnType("nvarchar(150)");
 
-                b.Property<int>("SpecialisationId")
-                    .HasMaxLength(11)
-                    .HasColumnType("int");
+                b.Property<string>("SpecialisationId")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("nvarchar(16)");
 
-                b.Property<int>("UserId")
-                    .HasColumnType("int");
+                b.Property<string>("UserId")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("nvarchar(16)");
 
                 b.Property<int>("YearsOfExperience")
                     .HasColumnType("int");
@@ -67,11 +68,9 @@ partial class _20261127073557_InitialCreate
 
         modelBuilder.Entity("ClinicSystem.Models.Account.Patient", b =>
             {
-                var patientId = b.Property<int>("PatientId")
-                    .ValueGeneratedOnAdd()
-                    .HasColumnType("int");
-
-                SqlServerPropertyBuilderExtensions.UseIdentityColumn(patientId);
+                b.Property<string>("PatientId")
+                    .HasMaxLength(16)
+                    .HasColumnType("nvarchar(16)");
 
                 b.Property<string>("Address")
                     .HasColumnType("nvarchar(max)");
@@ -100,8 +99,10 @@ partial class _20261127073557_InitialCreate
                 b.Property<string>("Nationality")
                     .HasColumnType("nvarchar(max)");
 
-                b.Property<int>("UserId")
-                    .HasColumnType("int");
+                b.Property<string>("UserId")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("nvarchar(16)");
 
                 b.HasKey("PatientId");
 
@@ -124,11 +125,9 @@ partial class _20261127073557_InitialCreate
 
         modelBuilder.Entity("ClinicSystem.Models.Account.Specialisation", b =>
             {
-                var specialisationId = b.Property<int>("SpecialisationId")
-                    .ValueGeneratedOnAdd()
-                    .HasColumnType("int");
-
-                SqlServerPropertyBuilderExtensions.UseIdentityColumn(specialisationId);
+                b.Property<string>("SpecialisationId")
+                    .HasMaxLength(16)
+                    .HasColumnType("nvarchar(16)");
 
                 b.Property<string>("Name")
                     .IsRequired()
@@ -145,11 +144,9 @@ partial class _20261127073557_InitialCreate
 
         modelBuilder.Entity("ClinicSystem.Models.Account.User", b =>
             {
-                var userId = b.Property<int>("UserId")
-                    .ValueGeneratedOnAdd()
-                    .HasColumnType("int");
-
-                SqlServerPropertyBuilderExtensions.UseIdentityColumn(userId);
+                b.Property<string>("UserId")
+                    .HasMaxLength(16)
+                    .HasColumnType("nvarchar(16)");
 
                 b.Property<string>("AccountStatus")
                     .IsRequired()
@@ -201,17 +198,17 @@ partial class _20261127073557_InitialCreate
 
         modelBuilder.Entity("ClinicSystem.Models.Entities.Appointment", b =>
             {
-                var appointmentId = b.Property<int>("AppointmentId")
-                    .ValueGeneratedOnAdd()
-                    .HasColumnType("int");
-
-                SqlServerPropertyBuilderExtensions.UseIdentityColumn(appointmentId);
+                b.Property<string>("AppointmentId")
+                    .HasMaxLength(16)
+                    .HasColumnType("nvarchar(16)");
 
                 b.Property<DateOnly>("AppointmentDate")
                     .HasColumnType("date");
 
-                b.Property<int>("BookedByUserId")
-                    .HasColumnType("int");
+                b.Property<string>("BookedByUserId")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("nvarchar(16)");
 
                 b.Property<string>("CancelReason")
                     .HasMaxLength(300)
@@ -222,21 +219,26 @@ partial class _20261127073557_InitialCreate
                     .HasColumnType("datetime2")
                     .HasDefaultValueSql("SYSUTCDATETIME()");
 
-                b.Property<int>("DoctorId")
-                    .HasColumnType("int");
+                b.Property<string>("DoctorId")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("nvarchar(16)");
 
                 b.Property<TimeOnly>("EndTime")
                     .HasColumnType("time");
 
-                b.Property<int>("PatientId")
-                    .HasColumnType("int");
+                b.Property<string>("PatientId")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("nvarchar(16)");
 
                 b.Property<string>("ReasonForVisit")
                     .HasMaxLength(300)
                     .HasColumnType("nvarchar(300)");
 
-                b.Property<int?>("RescheduledFromId")
-                    .HasColumnType("int");
+                b.Property<string>("RescheduledFromId")
+                    .HasMaxLength(16)
+                    .HasColumnType("nvarchar(16)");
 
                 b.Property<TimeOnly>("StartTime")
                     .HasColumnType("time");
@@ -270,11 +272,9 @@ partial class _20261127073557_InitialCreate
 
         modelBuilder.Entity("ClinicSystem.Models.Entities.AuditLog", b =>
             {
-                var auditId = b.Property<long>("AuditId")
-                    .ValueGeneratedOnAdd()
-                    .HasColumnType("bigint");
-
-                SqlServerPropertyBuilderExtensions.UseIdentityColumn(auditId);
+                b.Property<string>("AuditId")
+                    .HasMaxLength(16)
+                    .HasColumnType("nvarchar(16)");
 
                 b.Property<string>("Action")
                     .IsRequired()
@@ -292,16 +292,18 @@ partial class _20261127073557_InitialCreate
                 b.Property<string>("OldValues")
                     .HasColumnType("nvarchar(max)");
 
-                b.Property<int?>("RecordId")
-                    .HasColumnType("int");
+                b.Property<string>("RecordId")
+                    .HasMaxLength(16)
+                    .HasColumnType("nvarchar(16)");
 
                 b.Property<string>("TableName")
                     .IsRequired()
                     .HasMaxLength(50)
                     .HasColumnType("nvarchar(50)");
 
-                b.Property<int?>("UserId")
-                    .HasColumnType("int");
+                b.Property<string>("UserId")
+                    .HasMaxLength(16)
+                    .HasColumnType("nvarchar(16)");
 
                 b.HasKey("AuditId");
 
@@ -315,19 +317,19 @@ partial class _20261127073557_InitialCreate
 
         modelBuilder.Entity("ClinicSystem.Models.Entities.DoctorLeave", b =>
             {
-                var leaveId = b.Property<int>("LeaveId")
-                    .ValueGeneratedOnAdd()
-                    .HasColumnType("int");
-
-                SqlServerPropertyBuilderExtensions.UseIdentityColumn(leaveId);
+                b.Property<string>("LeaveId")
+                    .HasMaxLength(16)
+                    .HasColumnType("nvarchar(16)");
 
                 b.Property<DateTime>("CreatedAt")
                     .ValueGeneratedOnAdd()
                     .HasColumnType("datetime2")
                     .HasDefaultValueSql("SYSUTCDATETIME()");
 
-                b.Property<int>("DoctorId")
-                    .HasColumnType("int");
+                b.Property<string>("DoctorId")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("nvarchar(16)");
 
                 b.Property<DateOnly>("EndDate")
                     .HasColumnType("date");
@@ -339,8 +341,9 @@ partial class _20261127073557_InitialCreate
                     .HasMaxLength(300)
                     .HasColumnType("nvarchar(300)");
 
-                b.Property<int?>("ReviewedByUserId")
-                    .HasColumnType("int");
+                b.Property<string>("ReviewedByUserId")
+                    .HasMaxLength(16)
+                    .HasColumnType("nvarchar(16)");
 
                 b.Property<DateOnly>("StartDate")
                     .HasColumnType("date");
@@ -369,11 +372,9 @@ partial class _20261127073557_InitialCreate
 
         modelBuilder.Entity("ClinicSystem.Models.Entities.DoctorSchedule", b =>
             {
-                var scheduleId = b.Property<int>("ScheduleId")
-                    .ValueGeneratedOnAdd()
-                    .HasColumnType("int");
-
-                SqlServerPropertyBuilderExtensions.UseIdentityColumn(scheduleId);
+                b.Property<string>("ScheduleId")
+                    .HasMaxLength(16)
+                    .HasColumnType("nvarchar(16)");
 
                 b.Property<TimeOnly?>("BreakEnd")
                     .HasColumnType("time");
@@ -384,8 +385,10 @@ partial class _20261127073557_InitialCreate
                 b.Property<byte>("DayOfWeek")
                     .HasColumnType("tinyint");
 
-                b.Property<int>("DoctorId")
-                    .HasColumnType("int");
+                b.Property<string>("DoctorId")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("nvarchar(16)");
 
                 b.Property<DateOnly>("EffectiveFrom")
                     .HasColumnType("date");
@@ -426,6 +429,11 @@ partial class _20261127073557_InitialCreate
                 b.Property<string>("DrugID")
                     .HasMaxLength(11)
                     .HasColumnType("nvarchar(11)");
+
+                b.Property<DateTime>("AddedDate")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("datetime2")
+                    .HasDefaultValueSql("SYSUTCDATETIME()");
 
                 b.Property<string>("Description")
                     .IsRequired()
@@ -469,11 +477,40 @@ partial class _20261127073557_InitialCreate
 
         modelBuilder.Entity("ClinicSystem.Models.Entities.GeneratedReportHistory", b =>
             {
-                var reportId = b.Property<int>("ReportId")
-                    .ValueGeneratedOnAdd()
-                    .HasColumnType("int");
+                b.Property<string>("ReportId")
+                    .HasMaxLength(16)
+                    .HasColumnType("nvarchar(16)");
 
-                SqlServerPropertyBuilderExtensions.UseIdentityColumn(reportId);
+                b.Property<string>("AppointmentDoctorId")
+                    .HasMaxLength(16)
+                    .HasColumnType("nvarchar(16)");
+
+                b.Property<string>("AppointmentPatientId")
+                    .HasMaxLength(16)
+                    .HasColumnType("nvarchar(16)");
+
+                b.Property<string>("AppointmentStatus")
+                    .HasColumnType("nvarchar(max)");
+
+                b.Property<string>("DrugCategory")
+                    .HasColumnType("nvarchar(max)");
+
+                b.Property<decimal?>("DrugMaxPrice")
+                    .HasPrecision(10, 2)
+                    .HasColumnType("decimal(10,2)");
+
+                b.Property<string>("DrugMedicalUses")
+                    .HasColumnType("nvarchar(max)");
+
+                b.Property<decimal?>("DrugMinPrice")
+                    .HasPrecision(10, 2)
+                    .HasColumnType("decimal(10,2)");
+
+                b.Property<string>("DrugStockAvailability")
+                    .HasColumnType("nvarchar(max)");
+
+                b.Property<DateTime>("EndDate")
+                    .HasColumnType("datetime2");
 
                 b.Property<DateTime>("GeneratedDateTime")
                     .HasColumnType("datetime2");
@@ -482,8 +519,13 @@ partial class _20261127073557_InitialCreate
                     .IsRequired()
                     .HasColumnType("nvarchar(max)");
 
-                b.Property<int>("UserId")
-                    .HasColumnType("int");
+                b.Property<DateTime>("StartDate")
+                    .HasColumnType("datetime2");
+
+                b.Property<string>("UserId")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("nvarchar(16)");
 
                 b.HasKey("ReportId");
 
@@ -494,11 +536,9 @@ partial class _20261127073557_InitialCreate
 
         modelBuilder.Entity("ClinicSystem.Models.Entities.Invoice", b =>
             {
-                var invoiceId = b.Property<int>("InvoiceId")
-                    .ValueGeneratedOnAdd()
-                    .HasColumnType("int");
-
-                SqlServerPropertyBuilderExtensions.UseIdentityColumn(invoiceId);
+                b.Property<string>("InvoiceId")
+                    .HasMaxLength(16)
+                    .HasColumnType("nvarchar(16)");
 
                 b.Property<string>("Currency")
                     .IsRequired()
@@ -521,8 +561,10 @@ partial class _20261127073557_InitialCreate
                     .HasColumnType("datetime2")
                     .HasDefaultValueSql("SYSUTCDATETIME()");
 
-                b.Property<int>("PatientId")
-                    .HasColumnType("int");
+                b.Property<string>("PatientId")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("nvarchar(16)");
 
                 b.Property<string>("Status")
                     .IsRequired()
@@ -537,8 +579,10 @@ partial class _20261127073557_InitialCreate
                     .HasPrecision(10, 2)
                     .HasColumnType("decimal(10,2)");
 
-                b.Property<int>("VisitId")
-                    .HasColumnType("int");
+                b.Property<string>("VisitId")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("nvarchar(16)");
 
                 b.HasKey("InvoiceId");
 
@@ -558,19 +602,19 @@ partial class _20261127073557_InitialCreate
 
         modelBuilder.Entity("ClinicSystem.Models.Entities.InvoiceItem", b =>
             {
-                var invoiceItemId = b.Property<int>("InvoiceItemId")
-                    .ValueGeneratedOnAdd()
-                    .HasColumnType("int");
-
-                SqlServerPropertyBuilderExtensions.UseIdentityColumn(invoiceItemId);
+                b.Property<string>("InvoiceItemId")
+                    .HasMaxLength(16)
+                    .HasColumnType("nvarchar(16)");
 
                 b.Property<string>("Description")
                     .IsRequired()
                     .HasMaxLength(200)
                     .HasColumnType("nvarchar(200)");
 
-                b.Property<int>("InvoiceId")
-                    .HasColumnType("int");
+                b.Property<string>("InvoiceId")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("nvarchar(16)");
 
                 b.Property<string>("ItemType")
                     .IsRequired()
@@ -583,8 +627,9 @@ partial class _20261127073557_InitialCreate
                     .HasColumnType("decimal(10,2)")
                     .HasComputedColumnSql("[Quantity] * [UnitPrice]", true);
 
-                b.Property<int?>("PrescriptionId")
-                    .HasColumnType("int");
+                b.Property<string>("PrescriptionId")
+                    .HasMaxLength(16)
+                    .HasColumnType("nvarchar(16)");
 
                 b.Property<int>("Quantity")
                     .HasColumnType("int");
@@ -607,24 +652,27 @@ partial class _20261127073557_InitialCreate
 
         modelBuilder.Entity("ClinicSystem.Models.Entities.MedicalVisit", b =>
             {
-                var visitId = b.Property<int>("VisitId")
-                    .ValueGeneratedOnAdd()
-                    .HasColumnType("int");
+                b.Property<string>("VisitId")
+                    .HasMaxLength(16)
+                    .HasColumnType("nvarchar(16)");
 
-                SqlServerPropertyBuilderExtensions.UseIdentityColumn(visitId);
+                b.Property<string>("AppointmentId")
+                    .HasMaxLength(16)
+                    .HasColumnType("nvarchar(16)");
 
-                b.Property<int?>("AppointmentId")
-                    .HasColumnType("int");
-
-                b.Property<int>("CreatedByUserId")
-                    .HasColumnType("int");
+                b.Property<string>("CreatedByUserId")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("nvarchar(16)");
 
                 b.Property<string>("Diagnosis")
                     .HasMaxLength(1000)
                     .HasColumnType("nvarchar(1000)");
 
-                b.Property<int>("DoctorId")
-                    .HasColumnType("int");
+                b.Property<string>("DoctorId")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("nvarchar(16)");
 
                 b.Property<DateOnly?>("FollowUpDate")
                     .HasColumnType("date");
@@ -636,8 +684,10 @@ partial class _20261127073557_InitialCreate
                     .HasMaxLength(2000)
                     .HasColumnType("nvarchar(2000)");
 
-                b.Property<int>("PatientId")
-                    .HasColumnType("int");
+                b.Property<string>("PatientId")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("nvarchar(16)");
 
                 b.Property<string>("Symptoms")
                     .HasMaxLength(1000)
@@ -672,11 +722,9 @@ partial class _20261127073557_InitialCreate
 
         modelBuilder.Entity("ClinicSystem.Models.Entities.Notification", b =>
             {
-                var notificationId = b.Property<int>("NotificationId")
-                    .ValueGeneratedOnAdd()
-                    .HasColumnType("int");
-
-                SqlServerPropertyBuilderExtensions.UseIdentityColumn(notificationId);
+                b.Property<string>("NotificationId")
+                    .HasMaxLength(16)
+                    .HasColumnType("nvarchar(16)");
 
                 b.Property<DateTime>("CreatedAt")
                     .ValueGeneratedOnAdd()
@@ -704,8 +752,10 @@ partial class _20261127073557_InitialCreate
                     .HasMaxLength(30)
                     .HasColumnType("nvarchar(30)");
 
-                b.Property<int>("UserId")
-                    .HasColumnType("int");
+                b.Property<string>("UserId")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("nvarchar(16)");
 
                 b.HasKey("NotificationId");
 
@@ -716,18 +766,18 @@ partial class _20261127073557_InitialCreate
 
         modelBuilder.Entity("ClinicSystem.Models.Entities.Payment", b =>
             {
-                var paymentId = b.Property<int>("PaymentId")
-                    .ValueGeneratedOnAdd()
-                    .HasColumnType("int");
-
-                SqlServerPropertyBuilderExtensions.UseIdentityColumn(paymentId);
+                b.Property<string>("PaymentId")
+                    .HasMaxLength(16)
+                    .HasColumnType("nvarchar(16)");
 
                 b.Property<decimal>("Amount")
                     .HasPrecision(10, 2)
                     .HasColumnType("decimal(10,2)");
 
-                b.Property<int>("InvoiceId")
-                    .HasColumnType("int");
+                b.Property<string>("InvoiceId")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("nvarchar(16)");
 
                 b.Property<bool>("IsDeleted")
                     .HasColumnType("bit");
@@ -744,8 +794,9 @@ partial class _20261127073557_InitialCreate
                     .HasMaxLength(30)
                     .HasColumnType("nvarchar(30)");
 
-                b.Property<int?>("RecordedByUserId")
-                    .HasColumnType("int");
+                b.Property<string>("RecordedByUserId")
+                    .HasMaxLength(16)
+                    .HasColumnType("nvarchar(16)");
 
                 b.Property<string>("Status")
                     .IsRequired()
@@ -778,33 +829,36 @@ partial class _20261127073557_InitialCreate
 
         modelBuilder.Entity("ClinicSystem.Models.Entities.PaymentCancellationRequest", b =>
             {
-                var requestId = b.Property<int>("RequestId")
-                    .ValueGeneratedOnAdd()
-                    .HasColumnType("int");
-
-                SqlServerPropertyBuilderExtensions.UseIdentityColumn(requestId);
+                b.Property<string>("RequestId")
+                    .HasMaxLength(16)
+                    .HasColumnType("nvarchar(16)");
 
                 b.Property<DateTime>("CreatedAt")
                     .ValueGeneratedOnAdd()
                     .HasColumnType("datetime2")
                     .HasDefaultValueSql("SYSUTCDATETIME()");
 
-                b.Property<int>("PaymentId")
-                    .HasColumnType("int");
+                b.Property<string>("PaymentId")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("nvarchar(16)");
 
                 b.Property<string>("Reason")
                     .IsRequired()
                     .HasMaxLength(500)
                     .HasColumnType("nvarchar(500)");
 
-                b.Property<int>("RequestedBy")
-                    .HasColumnType("int");
+                b.Property<string>("RequestedBy")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("nvarchar(16)");
 
                 b.Property<DateTime?>("ReviewedAt")
                     .HasColumnType("datetime2");
 
-                b.Property<int?>("ReviewedByUserId")
-                    .HasColumnType("int");
+                b.Property<string>("ReviewedByUserId")
+                    .HasMaxLength(16)
+                    .HasColumnType("nvarchar(16)");
 
                 b.Property<string>("Status")
                     .IsRequired()
@@ -827,11 +881,9 @@ partial class _20261127073557_InitialCreate
 
         modelBuilder.Entity("ClinicSystem.Models.Entities.Prescription", b =>
             {
-                var prescriptionId = b.Property<int>("PrescriptionId")
-                    .ValueGeneratedOnAdd()
-                    .HasColumnType("int");
-
-                SqlServerPropertyBuilderExtensions.UseIdentityColumn(prescriptionId);
+                b.Property<string>("PrescriptionId")
+                    .HasMaxLength(16)
+                    .HasColumnType("nvarchar(16)");
 
                 b.Property<string>("Dosage")
                     .IsRequired()
@@ -858,8 +910,10 @@ partial class _20261127073557_InitialCreate
                 b.Property<int>("Quantity")
                     .HasColumnType("int");
 
-                b.Property<int>("VisitId")
-                    .HasColumnType("int");
+                b.Property<string>("VisitId")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("nvarchar(16)");
 
                 b.HasKey("PrescriptionId");
 
@@ -878,15 +932,24 @@ partial class _20261127073557_InitialCreate
                 b.Property<DateOnly>("AppointmentDate")
                     .HasColumnType("date");
 
-                b.Property<int>("AppointmentId")
-                    .HasColumnType("int");
+                b.Property<string>("AppointmentId")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("nvarchar(16)");
+
+                b.Property<string>("DoctorId")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("nvarchar(16)");
 
                 b.Property<string>("DoctorName")
                     .IsRequired()
                     .HasColumnType("nvarchar(max)");
 
-                b.Property<int>("PatientId")
-                    .HasColumnType("int");
+                b.Property<string>("PatientId")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("nvarchar(16)");
 
                 b.Property<string>("PatientName")
                     .IsRequired()
@@ -910,12 +973,17 @@ partial class _20261127073557_InitialCreate
 
         modelBuilder.Entity("ClinicSystem.Models.ViewModels.DrugInventoryReportView", b =>
             {
+                b.Property<DateTime>("AddedDate")
+                    .HasColumnType("datetime2");
+
                 b.Property<string>("DrugCategory")
                     .IsRequired()
                     .HasColumnType("nvarchar(max)");
 
-                b.Property<int>("DrugId")
-                    .HasColumnType("int");
+                b.Property<string>("DrugId")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("nvarchar(16)");
 
                 b.Property<string>("DrugName")
                     .IsRequired()
@@ -949,6 +1017,11 @@ partial class _20261127073557_InitialCreate
                 b.Property<string>("Diagnosis")
                     .HasColumnType("nvarchar(max)");
 
+                b.Property<string>("DoctorId")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("nvarchar(16)");
+
                 b.Property<string>("DoctorName")
                     .IsRequired()
                     .HasColumnType("nvarchar(max)");
@@ -968,8 +1041,10 @@ partial class _20261127073557_InitialCreate
                 b.Property<string>("MedicineName")
                     .HasColumnType("nvarchar(max)");
 
-                b.Property<int>("PatientId")
-                    .HasColumnType("int");
+                b.Property<string>("PatientId")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("nvarchar(16)");
 
                 b.Property<int?>("Quantity")
                     .HasColumnType("int");
@@ -980,8 +1055,10 @@ partial class _20261127073557_InitialCreate
                 b.Property<DateTime>("VisitDate")
                     .HasColumnType("datetime2");
 
-                b.Property<int>("VisitId")
-                    .HasColumnType("int");
+                b.Property<string>("VisitId")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("nvarchar(16)");
 
                 b.ToTable((string)null);
 
@@ -1008,8 +1085,10 @@ partial class _20261127073557_InitialCreate
                 b.Property<DateTime>("PaidAt")
                     .HasColumnType("datetime2");
 
-                b.Property<int>("PatientId")
-                    .HasColumnType("int");
+                b.Property<string>("PatientId")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("nvarchar(16)");
 
                 b.Property<string>("PatientName")
                     .IsRequired()
@@ -1033,7 +1112,7 @@ partial class _20261127073557_InitialCreate
         modelBuilder.Entity("ClinicSystem.Models.Account.Doctor", b =>
             {
                 b.HasOne("ClinicSystem.Models.Account.Specialisation", "Specialisation")
-                    .WithMany()
+                    .WithMany("Doctors")
                     .HasForeignKey("SpecialisationId")
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
@@ -1269,6 +1348,11 @@ partial class _20261127073557_InitialCreate
                 b.Navigation("Drug");
 
                 b.Navigation("Visit");
+            });
+
+        modelBuilder.Entity("ClinicSystem.Models.Account.Specialisation", b =>
+            {
+                b.Navigation("Doctors");
             });
 
         modelBuilder.Entity("ClinicSystem.Models.Entities.Drug", b =>

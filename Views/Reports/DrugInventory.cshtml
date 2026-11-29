@@ -26,6 +26,7 @@
                         <th>Unit Price (RM)</th>
                         <th>Stock Quantity</th>
                         <th>Minimum Stock</th>
+                        <th>Added Date</th>
                         <th>Stock Status</th>
                     </tr>
                 </thead>
@@ -42,6 +43,7 @@
                                 <td>@drug.UnitPrice.ToString("N2")</td>
                                 <td>@drug.StockQuantity</td>
                                 <td>@drug.MinStockLevel</td>
+                                <td>@drug.AddedDate.ToString("dd/MM/yyyy")</td>
                                 <td>
                                     @if (drug.StockStatus == ClinicSystem.Models.Entities.StockStatus.OutOfStock)
                                     {
@@ -62,7 +64,7 @@
                     else
                     {
                         <tr>
-                            <td colspan="8" class="text-center">No drug inventory records found.</td>
+                            <td colspan="9" class="text-center">No drug inventory records found.</td>
                         </tr>
                     }
                 </tbody>

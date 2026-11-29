@@ -19,5 +19,7 @@ namespace ClinicSystem.Models.ViewModels
         public int MinStockLevel { get; set; }
 
         public StockStatus StockStatus { get; set; }
+
+        public DateTime AddedDate { get; set; }
     }
 }
