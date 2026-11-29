@@ -33,17 +33,19 @@ namespace ClinicSystem.Models.Account
         [MaxLength(50)]
         public string Email { get; set; } = " ";
 
-        [MaxLength(20)]
         public string? PhoneNo { get; set; }
 
         [Required]
         [MaxLength(256)]
         public string PasswordHash { get; set; } = " ";
 
+        [Required]
         public Role Role { get; set; } = Role.Patient;
 
+        [Required]
         public AccountStatus AccountStatus { get; set; } = AccountStatus.Active;
 
+        [Required]
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
         public string? PhotoUrl { get; set; }

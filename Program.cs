@@ -6,6 +6,8 @@ using ClinicSystem.Services;
 using ClinicSystem.Services.Ai;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Storage;
 
 QuestPDF.Settings.License = QuestPDF.Infrastructure.LicenseType.Community;
 var builder = WebApplication.CreateBuilder(args);
@@ -87,12 +89,23 @@ if (app.Environment.IsDevelopment())
         // If the local DB was built from migrations that no longer exist in the code (e.g. after the
         // team squashed migrations), it can't be upgraded in place. Rebuild the dev DB so it matches.
         var known = db.Database.GetMigrations().ToHashSet();
-        var stale = (await db.Database.GetAppliedMigrationsAsync()).Where(m => !known.Contains(m)).ToList();
+        var applied = await db.Database.GetAppliedMigrationsAsync();
+        var stale = applied.Where(m => !known.Contains(m)).ToList();
+
         if (stale.Count > 0)
         {
             app.Logger.LogWarning("Local database has migrations not in the code ({Stale}). Recreating the development database.",
                                   string.Join(", ", stale));
             await db.Database.EnsureDeletedAsync();
+        }
+        else if (!applied.Any())
+        {
+            var creator = db.Database.GetService<IRelationalDatabaseCreator>();
+            if (await creator.HasTablesAsync())
+            {
+                app.Logger.LogWarning("Local database has tables but no EF migration history. Recreating the development database.");
+                await db.Database.EnsureDeletedAsync();
+            }
         }
 
         await db.Database.MigrateAsync();

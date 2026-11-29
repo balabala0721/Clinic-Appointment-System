@@ -12,8 +12,7 @@ namespace ClinicSystem.Models.Account
         [Required]
         [MaxLength(100)]
         public string Name { get; set; } = " ";
-        public ICollection<Doctor> Doctors { get; set; }
-    = new List<Doctor>();
+        public ICollection<Doctor> Doctors { get; set; } = new List<Doctor>();
     }
 
     public class Doctor
