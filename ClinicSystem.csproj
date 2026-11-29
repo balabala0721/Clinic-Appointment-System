@@ -15,10 +15,6 @@
     <None Remove="ClinicAppointmentSystem/**" />
   </ItemGroup>
   <ItemGroup>
-    <Content Include="..\..\..\OneDrive\Pictures\Clinic System\UsersPhotoPlaceholder.jpg" Link="wwwroot\images\UsersPhotoPlaceholder.jpg" />
-  </ItemGroup>
-
-  <ItemGroup>
     <PackageReference Include="Microsoft.EntityFrameworkCore" Version="11.0.0" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="11.0.0">
       <PrivateAssets>all</PrivateAssets>

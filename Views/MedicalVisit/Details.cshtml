@@ -1,0 +1,98 @@
+﻿@model ClinicSystem.Models.Entities.MedicalVisit
+
+@{
+    ViewData["Title"] = "Medical Visit Details";
+}
+
+<h2>Medical Visit Details</h2>
+
+@if (Model == null)
+{
+    <div class="alert alert-warning">
+        Medical visit record not found.
+    </div>
+}
+else
+{
+    <div class="card">
+        <div class="card-header">
+            <h5>Visit ID: @Model.VisitId</h5>
+        </div>
+
+        <div class="card-body">
+
+            <h5>Patient Information</h5>
+
+            <p><strong>Patient ID:</strong> @Model.PatientId</p>
+            <p><strong>Doctor ID:</strong> @Model.DoctorId</p>
+
+            <p>
+                <strong>Appointment ID:</strong>
+                @(Model.AppointmentId?.ToString() ?? "Walk-in")
+            </p>
+
+            <hr />
+
+            <h5>Visit Information</h5>
+
+            <p>
+                <strong>Visit Date:</strong>
+                @Model.VisitDate.ToString("dd/MM/yyyy HH:mm")
+            </p>
+
+            <p>
+                <strong>Symptoms:</strong>
+                @(Model.Symptoms ?? "Not provided")
+            </p>
+
+            <p>
+                <strong>Diagnosis:</strong>
+                @(Model.Diagnosis ?? "Not provided")
+            </p>
+
+            <p>
+                <strong>Treatment:</strong>
+                @(Model.Treatment ?? "Not provided")
+            </p>
+
+            <p>
+                <strong>Notes:</strong>
+                @(Model.Notes ?? "No notes")
+            </p>
+
+            <p>
+                <strong>Follow-up Date:</strong>
+                @(Model.FollowUpDate?.ToString("dd/MM/yyyy") ?? "None")
+            </p>
+
+        </div>
+    </div>
+
+    @if (User.IsInRole("Admin"))
+    {
+        <a asp-controller="MedicalVisit"
+           asp-action="Edit"
+           asp-route-id="@Model.VisitId"
+           class="btn btn-warning">
+            Edit Record
+        </a>
+    }
+
+    @if (User.IsInRole("Admin"))
+    {
+        <a asp-controller="MedicalVisit"
+           asp-action="Delete"
+           asp-route-id="@Model.VisitId"
+           class="btn btn-danger">
+            Delete Record
+        </a>
+    }
+
+    <br />
+
+    <a asp-controller="MedicalVisit"
+       asp-action="MyRecords"
+       class="btn btn-secondary">
+        Back to Records
+    </a>
+}
