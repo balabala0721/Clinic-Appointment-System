@@ -25,28 +25,27 @@ public class CurrentUserService
 
     private ClaimsPrincipal? Principal => _http.HttpContext?.User;
 
-    public int UserId =>
-        int.TryParse(Principal?.FindFirstValue(ClaimTypes.NameIdentifier), out var id)
-            ? id
-            : throw new InvalidOperationException("No logged-in user.");
+    public string UserId =>
+        Principal?.FindFirstValue(ClaimTypes.NameIdentifier)
+        ?? throw new InvalidOperationException("No logged-in user.");
 
     public bool IsInRole(string role) => Principal?.IsInRole(role) ?? false;
 
-    public async Task<int?> GetPatientIdAsync()
+    public async Task<string?> GetPatientIdAsync()
     {
         var userId = UserId;
         return await _db.Patients
             .Where(p => p.UserId == userId)
-            .Select(p => (int?)p.PatientId)
+            .Select(p => p.PatientId)
             .FirstOrDefaultAsync();
     }
 
-    public async Task<int?> GetDoctorIdAsync()
+    public async Task<string?> GetDoctorIdAsync()
     {
         var userId = UserId;
         return await _db.Doctors
             .Where(d => d.UserId == userId)
-            .Select(d => (int?)d.DoctorId)
+            .Select(d => d.DoctorId)
             .FirstOrDefaultAsync();
     }
 }

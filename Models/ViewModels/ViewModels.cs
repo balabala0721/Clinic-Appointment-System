@@ -13,7 +13,7 @@ public class BookPageViewModel
 {
     public List<Specialisation> Specialisations { get; set; } = new();
     public List<Doctor> Doctors { get; set; } = new();
-    public int? PreselectedDoctorId { get; set; }
+    public string? PreselectedDoctorId { get; set; }
     public string PreselectedDate { get; set; } = "";
     public string MinDate { get; set; } = "";
     public string MaxDate { get; set; } = "";
@@ -22,7 +22,7 @@ public class BookPageViewModel
 // JSON bodies posted by jQuery
 public class BookRequest
 {
-    [Required] public int DoctorId { get; set; }
+    [Required] public string DoctorId { get; set; } = "";
     [Required] public DateOnly Date { get; set; }
     [Required] public TimeOnly StartTime { get; set; }
     [StringLength(300)] public string? Reason { get; set; }
@@ -46,7 +46,7 @@ public class ManageAppointmentsViewModel
     public List<Appointment> Appointments { get; set; } = new();
     public List<Doctor> Doctors { get; set; } = new();
     public DateOnly? Date { get; set; }
-    public int? DoctorId { get; set; }
+    public string? DoctorId { get; set; }
     public string? PatientName { get; set; }
     public string? Status { get; set; }
     public int Page { get; set; } = 1;
@@ -66,7 +66,7 @@ public class DoctorAppointmentsViewModel
 public class ScheduleFormModel
 {
     public int ScheduleId { get; set; }
-    [Required] public int DoctorId { get; set; }
+    [Required] public string DoctorId { get; set; } = "";
     [Range(0, 6)] public byte DayOfWeek { get; set; } = 1;
     [Required] public TimeOnly StartTime { get; set; } = new(9, 0);
     [Required] public TimeOnly EndTime { get; set; } = new(17, 0);
@@ -107,7 +107,7 @@ public class ScheduleFormModel
 
 public class LeaveFormModel
 {
-    public int DoctorId { get; set; }
+    public string DoctorId { get; set; } = "";
     [Required] public DateOnly StartDate { get; set; } = ClinicClock.Today;
     [Required] public DateOnly EndDate { get; set; } = ClinicClock.Today;
     public TimeOnly? StartTime { get; set; }

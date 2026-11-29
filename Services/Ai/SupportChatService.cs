@@ -14,7 +14,7 @@ public class BookingProposal
 {
     public string Type { get; set; } = "";           // "book" | "reschedule" | "cancel"
     public int? AppointmentId { get; set; }          // for reschedule / cancel
-    public int DoctorId { get; set; }
+    public string DoctorId { get; set; } = "";
     public string DoctorName { get; set; } = "";
     public string? Date { get; set; }                // yyyy-MM-dd (new date for reschedule)
     public string? StartTime { get; set; }           // HH:mm
@@ -87,7 +87,7 @@ public class SupportChatService
         _appointments = appointments;
     }
 
-    public async Task<SupportReply> ChatAsync(int patientId, IReadOnlyList<ChatMessage> history, string message, CancellationToken ct)
+    public async Task<SupportReply> ChatAsync(string patientId, IReadOnlyList<ChatMessage> history, string message, CancellationToken ct)
     {
         var reply = new SupportReply();
 
@@ -315,7 +315,7 @@ public class SupportChatService
 
     // ------------------------------------------------------------ tool runners
 
-    private async Task<JsonObject> RunToolAsync(GeminiClient.FunctionCall call, int patientId, SupportReply reply, CancellationToken ct)
+    private async Task<JsonObject> RunToolAsync(GeminiClient.FunctionCall call, string patientId, SupportReply reply, CancellationToken ct)
     {
         try
         {
@@ -360,8 +360,8 @@ public class SupportChatService
         var to = ToolArgs.Date(args, "date_to") ?? from.AddDays(AiSettings.DefaultSlotSearchDays - 1);
         var timeOfDay = ToolArgs.Str(args, "time_of_day") ?? "any";
 
-        var doctorId = ToolArgs.Int(args, "doctor_id");
-        var doctors = doctorId.HasValue
+        var doctorId = ToolArgs.Str(args, "doctor_id");
+        var doctors = !string.IsNullOrWhiteSpace(doctorId)
             ? await _db.Doctors.Where(d => d.DoctorId == doctorId).AsNoTracking().ToListAsync()
             : await ActiveDoctorsQuery(ToolArgs.Str(args, "specialisation")).ToListAsync();
         if (doctors.Count == 0) return Error("No matching active doctor found. Call list_doctors to see who is available.");
@@ -389,7 +389,7 @@ public class SupportChatService
             : new JsonObject { ["slots"] = list };
     }
 
-    private async Task<JsonObject> MyAppointmentsAsync(int patientId)
+    private async Task<JsonObject> MyAppointmentsAsync(string patientId)
     {
         var appts = await _appointments.GetUpcomingForPatientAsync(patientId);
         var list = new JsonArray();
@@ -408,7 +408,7 @@ public class SupportChatService
 
     private async Task<JsonObject> ProposeBookingAsync(JsonObject args, SupportReply reply)
     {
-        var doctorId = ToolArgs.Int(args, "doctor_id");
+        var doctorId = ToolArgs.Str(args, "doctor_id");
         var date = ToolArgs.Date(args, "date");
         var start = ToolArgs.Time(args, "start_time");
         if (doctorId == null || date == null || start == null) return Error("doctor_id, date (yyyy-MM-dd) and start_time (HH:mm) are required.");
@@ -429,7 +429,7 @@ public class SupportChatService
         });
     }
 
-    private async Task<JsonObject> ProposeRescheduleAsync(JsonObject args, int patientId, SupportReply reply)
+    private async Task<JsonObject> ProposeRescheduleAsync(JsonObject args, string patientId, SupportReply reply)
     {
         var appt = await OwnChangeableAppointmentAsync(ToolArgs.Int(args, "appointment_id"), patientId);
         var date = ToolArgs.Date(args, "new_date");
@@ -452,7 +452,7 @@ public class SupportChatService
         });
     }
 
-    private async Task<JsonObject> ProposeCancellationAsync(JsonObject args, int patientId, SupportReply reply)
+    private async Task<JsonObject> ProposeCancellationAsync(JsonObject args, string patientId, SupportReply reply)
     {
         var appt = await OwnChangeableAppointmentAsync(ToolArgs.Int(args, "appointment_id"), patientId);
         if (appt == null) return Error("Appointment not found or can't be changed. Call get_my_appointments.");
@@ -521,7 +521,7 @@ public class SupportChatService
     }
 
     /// <summary>Patient's own recent invoices (Payment module tables), read-only.</summary>
-    private async Task<JsonObject> MyBillsAsync(int patientId)
+    private async Task<JsonObject> MyBillsAsync(string patientId)
     {
         var invoices = await _db.Invoices
             .Include(i => i.Payments)
@@ -564,7 +564,7 @@ public class SupportChatService
            .Where(d => (specialisation == null || d.Specialisation!.Name.Contains(specialisation)))
            .AsNoTracking();
 
-    private Task<Appointment?> OwnChangeableAppointmentAsync(int? appointmentId, int patientId) =>
+    private Task<Appointment?> OwnChangeableAppointmentAsync(int? appointmentId, string patientId) =>
         _db.Appointments.Include(a => a.Doctor).AsNoTracking()
            .FirstOrDefaultAsync(a => a.AppointmentId == appointmentId
                                   && a.PatientId == patientId                       // ownership check

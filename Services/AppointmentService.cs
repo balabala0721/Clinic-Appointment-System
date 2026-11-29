@@ -21,7 +21,7 @@ public class AppointmentService
     }
 
     public async Task<ServiceResult<Appointment>> BookAsync(
-        int patientId, int doctorId, DateOnly date, TimeOnly start, string? reason, int bookedByUserId)
+        string patientId, string doctorId, DateOnly date, TimeOnly start, string? reason, string bookedByUserId)
     {
         var slot = await _slots.FindSlotAsync(doctorId, date, start);
         if (slot == null)
@@ -63,7 +63,7 @@ public class AppointmentService
     /// inside one transaction so the patient never ends up with both or neither.
     /// </summary>
     public async Task<ServiceResult<Appointment>> RescheduleAsync(
-        int appointmentId, DateOnly newDate, TimeOnly newStart, int actingUserId, int? ownerPatientId)
+        int appointmentId, DateOnly newDate, TimeOnly newStart, string actingUserId, string? ownerPatientId)
     {
         var old = await _db.Appointments.FirstOrDefaultAsync(a => a.AppointmentId == appointmentId);
         var check = CheckCanChange(old, ownerPatientId);
@@ -107,7 +107,7 @@ public class AppointmentService
         return ServiceResult<Appointment>.Ok(replacement, "Appointment rescheduled.");
     }
 
-    public async Task<ServiceResult> CancelAsync(int appointmentId, string? reason, int? ownerPatientId)
+    public async Task<ServiceResult> CancelAsync(int appointmentId, string? reason, string? ownerPatientId)
     {
         var appt = await _db.Appointments.FirstOrDefaultAsync(a => a.AppointmentId == appointmentId);
         var check = CheckCanChange(appt, ownerPatientId);
@@ -124,14 +124,14 @@ public class AppointmentService
     /// Status change by staff/admin (doctorId = null) or by a doctor (doctorId = the logged-in doctor,
     /// who may only update their OWN appointments, and only to Completed / No-show).
     /// </summary>
-    public async Task<ServiceResult> UpdateStatusAsync(int appointmentId, string newStatus, int? doctorId = null)
+    public async Task<ServiceResult> UpdateStatusAsync(int appointmentId, string newStatus, string? doctorId = null)
     {
         var appt = await _db.Appointments.FirstOrDefaultAsync(a => a.AppointmentId == appointmentId);
         if (appt == null) return ServiceResult.Fail("Appointment not found.");
-        if (doctorId.HasValue && appt.DoctorId != doctorId.Value)
+        if (doctorId != null && appt.DoctorId != doctorId)
             return ServiceResult.Fail("Appointment not found.");   // don't reveal other doctors' appointments
 
-        var allowed = AppointmentStatus.NextFor(appt.Status, isDoctor: doctorId.HasValue);
+        var allowed = AppointmentStatus.NextFor(appt.Status, isDoctor: doctorId != null);
         if (!allowed.Contains(newStatus))
             return ServiceResult.Fail($"Cannot change status from {appt.Status} to {newStatus}.");
 
@@ -144,14 +144,14 @@ public class AppointmentService
         return ServiceResult.Ok($"Status changed to {newStatus}.");
     }
 
-    public Task<List<Appointment>> GetPatientAppointmentsAsync(int patientId) =>
+    public Task<List<Appointment>> GetPatientAppointmentsAsync(string patientId) =>
         _db.Appointments
            .Include(a => a.Doctor).ThenInclude(d => d!.Specialisation)
            .Where(a => a.PatientId == patientId)
            .OrderByDescending(a => a.AppointmentDate).ThenByDescending(a => a.StartTime)
            .AsNoTracking().ToListAsync();
 
-    public Task<List<Appointment>> GetUpcomingForPatientAsync(int patientId)
+    public Task<List<Appointment>> GetUpcomingForPatientAsync(string patientId)
     {
         var today = ClinicClock.Today;
         return _db.Appointments
@@ -163,7 +163,7 @@ public class AppointmentService
     }
 
     /// <summary>Admin search. Every filter is optional.</summary>
-    public async Task<List<Appointment>> SearchAsync(DateOnly? date, int? doctorId, string? patientName, string? status, int page)
+    public async Task<List<Appointment>> SearchAsync(DateOnly? date, string? doctorId, string? patientName, string? status, int page)
     {
         var query = _db.Appointments
             .Include(a => a.Patient)
@@ -172,7 +172,7 @@ public class AppointmentService
             .AsQueryable();
 
         if (date.HasValue) query = query.Where(a => a.AppointmentDate == date.Value);
-        if (doctorId.HasValue) query = query.Where(a => a.DoctorId == doctorId.Value);
+        if (doctorId != null) query = query.Where(a => a.DoctorId == doctorId);
         if (!string.IsNullOrWhiteSpace(status)) query = query.Where(a => a.Status == status);
         if (!string.IsNullOrWhiteSpace(patientName))
             query = query.Where(a => a.Patient!.User.FullName.Contains(patientName));
@@ -190,22 +190,22 @@ public class AppointmentService
     /// ownerPatientId = the logged-in patient (enforces "only your own" + the cancel window).
     /// Pass null for staff, who can change any appointment at any time.
     /// </summary>
-    private static ServiceResult CheckCanChange(Appointment? appt, int? ownerPatientId)
+    private static ServiceResult CheckCanChange(Appointment? appt, string? ownerPatientId)
     {
         if (appt == null) return ServiceResult.Fail("Appointment not found.");
-        if (ownerPatientId.HasValue && appt.PatientId != ownerPatientId.Value)
+        if (ownerPatientId != null && appt.PatientId != ownerPatientId)
             return ServiceResult.Fail("Appointment not found.");   // don't reveal that it exists
         if (!AppointmentStatus.Changeable.Contains(appt.Status))
             return ServiceResult.Fail($"A {appt.Status.ToLower()} appointment can't be changed.");
         if (appt.StartsAt <= ClinicClock.Now)
             return ServiceResult.Fail("This appointment has already started.");
-        if (ownerPatientId.HasValue && appt.StartsAt < ClinicClock.Now.AddHours(ClinicSettings.MinCancelHoursBefore))
+        if (ownerPatientId != null && appt.StartsAt < ClinicClock.Now.AddHours(ClinicSettings.MinCancelHoursBefore))
             return ServiceResult.Fail(
                 $"Appointments can't be changed online less than {ClinicSettings.MinCancelHoursBefore} hours before. Please call the clinic.");
         return ServiceResult.Ok();
     }
 
-    private Task<bool> PatientHasClashAsync(int patientId, DateOnly date, TimeOnly start, TimeOnly end, int? ignoreAppointmentId) =>
+    private Task<bool> PatientHasClashAsync(string patientId, DateOnly date, TimeOnly start, TimeOnly end, int? ignoreAppointmentId) =>
         _db.Appointments.AnyAsync(a =>
             a.PatientId == patientId &&
             a.AppointmentDate == date &&

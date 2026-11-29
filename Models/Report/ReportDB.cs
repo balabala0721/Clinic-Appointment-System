@@ -22,7 +22,7 @@ public class GeneratedReportHistory
     [Key]
     public int ReportId { get; set; }
 
-    public int UserId { get; set; }
+    [MaxLength(6)] public string UserId { get; set; } = "";
 
     public ReportType ReportType { get; set; }
 

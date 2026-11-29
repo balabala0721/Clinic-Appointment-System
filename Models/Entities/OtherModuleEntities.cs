@@ -16,15 +16,15 @@ public class MedicalVisit
 {
     [Key] public int VisitId { get; set; }
     public int? AppointmentId { get; set; }          // null = walk-in without a booking
-    public int PatientId { get; set; }
-    public int DoctorId { get; set; }
+    [MaxLength(6)] public string PatientId { get; set; } = "";
+    [MaxLength(6)] public string DoctorId { get; set; } = "";
     public DateTime VisitDate { get; set; }
     [MaxLength(1000)] public string? Symptoms { get; set; }
     [MaxLength(1000)] public string? Diagnosis { get; set; }
     [MaxLength(1000)] public string? Treatment { get; set; }
     public DateOnly? FollowUpDate { get; set; }
     [MaxLength(2000)] public string? Notes { get; set; }
-    public int CreatedByUserId { get; set; }
+    [MaxLength(6)] public string CreatedByUserId { get; set; } = "";
     public DateTime? UpdatedAt { get; set; }
     public bool IsDeleted { get; set; }
 
@@ -94,7 +94,7 @@ public class Invoice
     public int InvoiceId { get; set; }
     [MaxLength(30)] public string InvoiceNo { get; set; } = "";  // e.g. INV-2026-000123
     public int VisitId { get; set; }
-    public int PatientId { get; set; }
+    [MaxLength(6)] public string PatientId { get; set; } = "";
     public decimal Subtotal { get; set; }
     public decimal Discount { get; set; }
     public decimal TotalAmount { get; set; }
@@ -134,7 +134,7 @@ public class Payment
     [MaxLength(100)] public string? TransactionRef { get; set; }   // reference from payment gateway
     [MaxLength(30)] public string? ReceiptNo { get; set; }
     public DateTime? PaidAt { get; set; }
-    public int? RecordedByUserId { get; set; }        // staff for counter payments; null for online
+    [MaxLength(6)] public string? RecordedByUserId { get; set; }        // staff for counter payments; null for online
     public bool IsDeleted { get; set; }
 
     public Invoice? Invoice { get; set; }
@@ -144,10 +144,10 @@ public class PaymentCancellationRequest
 {
     [Key] public int RequestId { get; set; }
     public int PaymentId { get; set; }
-    public int RequestedBy { get; set; }              // UserId
+    [MaxLength(6)] public string RequestedBy { get; set; } = "";
     [MaxLength(500)] public string Reason { get; set; } = "";
     [MaxLength(20)] public string Status { get; set; } = LeaveStatus.Pending;   // Pending | Approved | Rejected
-    public int? ReviewedByUserId { get; set; }
+    [MaxLength(6)] public string? ReviewedByUserId { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime? ReviewedAt { get; set; }
 
@@ -159,7 +159,7 @@ public class PaymentCancellationRequest
 public class Notification
 {
     public int NotificationId { get; set; }
-    public int UserId { get; set; }
+    [MaxLength(6)] public string UserId { get; set; } = "";
     [MaxLength(30)] public string Type { get; set; } = "";       // AppointmentReminder, Cancelled, Receipt, LowStock...
     [MaxLength(150)] public string Title { get; set; } = "";
     [MaxLength(1000)] public string Message { get; set; } = "";
@@ -177,7 +177,7 @@ public static class AuditAction
 public class AuditLog
 {
     [Key] public long AuditId { get; set; }
-    public int? UserId { get; set; }
+    [MaxLength(6)] public string? UserId { get; set; }
     [MaxLength(20)] public string Action { get; set; } = "";
     [MaxLength(50)] public string TableName { get; set; } = "";
     public int? RecordId { get; set; }

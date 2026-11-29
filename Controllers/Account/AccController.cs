@@ -23,9 +23,10 @@ namespace ClinicSystem.Controllers.Account
         // POST: /Acc/Register Register a new account
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult Register(AccRegisterVM vm)
+        public async Task<IActionResult> Register(AccRegisterVM vm)
         {
-            if (vm.IdType == IdType.NRIC && !Regex.IsMatch(vm.IdNumber, @"^\d{12}$"))
+            // Check if ID number format is correct and match to ID type
+            if (vm.IdType == IdType.NRIC && !Regex.IsMatch(vm.IdNumber, @"^(\d{12}|\d{6}-\d{2}-\d{4})$"))
             {
                 ModelState.AddModelError("IdNumber", "Invalid NRIC number*");
             }
@@ -45,30 +46,75 @@ namespace ClinicSystem.Controllers.Account
                 }
             }
 
+            // Retrun if invalid info
             if (!ModelState.IsValid)
             {
                 return View(vm);
             }
 
-            // Create a new Patient and User entity
+            // Generate formatted UserId (USER)
+            var lastUser = await context.Users
+                .OrderByDescending(u => u.UserId)
+                .FirstOrDefaultAsync(); // Find latest ID
+
+            string newUserId;
+
+            if (lastUser == null)
+            {
+                newUserId = $"USR{1:D5}"; // First ID
+            }
+            else
+            {
+                int nextNumber = int.Parse(lastUser.UserId.Substring(1)) + 1;
+                newUserId = $"USR{nextNumber:D5}"; // New ID
+            }
+
+            // Create a new User entity
             var user = new User
             {
+                UserId = newUserId,
                 FullName = vm.FullName,
                 Email = vm.Email
             };
 
-            // Hash the password before saving
+            // Hash the password
             var hasher = new PasswordHasher<User>();
             user.PasswordHash = hasher.HashPassword(user, vm.Password);
 
+            // Generate formatted PatientId (PATIENT)
+            var lastPatient = await context.Patients
+                .OrderByDescending(u => u.UserId)
+                .FirstOrDefaultAsync(); // Find latest ID
+
+            string newPatientId;
+
+            if (lastPatient == null)
+            {
+                newPatientId = $"PAT{1:D5}"; // First ID
+            }
+            else
+            {
+                int nextNumber = int.Parse(lastPatient.PatientId.Substring(1)) + 1;
+                newPatientId = $"PAT{nextNumber:D5}"; // New ID
+            }
+
+            // Create a new Patient entity
             var patient = new Patient
             {
                 User = user,
+                PatientId = newPatientId,
+                IdType = vm.IdType,
+                IdNumber = vm.IdNumber,
+                Nationality = vm.Nationality,
+                Gender = vm.Gender,
+                DateOfBirth = vm.DateOfBirth
             };
 
-            context.Patients.Add(patient);
-            context.SaveChanges();
+            // Save to database
+            await context.Patients.AddAsync(patient);
+            await context.SaveChangesAsync();
 
+            // Redirect to Login page
             return RedirectToAction("Login");
         }
 
@@ -81,23 +127,24 @@ namespace ClinicSystem.Controllers.Account
 
         // POST: /Acc/Login Authenticate user and sign in
         [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> Login(AccLoginVM vm)
         {
-            // Validate the input model
+            // Validate the input model 
             var user =  await context.Users.FirstOrDefaultAsync(u => u.Email == vm.Email);
             var hasher = new PasswordHasher<User>();
 
             if (user == null)
             {
-                ModelState.AddModelError("Email", "Invalid email*");
+                ModelState.AddModelError("Email", "Invalid email");
             }
             else if (user.AccountStatus != AccountStatus.Active)
             {
-                ModelState.AddModelError("Email", "Account is not active*");
+                ModelState.AddModelError("Email", "Account is not active");
             }
             else if (hasher.VerifyHashedPassword(user, user.PasswordHash, vm.Password) == PasswordVerificationResult.Failed)
             {
-                ModelState.AddModelError("Password", "Invalid password*");
+                ModelState.AddModelError("Password", "Invalid password");
             }
 
             if (!ModelState.IsValid)
@@ -119,15 +166,7 @@ namespace ClinicSystem.Controllers.Account
 
             await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, principal);
 
-            /* return user.Role switch
-            {
-                Role.Admin => RedirectToAction("Index", "AdminAcc"),
-                Role.Doctor => RedirectToAction("Index", "DoctorAcc"),
-                Role.Patient => RedirectToAction("Index", "PatientAcc"),
-                _ => View(vm
-            }; */
-
-            return View("~/Views/Shared/_MainMenu.cshtml");
+            return RedirectToAction("Index", "Home");
         }
     }
 }

@@ -48,7 +48,7 @@ public class AccountController : Controller
         var patientNames = await _db.Patients
                                 .Where(p => p.UserId != null && p.User != null)
                                 .AsNoTracking()
-                                .Select(p => new { UserId = p.UserId!.Value, p.User.FullName })
+                                .Select(p => new { UserId = p.UserId, p.User.FullName })
                                 .ToDictionaryAsync(x => x.UserId, x => x.FullName);
 
         var model = users.Select(u => new DevLoginUser(
@@ -58,7 +58,7 @@ public class AccountController : Controller
     }
 
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> Login(int userId)
+    public async Task<IActionResult> Login(string userId)
     {
         if (!_env.IsDevelopment()) return NotFound();
 
@@ -118,4 +118,4 @@ public class AccountController : Controller
     };
 }
 
-public record DevLoginUser(int UserId, string Role, string Email, string DisplayName);
+public record DevLoginUser(string UserId, string Role, string Email, string DisplayName);

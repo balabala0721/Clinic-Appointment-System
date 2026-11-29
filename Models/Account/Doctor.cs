@@ -17,14 +17,15 @@ namespace ClinicSystem.Models.Account
     public class Doctor
     {
         [Key]
-        public int DoctorId { get; set; }
+        public string DoctorId { get; set; } = " ";
 
         [Required]
-        public int? UserId { get; set; }
+        [ForeignKey("User")]
+        public string UserId { get; set; } = " ";
 
         [Required]
         [MaxLength(150)]
-        public string Qualifications { get; set; } = " ";
+        public List<string> Qualifications { get; set; } = new();
 
         [Required]
         [Range(0, 99)]

@@ -120,9 +120,9 @@ public class ReportsController : Controller
         }
 
         // Get current logged-in UserId
-        var userIdValue = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
 
-        if (!int.TryParse(userIdValue, out int userId))
+        if (string.IsNullOrWhiteSpace(userId))
         {
             return Unauthorized();
         }
@@ -151,9 +151,9 @@ public class ReportsController : Controller
     [Authorize(Roles = Roles.Admin + "," + Roles.Doctor + "," + Roles.Patient)]
     public IActionResult History()
     {
-        var userIdValue = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
 
-        if (!int.TryParse(userIdValue, out int userId))
+        if (string.IsNullOrWhiteSpace(userId))
         {
             return Unauthorized();
         }
@@ -173,9 +173,9 @@ public class ReportsController : Controller
     public IActionResult Appointment()
     {
         // Get current logged-in UserID
-        var userIdValue = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
 
-        if (!int.TryParse(userIdValue, out int userId))
+        if (string.IsNullOrWhiteSpace(userId))
         {
             return Unauthorized();
         }
@@ -244,9 +244,9 @@ public class ReportsController : Controller
     [HttpGet]
     public IActionResult Details(int id)
     {
-        var userIdValue = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
 
-        if (!int.TryParse(userIdValue, out int userId))
+        if (string.IsNullOrWhiteSpace(userId))
         {
             return Unauthorized();
         }

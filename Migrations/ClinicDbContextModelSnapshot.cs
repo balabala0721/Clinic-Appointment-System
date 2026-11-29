@@ -16,7 +16,7 @@ partial class ClinicDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261125120455_InitialCreate";
+    public override string LastMigrationId => "20261127084037_InitialCreate";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -29,11 +29,9 @@ partial class ClinicDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("ClinicSystem.Models.Account.Doctor", b =>
             {
-                var doctorId = b.Property<int>("DoctorId")
-                    .ValueGeneratedOnAdd()
-                    .HasColumnType("int");
-
-                SqlServerPropertyBuilderExtensions.UseIdentityColumn(doctorId);
+                b.Property<string>("DoctorId")
+                    .HasMaxLength(6)
+                    .HasColumnType("nvarchar(6)");
 
                 b.Property<string>("Bio")
                     .HasColumnType("nvarchar(max)");
@@ -51,11 +49,9 @@ partial class ClinicDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(11)
                     .HasColumnType("int");
 
-                b.Property<int>("UserId")
-                    .HasColumnType("int");
-
-                b.Property<int>("UserId1")
-                    .HasColumnType("int");
+                b.Property<string>("UserId")
+                    .IsRequired()
+                    .HasColumnType("nvarchar(6)");
 
                 b.Property<int>("YearsOfExperience")
                     .HasColumnType("int");
@@ -67,18 +63,14 @@ partial class ClinicDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("UserId")
                     .IsUnique();
 
-                b.HasIndex("UserId1");
-
                 b.ToTable("Doctors");
             });
 
         modelBuilder.Entity("ClinicSystem.Models.Account.Patient", b =>
             {
-                var patientId = b.Property<int>("PatientId")
-                    .ValueGeneratedOnAdd()
-                    .HasColumnType("int");
-
-                SqlServerPropertyBuilderExtensions.UseIdentityColumn(patientId);
+                b.Property<string>("PatientId")
+                    .HasMaxLength(6)
+                    .HasColumnType("nvarchar(6)");
 
                 b.Property<string>("Address")
                     .HasColumnType("nvarchar(max)");
@@ -107,8 +99,9 @@ partial class ClinicDbContextModelSnapshot : ModelSnapshot
                 b.Property<string>("Nationality")
                     .HasColumnType("nvarchar(max)");
 
-                b.Property<int>("UserId")
-                    .HasColumnType("int");
+                b.Property<string>("UserId")
+                    .IsRequired()
+                    .HasColumnType("nvarchar(6)");
 
                 b.HasKey("PatientId");
 
@@ -152,11 +145,9 @@ partial class ClinicDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("ClinicSystem.Models.Account.User", b =>
             {
-                var userId = b.Property<int>("UserId")
-                    .ValueGeneratedOnAdd()
-                    .HasColumnType("int");
-
-                SqlServerPropertyBuilderExtensions.UseIdentityColumn(userId);
+                b.Property<string>("UserId")
+                    .HasMaxLength(6)
+                    .HasColumnType("nvarchar(6)");
 
                 b.Property<string>("AccountStatus")
                     .IsRequired()
@@ -217,8 +208,9 @@ partial class ClinicDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateOnly>("AppointmentDate")
                     .HasColumnType("date");
 
-                b.Property<int>("BookedByUserId")
-                    .HasColumnType("int");
+                b.Property<string>("BookedByUserId")
+                    .IsRequired()
+                    .HasColumnType("nvarchar(6)");
 
                 b.Property<string>("CancelReason")
                     .HasMaxLength(300)
@@ -229,14 +221,16 @@ partial class ClinicDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("datetime2")
                     .HasDefaultValueSql("SYSUTCDATETIME()");
 
-                b.Property<int>("DoctorId")
-                    .HasColumnType("int");
+                b.Property<string>("DoctorId")
+                    .IsRequired()
+                    .HasColumnType("nvarchar(6)");
 
                 b.Property<TimeOnly>("EndTime")
                     .HasColumnType("time");
 
-                b.Property<int>("PatientId")
-                    .HasColumnType("int");
+                b.Property<string>("PatientId")
+                    .IsRequired()
+                    .HasColumnType("nvarchar(6)");
 
                 b.Property<string>("ReasonForVisit")
                     .HasMaxLength(300)
@@ -307,8 +301,9 @@ partial class ClinicDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(50)
                     .HasColumnType("nvarchar(50)");
 
-                b.Property<int?>("UserId")
-                    .HasColumnType("int");
+                b.Property<string>("UserId")
+                    .HasMaxLength(6)
+                    .HasColumnType("nvarchar(6)");
 
                 b.HasKey("AuditId");
 
@@ -333,8 +328,9 @@ partial class ClinicDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("datetime2")
                     .HasDefaultValueSql("SYSUTCDATETIME()");
 
-                b.Property<int>("DoctorId")
-                    .HasColumnType("int");
+                b.Property<string>("DoctorId")
+                    .IsRequired()
+                    .HasColumnType("nvarchar(6)");
 
                 b.Property<DateOnly>("EndDate")
                     .HasColumnType("date");
@@ -346,8 +342,9 @@ partial class ClinicDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(300)
                     .HasColumnType("nvarchar(300)");
 
-                b.Property<int?>("ReviewedByUserId")
-                    .HasColumnType("int");
+                b.Property<string>("ReviewedByUserId")
+                    .HasMaxLength(6)
+                    .HasColumnType("nvarchar(6)");
 
                 b.Property<DateOnly>("StartDate")
                     .HasColumnType("date");
@@ -391,8 +388,10 @@ partial class ClinicDbContextModelSnapshot : ModelSnapshot
                 b.Property<byte>("DayOfWeek")
                     .HasColumnType("tinyint");
 
-                b.Property<int>("DoctorId")
-                    .HasColumnType("int");
+                b.Property<string>("DoctorId")
+                    .IsRequired()
+                    .HasMaxLength(6)
+                    .HasColumnType("nvarchar(6)");
 
                 b.Property<DateOnly>("EffectiveFrom")
                     .HasColumnType("date");
@@ -489,8 +488,10 @@ partial class ClinicDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasColumnType("nvarchar(max)");
 
-                b.Property<int>("UserId")
-                    .HasColumnType("int");
+                b.Property<string>("UserId")
+                    .IsRequired()
+                    .HasMaxLength(6)
+                    .HasColumnType("nvarchar(6)");
 
                 b.HasKey("ReportId");
 
@@ -528,8 +529,10 @@ partial class ClinicDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("datetime2")
                     .HasDefaultValueSql("SYSUTCDATETIME()");
 
-                b.Property<int>("PatientId")
-                    .HasColumnType("int");
+                b.Property<string>("PatientId")
+                    .IsRequired()
+                    .HasMaxLength(6)
+                    .HasColumnType("nvarchar(6)");
 
                 b.Property<string>("Status")
                     .IsRequired()
@@ -623,15 +626,19 @@ partial class ClinicDbContextModelSnapshot : ModelSnapshot
                 b.Property<int?>("AppointmentId")
                     .HasColumnType("int");
 
-                b.Property<int>("CreatedByUserId")
-                    .HasColumnType("int");
+                b.Property<string>("CreatedByUserId")
+                    .IsRequired()
+                    .HasMaxLength(6)
+                    .HasColumnType("nvarchar(6)");
 
                 b.Property<string>("Diagnosis")
                     .HasMaxLength(1000)
                     .HasColumnType("nvarchar(1000)");
 
-                b.Property<int>("DoctorId")
-                    .HasColumnType("int");
+                b.Property<string>("DoctorId")
+                    .IsRequired()
+                    .HasMaxLength(6)
+                    .HasColumnType("nvarchar(6)");
 
                 b.Property<DateOnly?>("FollowUpDate")
                     .HasColumnType("date");
@@ -643,8 +650,10 @@ partial class ClinicDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(2000)
                     .HasColumnType("nvarchar(2000)");
 
-                b.Property<int>("PatientId")
-                    .HasColumnType("int");
+                b.Property<string>("PatientId")
+                    .IsRequired()
+                    .HasMaxLength(6)
+                    .HasColumnType("nvarchar(6)");
 
                 b.Property<string>("Symptoms")
                     .HasMaxLength(1000)
@@ -711,8 +720,10 @@ partial class ClinicDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(30)
                     .HasColumnType("nvarchar(30)");
 
-                b.Property<int>("UserId")
-                    .HasColumnType("int");
+                b.Property<string>("UserId")
+                    .IsRequired()
+                    .HasMaxLength(6)
+                    .HasColumnType("nvarchar(6)");
 
                 b.HasKey("NotificationId");
 
@@ -751,8 +762,9 @@ partial class ClinicDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(30)
                     .HasColumnType("nvarchar(30)");
 
-                b.Property<int?>("RecordedByUserId")
-                    .HasColumnType("int");
+                b.Property<string>("RecordedByUserId")
+                    .HasMaxLength(6)
+                    .HasColumnType("nvarchar(6)");
 
                 b.Property<string>("Status")
                     .IsRequired()
@@ -804,14 +816,17 @@ partial class ClinicDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(500)
                     .HasColumnType("nvarchar(500)");
 
-                b.Property<int>("RequestedBy")
-                    .HasColumnType("int");
+                b.Property<string>("RequestedBy")
+                    .IsRequired()
+                    .HasMaxLength(6)
+                    .HasColumnType("nvarchar(6)");
 
                 b.Property<DateTime?>("ReviewedAt")
                     .HasColumnType("datetime2");
 
-                b.Property<int?>("ReviewedByUserId")
-                    .HasColumnType("int");
+                b.Property<string>("ReviewedByUserId")
+                    .HasMaxLength(6)
+                    .HasColumnType("nvarchar(6)");
 
                 b.Property<string>("Status")
                     .IsRequired()
@@ -892,8 +907,9 @@ partial class ClinicDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasColumnType("nvarchar(max)");
 
-                b.Property<int>("PatientId")
-                    .HasColumnType("int");
+                b.Property<string>("PatientId")
+                    .IsRequired()
+                    .HasColumnType("nvarchar(max)");
 
                 b.Property<string>("PatientName")
                     .IsRequired()
@@ -975,8 +991,9 @@ partial class ClinicDbContextModelSnapshot : ModelSnapshot
                 b.Property<string>("MedicineName")
                     .HasColumnType("nvarchar(max)");
 
-                b.Property<int>("PatientId")
-                    .HasColumnType("int");
+                b.Property<string>("PatientId")
+                    .IsRequired()
+                    .HasColumnType("nvarchar(max)");
 
                 b.Property<int?>("Quantity")
                     .HasColumnType("int");
@@ -1015,8 +1032,9 @@ partial class ClinicDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTime>("PaidAt")
                     .HasColumnType("datetime2");
 
-                b.Property<int>("PatientId")
-                    .HasColumnType("int");
+                b.Property<string>("PatientId")
+                    .IsRequired()
+                    .HasColumnType("nvarchar(max)");
 
                 b.Property<string>("PatientName")
                     .IsRequired()
@@ -1045,15 +1063,9 @@ partial class ClinicDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
 
-                b.HasOne("ClinicSystem.Models.Account.User", null)
-                    .WithMany()
-                    .HasForeignKey("UserId")
-                    .OnDelete(DeleteBehavior.Restrict)
-                    .IsRequired();
-
                 b.HasOne("ClinicSystem.Models.Account.User", "User")
                     .WithMany()
-                    .HasForeignKey("UserId1")
+                    .HasForeignKey("UserId")
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
 

@@ -20,6 +20,7 @@
                     <li class="nav-item"><a class="nav-link" asp-controller="DoctorRecommendation" asp-action="Index">Find a doctor</a></li>
                     <li class="nav-item"><a class="nav-link" asp-controller="Reports" asp-action="Index">Reports</a></li>
                     <li class="nav-item"><a class="nav-link" asp-controller="Profile" asp-action="Index">Profile</a></li>
+                    <li class="nav-item"><a class="nav-link" asp-controller="UsersManagement" asp-action="Index">Users Management</a></li>
 
                 }
                 @if (User.IsInRole(Roles.Doctor))
@@ -36,6 +37,7 @@
                     <li class="nav-item"><a class="nav-link" asp-controller="DoctorSchedules" asp-action="Index">Schedules</a></li>
                     <li class="nav-item"><a class="nav-link" asp-controller="Reports" asp-action="Index">Reports</a></li>
                     <li class="nav-item"><a class="nav-link" asp-controller="Drugs" asp-action="Index">Drugs</a></li>
+                    <li class="nav-item"><a class="nav-link" asp-controller="UsersManagement" asp-action="Index">Users Management</a></li>
 
                 }
             </ul>

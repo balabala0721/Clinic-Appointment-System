@@ -35,7 +35,7 @@ public class SupportChatController : Controller
 
         try
         {
-            var result = await _chat.ChatAsync(patientId.Value, request.History, request.Message, ct);
+            var result = await _chat.ChatAsync(patientId, request.History, request.Message, ct);
             return Json(new
             {
                 success = true,

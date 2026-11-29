@@ -5,7 +5,7 @@ namespace ClinicSystem.Models.ViewModels
     {
         public int AppointmentId { get; set; }
 
-        public int PatientId { get; set; }
+        public string PatientId { get; set; } = "";
 
         public DateOnly AppointmentDate { get; set; }
 

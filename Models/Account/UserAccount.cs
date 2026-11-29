@@ -14,14 +14,16 @@ namespace ClinicSystem.Models.Account
     {
         Active,
         Blocked,
-        Deactivated
+        Inactive,
+        Deleted,
+        Pending
     }
 
     [Index("Email", IsUnique = true)]
     public class User
     {
         [Key]
-        public int UserId { get; set; }
+        public string UserId { get; set; } = " ";
 
         [Required]
         [MaxLength(100)]
