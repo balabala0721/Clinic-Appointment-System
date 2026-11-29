@@ -1,11 +1,10 @@
-﻿
-using ClinicSystem.Models.Entities;
+﻿using ClinicSystem.Models.Entities;
 
 namespace ClinicSystem.Models.ViewModels
 {
     public class DrugInventoryReportView
     {
-        public int DrugId { get; set; }
+        public string DrugId { get; set; } = "";
 
         public string DrugName { get; set; } = "";
 
@@ -20,5 +19,7 @@ namespace ClinicSystem.Models.ViewModels
         public int MinStockLevel { get; set; }
 
         public StockStatus StockStatus { get; set; }
+
+        public DateTime AddedDate { get; set; }
     }
 }

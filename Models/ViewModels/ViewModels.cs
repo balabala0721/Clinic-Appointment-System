@@ -30,14 +30,14 @@ public class BookRequest
 
 public class RescheduleRequest
 {
-    [Required] public int AppointmentId { get; set; }
+    [Required] public string AppointmentId { get; set; } = "";
     [Required] public DateOnly Date { get; set; }
     [Required] public TimeOnly StartTime { get; set; }
 }
 
 public class CancelRequest
 {
-    [Required] public int AppointmentId { get; set; }
+    [Required] public string AppointmentId { get; set; } = "";
     [StringLength(300)] public string? Reason { get; set; }
 }
 
@@ -65,7 +65,7 @@ public class DoctorAppointmentsViewModel
 
 public class ScheduleFormModel
 {
-    public int ScheduleId { get; set; }
+    public string ScheduleId { get; set; } = "";
     [Required] public string DoctorId { get; set; } = "";
     [Range(0, 6)] public byte DayOfWeek { get; set; } = 1;
     [Required] public TimeOnly StartTime { get; set; } = new(9, 0);
@@ -125,7 +125,7 @@ public class ScheduleIndexViewModel
 {
     public List<ScheduleIndexRow> Rows { get; set; } = new();
     public List<Specialisation> Specialisations { get; set; } = new();
-    public int? SpecialisationId { get; set; }
+    public string? SpecialisationId { get; set; }
     public string? Search { get; set; }
     public int ConflictCount { get; set; }
     public int PendingLeaveCount { get; set; }

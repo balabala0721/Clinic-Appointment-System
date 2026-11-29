@@ -22,7 +22,7 @@ public class ScheduleService
            .OrderBy(s => s.DayOfWeek).ThenBy(s => s.EffectiveFrom)
            .AsNoTracking().ToListAsync();
 
-    /// <summary>Create (ScheduleId = 0) or update a weekly timetable row.</summary>
+    /// <summary>Create (ScheduleId empty) or update a weekly timetable row.</summary>
     public async Task<ServiceResult> SaveScheduleAsync(DoctorSchedule input)
     {
         var error = Validate(input);
@@ -40,7 +40,7 @@ public class ScheduleService
             return ServiceResult.Fail("This doctor already has a timetable for that day in the same date range. " +
                                       "Edit that one, or set an end date on it first.");
 
-        if (input.ScheduleId == 0)
+        if (string.IsNullOrEmpty(input.ScheduleId))
         {
             input.IsActive = true;
             _db.DoctorSchedules.Add(input);
@@ -67,7 +67,7 @@ public class ScheduleService
     }
 
     /// <summary>Soft delete - old appointments keep pointing at a valid history.</summary>
-    public async Task<ServiceResult> DeactivateScheduleAsync(int scheduleId)
+    public async Task<ServiceResult> DeactivateScheduleAsync(string scheduleId)
     {
         var s = await _db.DoctorSchedules.FirstOrDefaultAsync(x => x.ScheduleId == scheduleId);
         if (s == null) return ServiceResult.Fail("Schedule not found.");
@@ -116,7 +116,7 @@ public class ScheduleService
         return ServiceResult.Ok(autoApprove ? "Leave recorded." : "Leave request submitted for approval.");
     }
 
-    public async Task<ServiceResult> ReviewLeaveAsync(int leaveId, bool approve, string reviewerUserId)
+    public async Task<ServiceResult> ReviewLeaveAsync(string leaveId, bool approve, string reviewerUserId)
     {
         var leave = await _db.DoctorLeaves.FirstOrDefaultAsync(l => l.LeaveId == leaveId);
         if (leave == null) return ServiceResult.Fail("Leave request not found.");

@@ -1,1 +1,31 @@
-﻿
+@model ClinicSystem.Models.Entities.GeneratedReportHistory
+
+@{
+    ViewData["Title"] = "Delete Report";
+}
+
+<div class="container mt-4">
+    <h2>Delete Report History</h2>
+
+    <div class="alert alert-warning">
+        Are you sure you want to delete this report history record?
+    </div>
+
+    <dl class="row">
+        <dt class="col-sm-3">Report ID</dt>
+        <dd class="col-sm-9">@Model.ReportId</dd>
+
+        <dt class="col-sm-3">Report Type</dt>
+        <dd class="col-sm-9">@Model.ReportType</dd>
+
+        <dt class="col-sm-3">Generated Date</dt>
+        <dd class="col-sm-9">@Model.GeneratedDateTime.ToString("dd/MM/yyyy HH:mm")</dd>
+    </dl>
+
+    <form asp-action="Delete" asp-route-id="@Model.ReportId" method="post">
+        @Html.AntiForgeryToken()
+        <input type="hidden" asp-for="ReportId" />
+        <button type="submit" class="btn btn-danger">Delete</button>
+        <a asp-action="History" class="btn btn-secondary">Cancel</a>
+    </form>
+</div>

@@ -1,0 +1,64 @@
+@model ClinicSystem.Models.ViewModels.GenerateReportViewModel
+
+@{
+    ViewData["Title"] = "Update Report";
+}
+
+<div class="container mt-4">
+    <h2>Update Report</h2>
+    <p class="text-muted">Update the report type and report settings.</p>
+
+    <div class="card shadow-sm mt-3">
+        <div class="card-body">
+            <form asp-controller="Reports"
+                  asp-action="Edit"
+                  asp-route-id="@ViewBag.ReportId"
+                  method="post">
+
+                @Html.AntiForgeryToken()
+
+                <div asp-validation-summary="ModelOnly"
+                     class="text-danger mb-3"></div>
+
+                <div class="mb-3">
+                    <label asp-for="ReportType" class="form-label">Report Type</label>
+                    <select asp-for="ReportType"
+                            asp-items="ViewBag.ReportTypes"
+                            class="form-select">
+                        <option value="">-- Select Report Type --</option>
+                    </select>
+                    <span asp-validation-for="ReportType" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="StartDate" class="form-label">Start Date</label>
+                    <input asp-for="StartDate"
+                           type="date"
+                           class="form-control" />
+                    <span asp-validation-for="StartDate" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="EndDate" class="form-label">End Date</label>
+                    <input asp-for="EndDate"
+                           type="date"
+                           class="form-control" />
+                    <span asp-validation-for="EndDate" class="text-danger"></span>
+                </div>
+
+                <partial name="_ReportFilters" model="Model" />
+
+                <div class="mt-4">
+                    <button type="submit" class="btn btn-primary">Save Changes</button>
+                    <a asp-controller="Reports"
+                       asp-action="History"
+                       class="btn btn-secondary">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{ await Html.RenderPartialAsync("_ValidationScriptsPartial"); }
+}

@@ -28,7 +28,7 @@ public class DoctorSchedulesController : Controller
     // Only Admin can CHANGE timetables or leave - those affect every booking.
 
     [Authorize(Roles = Roles.StaffOrAdmin)]
-    public async Task<IActionResult> Index(int? specialisationId, string? search)
+    public async Task<IActionResult> Index(string? specialisationId, string? search)
     {
         var doctors = await _db.Doctors.Include(d => d.Specialisation)
             .Where(d => (specialisationId == null || d.SpecialisationId == specialisationId)
@@ -59,12 +59,12 @@ public class DoctorSchedulesController : Controller
     // ------------------------------------------- admin: one doctor's timetable
 
     [Authorize(Roles = Roles.Admin)]
-    public async Task<IActionResult> Edit(string doctorId, int? scheduleId)
+    public async Task<IActionResult> Edit(string doctorId, string? scheduleId)
     {
         var vm = await BuildEditViewModelAsync(doctorId);
         if (vm == null) return NotFound();
 
-        if (scheduleId.HasValue)
+        if (!string.IsNullOrEmpty(scheduleId))
         {
             var row = vm.Schedules.FirstOrDefault(s => s.ScheduleId == scheduleId);
             if (row != null) vm.Form = ScheduleFormModel.From(row);
@@ -86,7 +86,7 @@ public class DoctorSchedulesController : Controller
     }
 
     [HttpPost, Authorize(Roles = Roles.Admin), ValidateAntiForgeryToken]
-    public async Task<IActionResult> Deactivate(int scheduleId, string doctorId)
+    public async Task<IActionResult> Deactivate(string scheduleId, string doctorId)
     {
         var result = await _schedules.DeactivateScheduleAsync(scheduleId);
         TempData[result.Success ? "Success" : "Error"] = result.Message;
@@ -110,7 +110,7 @@ public class DoctorSchedulesController : Controller
         View(await _schedules.GetLeavesAsync(status, null));
 
     [HttpPost, Authorize(Roles = Roles.Admin), ValidateAntiForgeryToken]
-    public async Task<IActionResult> ReviewLeave(int leaveId, bool approve)
+    public async Task<IActionResult> ReviewLeave(string leaveId, bool approve)
     {
         var result = await _schedules.ReviewLeaveAsync(leaveId, approve, _me.UserId);
         TempData[result.Success ? "Success" : "Error"] = result.Message;

@@ -157,7 +157,7 @@ public class AppointmentsController : Controller
     // ------------------------------------------------------- status (shared)
 
     [HttpPost, Authorize(Roles = Roles.Admin + "," + Roles.Doctor), ValidateAntiForgeryToken]
-    public async Task<IActionResult> UpdateStatus(int id, string status, string? returnUrl)
+    public async Task<IActionResult> UpdateStatus(string id, string status, string? returnUrl)
     {
         // Doctors: restricted to their own appointments and doctor-only transitions.
         string? doctorId = null;

@@ -128,7 +128,7 @@ public class DrugsController : Controller
 
 
             default:
-                query = query.OrderBy(d => d.DrugName);
+                query = query.OrderBy(d => d.DrugID);
                 break;
         }
 
@@ -222,23 +222,14 @@ public class DrugsController : Controller
         if (ModelState.IsValid)
         {
             // Generate Drug ID automatically
-            var lastDrug = await db.Drugs
-                .OrderByDescending(d => d.DrugID)
-                .FirstOrDefaultAsync();
+            var drugIds = await db.Drugs.Select(d => d.DrugID).ToListAsync();
+            var nextNumber = drugIds
+                .Select(id => long.TryParse(id.AsSpan(3), out var number) ? number : 0L)
+                .DefaultIfEmpty(0L)
+                .Max() + 1;
 
-            int nextNumber = 1;
-
-            if (lastDrug != null)
-            {
-                string lastNumber = lastDrug.DrugID.Substring(3);
-
-                if (int.TryParse(lastNumber, out int number))
-                {
-                    nextNumber = number + 1;
-                }
-            }
-
-            drug.DrugID = $"DRG{nextNumber:D7}";
+            drug.DrugID = $"DRG{nextNumber:D5}";
+            drug.AddedDate = DateTime.UtcNow;
 
             db.Drugs.Add(drug);
 
@@ -258,7 +249,7 @@ public class DrugsController : Controller
     }
 
 
-    // GET: Drugs/Edit/DRG0000001
+    // GET: Drugs/Edit/DRG00001
     [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Edit(string id)
     {
@@ -279,7 +270,7 @@ public class DrugsController : Controller
         return View(drug);
     }
 
-    // POST: Drugs/Edit/DRG0000001
+    // POST: Drugs/Edit/DRG00001
     [HttpPost]
     [ValidateAntiForgeryToken]
     [Authorize(Roles = "Admin")]
@@ -321,7 +312,7 @@ public class DrugsController : Controller
     }
 
 
-    // GET: Drugs/Deactivate/DRG0000001
+    // GET: Drugs/Deactivate/DRG00001
     [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Deactivate(string id)
     {
@@ -337,7 +328,7 @@ public class DrugsController : Controller
         return View(drug);
     }
 
-    // POST: Drugs/Deactivate/DRG0000001
+    // POST: Drugs/Deactivate/DRG00001
     [HttpPost, ActionName("Deactivate")]
     [ValidateAntiForgeryToken]
     [Authorize(Roles = "Admin")]
@@ -359,7 +350,7 @@ public class DrugsController : Controller
     }
 
 
-    // GET: Drugs/Activate/DRG0000001
+    // GET: Drugs/Activate/DRG00001
     [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Activate(string id)
     {
@@ -375,7 +366,7 @@ public class DrugsController : Controller
         return View(drug);
     }
 
-    // POST: Drugs/Activate/DRG0000001
+    // POST: Drugs/Activate/DRG00001
     [HttpPost, ActionName("Activate")]
     [ValidateAntiForgeryToken]
     [Authorize(Roles = "Admin")]
@@ -396,7 +387,7 @@ public class DrugsController : Controller
         return RedirectToAction(nameof(Index));
     }
 
-    // GET: Drugs/Delete/DRG0000001
+    // GET: Drugs/Delete/DRG00001
     [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Delete(string id)
     {
@@ -412,7 +403,7 @@ public class DrugsController : Controller
         return View(drug);
     }
 
-    // POST: Drugs/Delete/DRG0000001
+    // POST: Drugs/Delete/DRG00001
     [HttpPost, ActionName("Delete")]
     [ValidateAntiForgeryToken]
     [Authorize(Roles = "Admin")]

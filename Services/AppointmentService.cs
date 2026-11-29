@@ -63,7 +63,7 @@ public class AppointmentService
     /// inside one transaction so the patient never ends up with both or neither.
     /// </summary>
     public async Task<ServiceResult<Appointment>> RescheduleAsync(
-        int appointmentId, DateOnly newDate, TimeOnly newStart, string actingUserId, string? ownerPatientId)
+        string appointmentId, DateOnly newDate, TimeOnly newStart, string actingUserId, string? ownerPatientId)
     {
         var old = await _db.Appointments.FirstOrDefaultAsync(a => a.AppointmentId == appointmentId);
         var check = CheckCanChange(old, ownerPatientId);
@@ -107,7 +107,7 @@ public class AppointmentService
         return ServiceResult<Appointment>.Ok(replacement, "Appointment rescheduled.");
     }
 
-    public async Task<ServiceResult> CancelAsync(int appointmentId, string? reason, string? ownerPatientId)
+    public async Task<ServiceResult> CancelAsync(string appointmentId, string? reason, string? ownerPatientId)
     {
         var appt = await _db.Appointments.FirstOrDefaultAsync(a => a.AppointmentId == appointmentId);
         var check = CheckCanChange(appt, ownerPatientId);
@@ -124,7 +124,7 @@ public class AppointmentService
     /// Status change by staff/admin (doctorId = null) or by a doctor (doctorId = the logged-in doctor,
     /// who may only update their OWN appointments, and only to Completed / No-show).
     /// </summary>
-    public async Task<ServiceResult> UpdateStatusAsync(int appointmentId, string newStatus, string? doctorId = null)
+    public async Task<ServiceResult> UpdateStatusAsync(string appointmentId, string newStatus, string? doctorId = null)
     {
         var appt = await _db.Appointments.FirstOrDefaultAsync(a => a.AppointmentId == appointmentId);
         if (appt == null) return ServiceResult.Fail("Appointment not found.");
@@ -205,11 +205,11 @@ public class AppointmentService
         return ServiceResult.Ok();
     }
 
-    private Task<bool> PatientHasClashAsync(string patientId, DateOnly date, TimeOnly start, TimeOnly end, int? ignoreAppointmentId) =>
+    private Task<bool> PatientHasClashAsync(string patientId, DateOnly date, TimeOnly start, TimeOnly end, string? ignoreAppointmentId) =>
         _db.Appointments.AnyAsync(a =>
             a.PatientId == patientId &&
             a.AppointmentDate == date &&
-            a.AppointmentId != (ignoreAppointmentId ?? 0) &&
+            (ignoreAppointmentId == null || a.AppointmentId != ignoreAppointmentId) &&
             !AppointmentStatus.ReleasesSlot.Contains(a.Status) &&
             a.StartTime < end && start < a.EndTime);
 

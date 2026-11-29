@@ -7,11 +7,13 @@ namespace ClinicSystem.Models.Account
     public class Specialisation
     {
         [Key]
-        public int SpecialisationId { get; set; }
+        public string SpecialisationId { get; set; } = "";
 
         [Required]
         [MaxLength(100)]
         public string Name { get; set; } = " ";
+        public ICollection<Doctor> Doctors { get; set; }
+    = new List<Doctor>();
     }
 
     public class Doctor
@@ -20,8 +22,7 @@ namespace ClinicSystem.Models.Account
         public string DoctorId { get; set; } = " ";
 
         [Required]
-        [ForeignKey("User")]
-        public string UserId { get; set; } = " ";
+        public string UserId { get; set; } = "";
 
         [Required]
         [MaxLength(150)]
@@ -38,10 +39,9 @@ namespace ClinicSystem.Models.Account
         public string? Bio { get; set; }
 
         [Required]
-        [MaxLength(11)]
-        public int? SpecialisationId { get; set; }
+        public string SpecialisationId { get; set; } = "";
 
-        public Specialisation? Specialisation { get; set; }
+        public Specialisation Specialisation { get; set; }
 
         public User User { get; set; } = null!;
     }

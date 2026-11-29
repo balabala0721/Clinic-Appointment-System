@@ -13,7 +13,7 @@ public record ChatMessage(string Role, string Text);   // Role: "user" or "model
 public class BookingProposal
 {
     public string Type { get; set; } = "";           // "book" | "reschedule" | "cancel"
-    public int? AppointmentId { get; set; }          // for reschedule / cancel
+    public string? AppointmentId { get; set; }          // for reschedule / cancel
     public string DoctorId { get; set; } = "";
     public string DoctorName { get; set; } = "";
     public string? Date { get; set; }                // yyyy-MM-dd (new date for reschedule)
@@ -234,7 +234,7 @@ public class SupportChatService
         "parameters": {
           "type": "OBJECT",
           "properties": {
-            "doctor_id":      { "type": "INTEGER" },
+            "doctor_id":      { "type": "STRING" },
             "specialisation": { "type": "STRING" },
             "date_from":      { "type": "STRING", "description": "yyyy-MM-dd" },
             "date_to":        { "type": "STRING", "description": "yyyy-MM-dd, optional" },
@@ -254,7 +254,7 @@ public class SupportChatService
         "parameters": {
           "type": "OBJECT",
           "properties": {
-            "doctor_id":  { "type": "INTEGER" },
+            "doctor_id":  { "type": "STRING" },
             "date":       { "type": "STRING", "description": "yyyy-MM-dd" },
             "start_time": { "type": "STRING", "description": "HH:mm" }
           },
@@ -267,7 +267,7 @@ public class SupportChatService
         "parameters": {
           "type": "OBJECT",
           "properties": {
-            "appointment_id": { "type": "INTEGER" },
+            "appointment_id": { "type": "STRING" },
             "new_date":       { "type": "STRING", "description": "yyyy-MM-dd" },
             "new_start_time": { "type": "STRING", "description": "HH:mm" }
           },
@@ -279,7 +279,7 @@ public class SupportChatService
         "description": "Show a confirm button to cancel an existing appointment.",
         "parameters": {
           "type": "OBJECT",
-          "properties": { "appointment_id": { "type": "INTEGER" } },
+          "properties": { "appointment_id": { "type": "STRING" } },
           "required": ["appointment_id"]
         }
       },
@@ -361,7 +361,7 @@ public class SupportChatService
         var timeOfDay = ToolArgs.Str(args, "time_of_day") ?? "any";
 
         var doctorId = ToolArgs.Str(args, "doctor_id");
-        var doctors = !string.IsNullOrWhiteSpace(doctorId)
+        var doctors = doctorId != null
             ? await _db.Doctors.Where(d => d.DoctorId == doctorId).AsNoTracking().ToListAsync()
             : await ActiveDoctorsQuery(ToolArgs.Str(args, "specialisation")).ToListAsync();
         if (doctors.Count == 0) return Error("No matching active doctor found. Call list_doctors to see who is available.");
@@ -431,7 +431,7 @@ public class SupportChatService
 
     private async Task<JsonObject> ProposeRescheduleAsync(JsonObject args, string patientId, SupportReply reply)
     {
-        var appt = await OwnChangeableAppointmentAsync(ToolArgs.Int(args, "appointment_id"), patientId);
+        var appt = await OwnChangeableAppointmentAsync(ToolArgs.Str(args, "appointment_id"), patientId);
         var date = ToolArgs.Date(args, "new_date");
         var start = ToolArgs.Time(args, "new_start_time");
         if (appt == null) return Error("Appointment not found or can't be changed. Call get_my_appointments.");
@@ -454,7 +454,7 @@ public class SupportChatService
 
     private async Task<JsonObject> ProposeCancellationAsync(JsonObject args, string patientId, SupportReply reply)
     {
-        var appt = await OwnChangeableAppointmentAsync(ToolArgs.Int(args, "appointment_id"), patientId);
+        var appt = await OwnChangeableAppointmentAsync(ToolArgs.Str(args, "appointment_id"), patientId);
         if (appt == null) return Error("Appointment not found or can't be changed. Call get_my_appointments.");
 
         return AddProposal(reply, new BookingProposal
@@ -564,7 +564,7 @@ public class SupportChatService
            .Where(d => (specialisation == null || d.Specialisation!.Name.Contains(specialisation)))
            .AsNoTracking();
 
-    private Task<Appointment?> OwnChangeableAppointmentAsync(int? appointmentId, string patientId) =>
+    private Task<Appointment?> OwnChangeableAppointmentAsync(string? appointmentId, string patientId) =>
         _db.Appointments.Include(a => a.Doctor).AsNoTracking()
            .FirstOrDefaultAsync(a => a.AppointmentId == appointmentId
                                   && a.PatientId == patientId                       // ownership check

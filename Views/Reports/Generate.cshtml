@@ -64,30 +64,7 @@
                           class="text-danger"></span>
                 </div>
 
-                <!-- Additional Options -->
-                <div class="mb-3">
-                    <div class="form-check">
-                        <input asp-for="IncludeSummary"
-                               class="form-check-input" />
-
-                        <label asp-for="IncludeSummary"
-                               class="form-check-label">
-                            Include Summary
-                        </label>
-                    </div>
-                </div>
-
-                <div class="mb-3">
-                    <div class="form-check">
-                        <input asp-for="GroupByDepartment"
-                               class="form-check-input" />
-
-                        <label asp-for="GroupByDepartment"
-                               class="form-check-label">
-                            Group By Department
-                        </label>
-                    </div>
-                </div>
+                <partial name="_ReportFilters" model="Model" />
 
                 <!-- Buttons -->
                 <div class="mt-4">

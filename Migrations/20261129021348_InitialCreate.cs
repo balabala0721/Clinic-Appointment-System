@@ -1,4 +1,5 @@
 using System;
+using ClinicSystem.Data;
 using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
@@ -6,7 +7,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace ClinicSystem.Migrations;
 
 /// <inheritdoc />
-public partial class _20261127084037_InitialCreate : Migration
+public partial class _20261129021348_InitialCreate : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
@@ -23,7 +24,8 @@ public partial class _20261127084037_InitialCreate : Migration
                 UnitPrice = table.Column<decimal>(type: "decimal(10,2)", precision: 10, scale: 2, nullable: false),
                 StockQuantity = table.Column<int>(type: "int", nullable: false),
                 MinStockLevel = table.Column<int>(type: "int", nullable: false),
-                IsActive = table.Column<bool>(type: "bit", nullable: false)
+                IsActive = table.Column<bool>(type: "bit", nullable: false),
+                AddedDate = table.Column<DateTime>(type: "datetime2", nullable: false, defaultValueSql: "SYSUTCDATETIME()")
             },
             constraints: table =>
             {
@@ -35,8 +37,7 @@ public partial class _20261127084037_InitialCreate : Migration
             name: "Specialisations",
             columns: table => new
             {
-                SpecialisationId = table.Column<int>(type: "int", nullable: false)
-                    .Annotation("SqlServer:Identity", "1, 1"),
+                SpecialisationId = table.Column<string>(type: "nvarchar(16)", maxLength: 16, nullable: false),
                 Name = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: false)
             },
             constraints: table =>
@@ -48,7 +49,7 @@ public partial class _20261127084037_InitialCreate : Migration
             name: "Users",
             columns: table => new
             {
-                UserId = table.Column<string>(type: "nvarchar(6)", maxLength: 6, nullable: false),
+                UserId = table.Column<string>(type: "nvarchar(16)", maxLength: 16, nullable: false),
                 FullName = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: false),
                 Email = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
                 PhoneNo = table.Column<string>(type: "nvarchar(20)", maxLength: 20, nullable: true),
@@ -69,12 +70,11 @@ public partial class _20261127084037_InitialCreate : Migration
             name: "AuditLogs",
             columns: table => new
             {
-                AuditId = table.Column<long>(type: "bigint", nullable: false)
-                    .Annotation("SqlServer:Identity", "1, 1"),
-                UserId = table.Column<string>(type: "nvarchar(6)", maxLength: 6, nullable: true),
+                AuditId = table.Column<string>(type: "nvarchar(16)", maxLength: 16, nullable: false),
+                UserId = table.Column<string>(type: "nvarchar(16)", maxLength: 16, nullable: true),
                 Action = table.Column<string>(type: "nvarchar(20)", maxLength: 20, nullable: false),
                 TableName = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
-                RecordId = table.Column<int>(type: "int", nullable: true),
+                RecordId = table.Column<string>(type: "nvarchar(16)", maxLength: 16, nullable: true),
                 OldValues = table.Column<string>(type: "nvarchar(max)", nullable: true),
                 NewValues = table.Column<string>(type: "nvarchar(max)", nullable: true),
                 CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false, defaultValueSql: "SYSUTCDATETIME()")
@@ -95,13 +95,13 @@ public partial class _20261127084037_InitialCreate : Migration
             name: "Doctors",
             columns: table => new
             {
-                DoctorId = table.Column<string>(type: "nvarchar(6)", maxLength: 6, nullable: false),
-                UserId = table.Column<string>(type: "nvarchar(6)", nullable: false),
+                DoctorId = table.Column<string>(type: "nvarchar(16)", maxLength: 16, nullable: false),
+                UserId = table.Column<string>(type: "nvarchar(16)", maxLength: 16, nullable: false),
                 Qualifications = table.Column<string>(type: "nvarchar(150)", maxLength: 150, nullable: false),
                 YearsOfExperience = table.Column<int>(type: "int", nullable: false),
                 ConsultationFee = table.Column<decimal>(type: "decimal(10,2)", precision: 10, scale: 2, nullable: false),
                 Bio = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                SpecialisationId = table.Column<int>(type: "int", maxLength: 11, nullable: false)
+                SpecialisationId = table.Column<string>(type: "nvarchar(16)", maxLength: 16, nullable: false)
             },
             constraints: table =>
             {
@@ -124,11 +124,20 @@ public partial class _20261127084037_InitialCreate : Migration
             name: "GeneratedReportHistories",
             columns: table => new
             {
-                ReportId = table.Column<int>(type: "int", nullable: false)
-                    .Annotation("SqlServer:Identity", "1, 1"),
-                UserId = table.Column<string>(type: "nvarchar(6)", maxLength: 6, nullable: false),
+                ReportId = table.Column<string>(type: "nvarchar(16)", maxLength: 16, nullable: false),
+                UserId = table.Column<string>(type: "nvarchar(16)", maxLength: 16, nullable: false),
                 ReportType = table.Column<string>(type: "nvarchar(max)", nullable: false),
-                GeneratedDateTime = table.Column<DateTime>(type: "datetime2", nullable: false)
+                GeneratedDateTime = table.Column<DateTime>(type: "datetime2", nullable: false),
+                StartDate = table.Column<DateTime>(type: "datetime2", nullable: false),
+                EndDate = table.Column<DateTime>(type: "datetime2", nullable: false),
+                AppointmentDoctorId = table.Column<string>(type: "nvarchar(16)", maxLength: 16, nullable: true),
+                AppointmentPatientId = table.Column<string>(type: "nvarchar(16)", maxLength: 16, nullable: true),
+                AppointmentStatus = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                DrugCategory = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                DrugMinPrice = table.Column<decimal>(type: "decimal(10,2)", precision: 10, scale: 2, nullable: true),
+                DrugMaxPrice = table.Column<decimal>(type: "decimal(10,2)", precision: 10, scale: 2, nullable: true),
+                DrugMedicalUses = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                DrugStockAvailability = table.Column<string>(type: "nvarchar(max)", nullable: true)
             },
             constraints: table =>
             {
@@ -145,9 +154,8 @@ public partial class _20261127084037_InitialCreate : Migration
             name: "Notifications",
             columns: table => new
             {
-                NotificationId = table.Column<int>(type: "int", nullable: false)
-                    .Annotation("SqlServer:Identity", "1, 1"),
-                UserId = table.Column<string>(type: "nvarchar(6)", maxLength: 6, nullable: false),
+                NotificationId = table.Column<string>(type: "nvarchar(16)", maxLength: 16, nullable: false),
+                UserId = table.Column<string>(type: "nvarchar(16)", maxLength: 16, nullable: false),
                 Type = table.Column<string>(type: "nvarchar(30)", maxLength: 30, nullable: false),
                 Title = table.Column<string>(type: "nvarchar(150)", maxLength: 150, nullable: false),
                 Message = table.Column<string>(type: "nvarchar(1000)", maxLength: 1000, nullable: false),
@@ -170,8 +178,8 @@ public partial class _20261127084037_InitialCreate : Migration
             name: "Patients",
             columns: table => new
             {
-                PatientId = table.Column<string>(type: "nvarchar(6)", maxLength: 6, nullable: false),
-                UserId = table.Column<string>(type: "nvarchar(6)", nullable: false),
+                PatientId = table.Column<string>(type: "nvarchar(16)", maxLength: 16, nullable: false),
+                UserId = table.Column<string>(type: "nvarchar(16)", maxLength: 16, nullable: false),
                 IdType = table.Column<string>(type: "nvarchar(max)", nullable: true),
                 IdNumber = table.Column<string>(type: "nvarchar(20)", maxLength: 20, nullable: true),
                 Gender = table.Column<string>(type: "nvarchar(max)", nullable: true),
@@ -197,16 +205,15 @@ public partial class _20261127084037_InitialCreate : Migration
             name: "DoctorLeaves",
             columns: table => new
             {
-                LeaveId = table.Column<int>(type: "int", nullable: false)
-                    .Annotation("SqlServer:Identity", "1, 1"),
-                DoctorId = table.Column<string>(type: "nvarchar(6)", nullable: false),
+                LeaveId = table.Column<string>(type: "nvarchar(16)", maxLength: 16, nullable: false),
+                DoctorId = table.Column<string>(type: "nvarchar(16)", maxLength: 16, nullable: false),
                 StartDate = table.Column<DateOnly>(type: "date", nullable: false),
                 EndDate = table.Column<DateOnly>(type: "date", nullable: false),
                 StartTime = table.Column<TimeOnly>(type: "time", nullable: true),
                 EndTime = table.Column<TimeOnly>(type: "time", nullable: true),
                 Reason = table.Column<string>(type: "nvarchar(300)", maxLength: 300, nullable: true),
                 Status = table.Column<string>(type: "nvarchar(20)", maxLength: 20, nullable: false),
-                ReviewedByUserId = table.Column<string>(type: "nvarchar(6)", maxLength: 6, nullable: true),
+                ReviewedByUserId = table.Column<string>(type: "nvarchar(16)", maxLength: 16, nullable: true),
                 CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false, defaultValueSql: "SYSUTCDATETIME()")
             },
             constraints: table =>
@@ -232,9 +239,8 @@ public partial class _20261127084037_InitialCreate : Migration
             name: "DoctorSchedules",
             columns: table => new
             {
-                ScheduleId = table.Column<int>(type: "int", nullable: false)
-                    .Annotation("SqlServer:Identity", "1, 1"),
-                DoctorId = table.Column<string>(type: "nvarchar(6)", maxLength: 6, nullable: false),
+                ScheduleId = table.Column<string>(type: "nvarchar(16)", maxLength: 16, nullable: false),
+                DoctorId = table.Column<string>(type: "nvarchar(16)", maxLength: 16, nullable: false),
                 DayOfWeek = table.Column<byte>(type: "tinyint", nullable: false),
                 StartTime = table.Column<TimeOnly>(type: "time", nullable: false),
                 EndTime = table.Column<TimeOnly>(type: "time", nullable: false),
@@ -264,18 +270,17 @@ public partial class _20261127084037_InitialCreate : Migration
             name: "Appointments",
             columns: table => new
             {
-                AppointmentId = table.Column<int>(type: "int", nullable: false)
-                    .Annotation("SqlServer:Identity", "1, 1"),
-                PatientId = table.Column<string>(type: "nvarchar(6)", nullable: false),
-                DoctorId = table.Column<string>(type: "nvarchar(6)", nullable: false),
+                AppointmentId = table.Column<string>(type: "nvarchar(16)", maxLength: 16, nullable: false),
+                PatientId = table.Column<string>(type: "nvarchar(16)", maxLength: 16, nullable: false),
+                DoctorId = table.Column<string>(type: "nvarchar(16)", maxLength: 16, nullable: false),
                 AppointmentDate = table.Column<DateOnly>(type: "date", nullable: false),
                 StartTime = table.Column<TimeOnly>(type: "time", nullable: false),
                 EndTime = table.Column<TimeOnly>(type: "time", nullable: false),
                 ReasonForVisit = table.Column<string>(type: "nvarchar(300)", maxLength: 300, nullable: true),
                 Status = table.Column<string>(type: "nvarchar(20)", maxLength: 20, nullable: false),
                 CancelReason = table.Column<string>(type: "nvarchar(300)", maxLength: 300, nullable: true),
-                RescheduledFromId = table.Column<int>(type: "int", nullable: true),
-                BookedByUserId = table.Column<string>(type: "nvarchar(6)", nullable: false),
+                RescheduledFromId = table.Column<string>(type: "nvarchar(16)", maxLength: 16, nullable: true),
+                BookedByUserId = table.Column<string>(type: "nvarchar(16)", maxLength: 16, nullable: false),
                 CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false, defaultValueSql: "SYSUTCDATETIME()"),
                 UpdatedAt = table.Column<DateTime>(type: "datetime2", nullable: true)
             },
@@ -313,18 +318,17 @@ public partial class _20261127084037_InitialCreate : Migration
             name: "MedicalVisits",
             columns: table => new
             {
-                VisitId = table.Column<int>(type: "int", nullable: false)
-                    .Annotation("SqlServer:Identity", "1, 1"),
-                AppointmentId = table.Column<int>(type: "int", nullable: true),
-                PatientId = table.Column<string>(type: "nvarchar(6)", maxLength: 6, nullable: false),
-                DoctorId = table.Column<string>(type: "nvarchar(6)", maxLength: 6, nullable: false),
+                VisitId = table.Column<string>(type: "nvarchar(16)", maxLength: 16, nullable: false),
+                AppointmentId = table.Column<string>(type: "nvarchar(16)", maxLength: 16, nullable: true),
+                PatientId = table.Column<string>(type: "nvarchar(16)", maxLength: 16, nullable: false),
+                DoctorId = table.Column<string>(type: "nvarchar(16)", maxLength: 16, nullable: false),
                 VisitDate = table.Column<DateTime>(type: "datetime2", nullable: false, defaultValueSql: "SYSUTCDATETIME()"),
                 Symptoms = table.Column<string>(type: "nvarchar(1000)", maxLength: 1000, nullable: true),
                 Diagnosis = table.Column<string>(type: "nvarchar(1000)", maxLength: 1000, nullable: true),
                 Treatment = table.Column<string>(type: "nvarchar(1000)", maxLength: 1000, nullable: true),
                 FollowUpDate = table.Column<DateOnly>(type: "date", nullable: true),
                 Notes = table.Column<string>(type: "nvarchar(2000)", maxLength: 2000, nullable: true),
-                CreatedByUserId = table.Column<string>(type: "nvarchar(6)", maxLength: 6, nullable: false),
+                CreatedByUserId = table.Column<string>(type: "nvarchar(16)", maxLength: 16, nullable: false),
                 UpdatedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
                 IsDeleted = table.Column<bool>(type: "bit", nullable: false)
             },
@@ -361,11 +365,10 @@ public partial class _20261127084037_InitialCreate : Migration
             name: "Invoices",
             columns: table => new
             {
-                InvoiceId = table.Column<int>(type: "int", nullable: false)
-                    .Annotation("SqlServer:Identity", "1, 1"),
+                InvoiceId = table.Column<string>(type: "nvarchar(16)", maxLength: 16, nullable: false),
                 InvoiceNo = table.Column<string>(type: "nvarchar(30)", maxLength: 30, nullable: false),
-                VisitId = table.Column<int>(type: "int", nullable: false),
-                PatientId = table.Column<string>(type: "nvarchar(6)", maxLength: 6, nullable: false),
+                VisitId = table.Column<string>(type: "nvarchar(16)", maxLength: 16, nullable: false),
+                PatientId = table.Column<string>(type: "nvarchar(16)", maxLength: 16, nullable: false),
                 Subtotal = table.Column<decimal>(type: "decimal(10,2)", precision: 10, scale: 2, nullable: false),
                 Discount = table.Column<decimal>(type: "decimal(10,2)", precision: 10, scale: 2, nullable: false),
                 TotalAmount = table.Column<decimal>(type: "decimal(10,2)", precision: 10, scale: 2, nullable: false),
@@ -396,9 +399,8 @@ public partial class _20261127084037_InitialCreate : Migration
             name: "Prescriptions",
             columns: table => new
             {
-                PrescriptionId = table.Column<int>(type: "int", nullable: false)
-                    .Annotation("SqlServer:Identity", "1, 1"),
-                VisitId = table.Column<int>(type: "int", nullable: false),
+                PrescriptionId = table.Column<string>(type: "nvarchar(16)", maxLength: 16, nullable: false),
+                VisitId = table.Column<string>(type: "nvarchar(16)", maxLength: 16, nullable: false),
                 DrugId = table.Column<string>(type: "nvarchar(11)", maxLength: 11, nullable: false),
                 Dosage = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
                 Frequency = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
@@ -428,16 +430,15 @@ public partial class _20261127084037_InitialCreate : Migration
             name: "Payments",
             columns: table => new
             {
-                PaymentId = table.Column<int>(type: "int", nullable: false)
-                    .Annotation("SqlServer:Identity", "1, 1"),
-                InvoiceId = table.Column<int>(type: "int", nullable: false),
+                PaymentId = table.Column<string>(type: "nvarchar(16)", maxLength: 16, nullable: false),
+                InvoiceId = table.Column<string>(type: "nvarchar(16)", maxLength: 16, nullable: false),
                 Amount = table.Column<decimal>(type: "decimal(10,2)", precision: 10, scale: 2, nullable: false),
                 PaymentMethod = table.Column<string>(type: "nvarchar(20)", maxLength: 20, nullable: false),
                 Status = table.Column<string>(type: "nvarchar(20)", maxLength: 20, nullable: false),
                 TransactionRef = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true),
                 ReceiptNo = table.Column<string>(type: "nvarchar(30)", maxLength: 30, nullable: true),
                 PaidAt = table.Column<DateTime>(type: "datetime2", nullable: true),
-                RecordedByUserId = table.Column<string>(type: "nvarchar(6)", maxLength: 6, nullable: true),
+                RecordedByUserId = table.Column<string>(type: "nvarchar(16)", maxLength: 16, nullable: true),
                 IsDeleted = table.Column<bool>(type: "bit", nullable: false)
             },
             constraints: table =>
@@ -464,11 +465,10 @@ public partial class _20261127084037_InitialCreate : Migration
             name: "InvoiceItems",
             columns: table => new
             {
-                InvoiceItemId = table.Column<int>(type: "int", nullable: false)
-                    .Annotation("SqlServer:Identity", "1, 1"),
-                InvoiceId = table.Column<int>(type: "int", nullable: false),
+                InvoiceItemId = table.Column<string>(type: "nvarchar(16)", maxLength: 16, nullable: false),
+                InvoiceId = table.Column<string>(type: "nvarchar(16)", maxLength: 16, nullable: false),
                 ItemType = table.Column<string>(type: "nvarchar(20)", maxLength: 20, nullable: false),
-                PrescriptionId = table.Column<int>(type: "int", nullable: true),
+                PrescriptionId = table.Column<string>(type: "nvarchar(16)", maxLength: 16, nullable: true),
                 Description = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
                 Quantity = table.Column<int>(type: "int", nullable: false),
                 UnitPrice = table.Column<decimal>(type: "decimal(10,2)", precision: 10, scale: 2, nullable: false),
@@ -496,13 +496,12 @@ public partial class _20261127084037_InitialCreate : Migration
             name: "PaymentCancellationRequests",
             columns: table => new
             {
-                RequestId = table.Column<int>(type: "int", nullable: false)
-                    .Annotation("SqlServer:Identity", "1, 1"),
-                PaymentId = table.Column<int>(type: "int", nullable: false),
-                RequestedBy = table.Column<string>(type: "nvarchar(6)", maxLength: 6, nullable: false),
+                RequestId = table.Column<string>(type: "nvarchar(16)", maxLength: 16, nullable: false),
+                PaymentId = table.Column<string>(type: "nvarchar(16)", maxLength: 16, nullable: false),
+                RequestedBy = table.Column<string>(type: "nvarchar(16)", maxLength: 16, nullable: false),
                 Reason = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: false),
                 Status = table.Column<string>(type: "nvarchar(20)", maxLength: 20, nullable: false),
-                ReviewedByUserId = table.Column<string>(type: "nvarchar(6)", maxLength: 6, nullable: true),
+                ReviewedByUserId = table.Column<string>(type: "nvarchar(16)", maxLength: 16, nullable: true),
                 CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false, defaultValueSql: "SYSUTCDATETIME()"),
                 ReviewedAt = table.Column<DateTime>(type: "datetime2", nullable: true)
             },
@@ -715,11 +714,14 @@ public partial class _20261127084037_InitialCreate : Migration
             table: "Users",
             column: "Email",
             unique: true);
+
+        ReportViews.Create(migrationBuilder);
     }
 
     /// <inheritdoc />
     protected override void Down(MigrationBuilder migrationBuilder)
     {
+        ReportViews.Drop(migrationBuilder);
         migrationBuilder.DropTable(
             name: "AuditLogs");
 

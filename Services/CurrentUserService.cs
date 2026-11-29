@@ -26,8 +26,9 @@ public class CurrentUserService
     private ClaimsPrincipal? Principal => _http.HttpContext?.User;
 
     public string UserId =>
-        Principal?.FindFirstValue(ClaimTypes.NameIdentifier)
-        ?? throw new InvalidOperationException("No logged-in user.");
+        Principal?.FindFirstValue(ClaimTypes.NameIdentifier) is { Length: > 0 } id
+            ? id
+            : throw new InvalidOperationException("No logged-in user.");
 
     public bool IsInRole(string role) => Principal?.IsInRole(role) ?? false;
 
@@ -36,7 +37,7 @@ public class CurrentUserService
         var userId = UserId;
         return await _db.Patients
             .Where(p => p.UserId == userId)
-            .Select(p => p.PatientId)
+            .Select(p => (string?)p.PatientId)
             .FirstOrDefaultAsync();
     }
 
@@ -45,7 +46,7 @@ public class CurrentUserService
         var userId = UserId;
         return await _db.Doctors
             .Where(d => d.UserId == userId)
-            .Select(d => d.DoctorId)
+            .Select(d => (string?)d.DoctorId)
             .FirstOrDefaultAsync();
     }
 }
