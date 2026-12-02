@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk.Web">
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
 
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
@@ -11,11 +11,12 @@
        Their project has its own .csproj; we must not compile it as part of ours. -->
   <ItemGroup>
     <Compile Remove="ClinicAppointmentSystem/**" />
+    <Compile Remove="wwwroot\images\**" />
     <Content Remove="ClinicAppointmentSystem/**" />
+    <Content Remove="wwwroot\images\**" />
+    <EmbeddedResource Remove="wwwroot\images\**" />
     <None Remove="ClinicAppointmentSystem/**" />
-  </ItemGroup>
-  <ItemGroup>
-    <Content Include="..\..\..\OneDrive\Pictures\Clinic System\UsersPhotoPlaceholder.jpg" Link="wwwroot\images\UsersPhotoPlaceholder.jpg" />
+    <None Remove="wwwroot\images\**" />
   </ItemGroup>
 
   <ItemGroup>
@@ -31,10 +32,6 @@
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
     <PackageReference Include="QuestPDF" Version="2026.9.2" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <Folder Include="wwwroot\images\" />
   </ItemGroup>
 
 </Project>
