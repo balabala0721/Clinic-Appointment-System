@@ -18,7 +18,7 @@ namespace ClinicSystem.Models.ViewModels.AccVM
         public IdType? IdType { get; set; }  
 
         [Required(ErrorMessage = "Id number is required*")]
-        [Display(Name = "NRIC / Passport Number*")]
+        [Display(Name = "Id Number*")]
         public string IdNumber { get; set; } = " ";
 
         [Required(ErrorMessage = "Nationality is required*")]
