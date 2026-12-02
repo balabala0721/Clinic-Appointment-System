@@ -400,8 +400,20 @@ public class ClinicDbContext : DbContext
                 .OnDelete(DeleteBehavior.Restrict);
         });
 
+        modelBuilder.Entity<GeneratedReportHistory>(e =>
+        {
+            e.ToTable("GeneratedReportHistories");
 
-        // String keys need bounded SQL Server columns to remain indexable. Apply the same
+            e.HasKey(r => r.ReportId);
+
+            e.HasOne(r => r.User)
+                .WithMany()
+                .HasForeignKey(r => r.UserId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+
+// String keys need bounded SQL Server columns to remain indexable. Apply the same
         // capacity to their foreign keys and report projections; DrugID keeps its declared length.
         foreach (var property in modelBuilder.Model.GetEntityTypes()
                      .SelectMany(entity => entity.GetProperties())

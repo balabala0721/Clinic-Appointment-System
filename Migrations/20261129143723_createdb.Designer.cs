@@ -12,8 +12,8 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace ClinicSystem.Migrations;
 
 [DbContext(typeof(ClinicDbContext))]
-[Migration("20261129065240_AAAA")]
-partial class _20261129065240_AAAA
+[Migration("20261129143723_createdb")]
+partial class _20261129143723_createdb
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -38,7 +38,7 @@ partial class _20261129065240_AAAA
                     .HasPrecision(10, 2)
                     .HasColumnType("decimal(10,2)");
 
-                b.PrimitiveCollection<string>("Qualifications")
+                b.Property<string>("Qualifications")
                     .IsRequired()
                     .HasMaxLength(150)
                     .HasColumnType("nvarchar(150)");

@@ -6,6 +6,8 @@ namespace ClinicSystem.Models.ViewModels.AdminVM
     public class AccEditVM
     {
         // Users
+        public string UserId { get; set; } = "";
+
         [Display(Name = "Full Name*")]
         [Required(ErrorMessage = "Full Name is required.")]
         [RegularExpression(@"^[a-zA-Z\s]+$", ErrorMessage = "Full Name can only contain letters and spaces.")]
@@ -44,7 +46,7 @@ namespace ClinicSystem.Models.ViewModels.AdminVM
 
         [Display(Name = "Id Number*")]
         [Required(ErrorMessage = "Id Number is required.")]
-        public string IdNumber { get; set; } = " ";
+        public string IdNumber { get; set; } = "";
 
         [Display(Name = "Gender*")]
         [Required(ErrorMessage = "Gender is required.")]

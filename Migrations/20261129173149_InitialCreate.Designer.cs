@@ -12,8 +12,8 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace ClinicSystem.Migrations;
 
 [DbContext(typeof(ClinicDbContext))]
-[Migration("20261129045201_UpdateNew")]
-partial class _20261129045201_UpdateNew
+[Migration("20261129173149_InitialCreate")]
+partial class _20261129173149_InitialCreate
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -38,7 +38,7 @@ partial class _20261129045201_UpdateNew
                     .HasPrecision(10, 2)
                     .HasColumnType("decimal(10,2)");
 
-                b.PrimitiveCollection<string>("Qualifications")
+                b.Property<string>("Qualifications")
                     .IsRequired()
                     .HasMaxLength(150)
                     .HasColumnType("nvarchar(150)");
@@ -87,16 +87,20 @@ partial class _20261129045201_UpdateNew
                     .HasColumnType("nvarchar(20)");
 
                 b.Property<string>("Gender")
+                    .IsRequired()
                     .HasColumnType("nvarchar(max)");
 
                 b.Property<string>("IdNumber")
+                    .IsRequired()
                     .HasMaxLength(20)
                     .HasColumnType("nvarchar(20)");
 
                 b.Property<string>("IdType")
+                    .IsRequired()
                     .HasColumnType("nvarchar(max)");
 
                 b.Property<string>("Nationality")
+                    .IsRequired()
                     .HasColumnType("nvarchar(max)");
 
                 b.Property<string>("UserId")
@@ -111,8 +115,7 @@ partial class _20261129045201_UpdateNew
                     .HasFilter("[EmergencyContactPhone] IS NOT NULL");
 
                 b.HasIndex("IdNumber")
-                    .IsUnique()
-                    .HasFilter("[IdNumber] IS NOT NULL");
+                    .IsUnique();
 
                 b.HasIndex("UserId")
                     .IsUnique();
@@ -173,7 +176,7 @@ partial class _20261129045201_UpdateNew
                     .HasColumnType("nvarchar(256)");
 
                 b.Property<string>("PhoneNo")
-                    .HasColumnType("nvarchar(max)");
+                    .HasColumnType("nvarchar(450)");
 
                 b.Property<string>("PhotoUrl")
                     .HasColumnType("nvarchar(max)");
@@ -186,6 +189,10 @@ partial class _20261129045201_UpdateNew
 
                 b.HasIndex("Email")
                     .IsUnique();
+
+                b.HasIndex("PhoneNo")
+                    .IsUnique()
+                    .HasFilter("[PhoneNo] IS NOT NULL");
 
                 b.ToTable("Users", t =>
                     {

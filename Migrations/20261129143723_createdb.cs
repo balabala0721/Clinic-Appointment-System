@@ -1,5 +1,4 @@
 using System;
-using ClinicSystem.Data;
 using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
@@ -7,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace ClinicSystem.Migrations;
 
 /// <inheritdoc />
-public partial class _20261129021348_InitialCreate : Migration
+public partial class _20261129143723_createdb : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
@@ -52,7 +51,7 @@ public partial class _20261129021348_InitialCreate : Migration
                 UserId = table.Column<string>(type: "nvarchar(16)", maxLength: 16, nullable: false),
                 FullName = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: false),
                 Email = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
-                PhoneNo = table.Column<string>(type: "nvarchar(20)", maxLength: 20, nullable: true),
+                PhoneNo = table.Column<string>(type: "nvarchar(450)", nullable: true),
                 PasswordHash = table.Column<string>(type: "nvarchar(256)", maxLength: 256, nullable: false),
                 Role = table.Column<string>(type: "nvarchar(max)", nullable: false),
                 AccountStatus = table.Column<string>(type: "nvarchar(max)", nullable: false),
@@ -715,13 +714,17 @@ public partial class _20261129021348_InitialCreate : Migration
             column: "Email",
             unique: true);
 
-        ReportViews.Create(migrationBuilder);
+        migrationBuilder.CreateIndex(
+            name: "IX_Users_PhoneNo",
+            table: "Users",
+            column: "PhoneNo",
+            unique: true,
+            filter: "[PhoneNo] IS NOT NULL");
     }
 
     /// <inheritdoc />
     protected override void Down(MigrationBuilder migrationBuilder)
     {
-        ReportViews.Drop(migrationBuilder);
         migrationBuilder.DropTable(
             name: "AuditLogs");
 

@@ -11,16 +11,16 @@ using System.Text.RegularExpressions;
 
 namespace ClinicSystem.Controllers.Account
 {
-    public class AccController(ClinicDbContext context) : Controller
+    public class AccountController(ClinicDbContext context) : Controller
     {
-        // GET: /Acc/Register Register page
+        // GET: /Account/Register Register page
         [HttpGet]
         public IActionResult Register()
         {
             return View();
         }
 
-        // POST: /Acc/Register Register a new account
+        // POST: /Account/Register Register a new account
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Register(AccRegisterVM vm)
@@ -104,14 +104,14 @@ namespace ClinicSystem.Controllers.Account
             return RedirectToAction("Login");
         }
 
-        // GET: /Acc/Login Login page
+        // GET: /Account/Login Login page
         [HttpGet]
         public IActionResult Login()
         {
             return View();
         }
 
-        // POST: /Acc/Login Authenticate user and sign in
+        // POST: /Account/Login Authenticate user and sign in
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Login(AccLoginVM vm)

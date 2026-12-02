@@ -16,7 +16,7 @@ partial class ClinicDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261129065240_AAAA";
+    public override string LastMigrationId => "20261129173149_InitialCreate";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -40,7 +40,7 @@ partial class ClinicDbContextModelSnapshot : ModelSnapshot
                     .HasPrecision(10, 2)
                     .HasColumnType("decimal(10,2)");
 
-                b.PrimitiveCollection<string>("Qualifications")
+                b.Property<string>("Qualifications")
                     .IsRequired()
                     .HasMaxLength(150)
                     .HasColumnType("nvarchar(150)");
@@ -89,16 +89,20 @@ partial class ClinicDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("nvarchar(20)");
 
                 b.Property<string>("Gender")
+                    .IsRequired()
                     .HasColumnType("nvarchar(max)");
 
                 b.Property<string>("IdNumber")
+                    .IsRequired()
                     .HasMaxLength(20)
                     .HasColumnType("nvarchar(20)");
 
                 b.Property<string>("IdType")
+                    .IsRequired()
                     .HasColumnType("nvarchar(max)");
 
                 b.Property<string>("Nationality")
+                    .IsRequired()
                     .HasColumnType("nvarchar(max)");
 
                 b.Property<string>("UserId")
@@ -113,8 +117,7 @@ partial class ClinicDbContextModelSnapshot : ModelSnapshot
                     .HasFilter("[EmergencyContactPhone] IS NOT NULL");
 
                 b.HasIndex("IdNumber")
-                    .IsUnique()
-                    .HasFilter("[IdNumber] IS NOT NULL");
+                    .IsUnique();
 
                 b.HasIndex("UserId")
                     .IsUnique();

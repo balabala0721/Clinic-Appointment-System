@@ -1,0 +1,40 @@
+﻿@model ClinicSystem.Models.Entities.MedicalVisit
+
+@{
+    ViewData["Title"] = "Delete Medical Visit Record";
+}
+
+<h2>Delete Medical Visit Record</h2>
+
+<div class="alert alert-warning">
+    <strong>Warning!</strong>
+    Are you sure you want to delete this medical visit record?
+</div>
+
+<div class="card">
+    <div class="card-body">
+
+        <p><strong>Visit ID:</strong> @Model.VisitId</p>
+        <p><strong>Patient ID:</strong> @Model.PatientId</p>
+        <p><strong>Doctor ID:</strong> @Model.DoctorId</p>
+        <p><strong>Visit Date:</strong> @Model.VisitDate.ToString("dd/MM/yyyy")</p>
+        <p><strong>Diagnosis:</strong> @(Model.Diagnosis ?? "Not provided")</p>
+
+        <form asp-action="Delete"
+              asp-route-id="@Model.VisitId"
+              method="post">
+
+            <button type="submit" class="btn btn-danger">
+                Confirm Delete
+            </button>
+
+            <a asp-action="Details"
+               asp-route-id="@Model.VisitId"
+               class="btn btn-secondary">
+                Cancel
+            </a>
+
+        </form>
+
+    </div>
+</div>
