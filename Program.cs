@@ -68,7 +68,6 @@ if (!app.Environment.IsDevelopment())
     app.UseHsts();
 }
 
-app.UseHttpsRedirection();
 app.UseStaticFiles();
 app.UseRouting();
 app.UseAuthentication();
@@ -77,7 +76,7 @@ app.UseRateLimiter();
 
 app.MapControllerRoute(name: "default", pattern: "{controller=Account}/{action=Login}/{id?}");
 
-// Development only: apply any pending migrations (creates ClinicDb on first run), then add demo data.
+// Development only: apply pending migrations without deleting existing database data, then add demo data.
 // In production, run Update-Database (or a migration script) deliberately instead.
 if (app.Environment.IsDevelopment())
 {
@@ -89,25 +88,107 @@ if (app.Environment.IsDevelopment())
             throw new InvalidOperationException(
                 "No migrations found. In Package Manager Console run: Add-Migration InitialCreate");
 
-        // If the local DB was built from migrations that no longer exist in the code (e.g. after the
-        // team squashed migrations), it can't be upgraded in place. Rebuild the dev DB so it matches.
         var known = db.Database.GetMigrations().ToHashSet();
         var applied = await db.Database.GetAppliedMigrationsAsync();
         var stale = applied.Where(m => !known.Contains(m)).ToList();
 
         if (stale.Count > 0)
         {
-            app.Logger.LogWarning("Local database has migrations not in the code ({Stale}). Recreating the development database.",
-                                  string.Join(", ", stale));
-            await db.Database.EnsureDeletedAsync();
+            var expectedTables = db.Model.GetEntityTypes()
+                .Where(entityType => entityType.GetViewName() is null)
+                .Select(entityType => new
+                {
+                    Name = entityType.GetTableName(),
+                    Schema = entityType.GetSchema() ?? "dbo"
+                })
+                .Where(table => table.Name is not null)
+                .Distinct()
+                .ToArray();
+            var tableValues = string.Join(" , ", expectedTables.Select(table =>
+                $"(N'{table.Schema.Replace("'", "''", StringComparison.Ordinal)}', " +
+                $"N'{table.Name!.Replace("'", "''", StringComparison.Ordinal)}')"));
+            var missingTables = await db.Database.SqlQueryRaw<string>($"""
+                SELECT QUOTENAME(expected.[Schema]) + N'.' + QUOTENAME(expected.[Name]) AS [Value]
+                FROM (VALUES {tableValues}) AS expected([Schema], [Name])
+                WHERE OBJECT_ID(QUOTENAME(expected.[Schema]) + N'.' + QUOTENAME(expected.[Name]), N'U') IS NULL
+                """).ToListAsync();
+
+            if (missingTables.Count > 0)
+            {
+                throw new InvalidOperationException(
+                    "The database migration history is stale and the existing schema is incomplete. " +
+                    $"Missing tables: {string.Join(", ", missingTables)}. " +
+                    "The database was not changed; restore the matching migrations or start from a fresh database.");
+            }
+
+            foreach (var staleMigration in stale)
+                await db.Database.ExecuteSqlInterpolatedAsync(
+                    $"DELETE FROM [__EFMigrationsHistory] WHERE [MigrationId] = {staleMigration}");
+
+            var baselineMigration = known.Order(StringComparer.Ordinal).First();
+            var productVersion = typeof(DbContext).Assembly.GetName().Version?.ToString(3)
+                ?? throw new InvalidOperationException("Could not determine the EF Core product version.");
+
+            app.Logger.LogWarning(
+                "Reconciled obsolete local EF migration history entries ({StaleMigrations}) to baseline {BaselineMigration}; " +
+                "the existing complete table schema was not recreated or dropped.",
+                string.Join(", ", stale), baselineMigration);
+
+            await db.Database.ExecuteSqlInterpolatedAsync($"""
+                INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+                SELECT {baselineMigration}, {productVersion}
+                WHERE NOT EXISTS (
+                    SELECT 1 FROM [__EFMigrationsHistory]
+                    WHERE [MigrationId] = {baselineMigration})
+                """);
+
+            applied = await db.Database.GetAppliedMigrationsAsync();
         }
-        else if (!applied.Any())
+
+        if (!applied.Any())
         {
             var creator = db.Database.GetService<IRelationalDatabaseCreator>();
             if (await creator.HasTablesAsync())
             {
-                app.Logger.LogWarning("Local database has tables but no EF migration history. Recreating the development database.");
-                await db.Database.EnsureDeletedAsync();
+                var expectedTables = db.Model.GetEntityTypes()
+                    .Where(entityType => entityType.GetViewName() is null)
+                    .Select(entityType => new
+                    {
+                        Name = entityType.GetTableName(),
+                        Schema = entityType.GetSchema() ?? "dbo"
+                    })
+                    .Where(table => table.Name is not null)
+                    .Distinct()
+                    .ToArray();
+                var tableValues = string.Join(", ", expectedTables.Select(table =>
+                    $"(N'{table.Schema.Replace("'", "''", StringComparison.Ordinal)}', " +
+                    $"N'{table.Name!.Replace("'", "''", StringComparison.Ordinal)}')"));
+                var missingTables = await db.Database.SqlQueryRaw<string>($"""
+                    SELECT QUOTENAME(expected.[Schema]) + N'.' + QUOTENAME(expected.[Name]) AS [Value]
+                    FROM (VALUES {tableValues}) AS expected([Schema], [Name])
+                    WHERE OBJECT_ID(QUOTENAME(expected.[Schema]) + N'.' + QUOTENAME(expected.[Name]), N'U') IS NULL
+                    """).ToListAsync();
+
+                if (missingTables.Count > 0)
+                {
+                    throw new InvalidOperationException(
+                        "The database has tables but no EF migration history, and its schema is incomplete. " +
+                        $"Missing tables: {string.Join(", ", missingTables)}. " +
+                        "The database was not changed; reconcile the schema before applying migrations.");
+                }
+
+                var baselineMigration = known.Order(StringComparer.Ordinal).First();
+                var productVersion = typeof(DbContext).Assembly.GetName().Version?.ToString(3)
+                    ?? throw new InvalidOperationException("Could not determine the EF Core product version.");
+
+                app.Logger.LogWarning(
+                    "Existing database contains all mapped tables but no EF migration history. " +
+                    "Recording baseline migration {Migration} without modifying existing tables; verify its columns and constraints match this build.",
+                    baselineMigration);
+                await db.Database.ExecuteSqlInterpolatedAsync($"""
+                    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+                    VALUES ({baselineMigration}, {productVersion})
+                    """);
             }
         }
 
@@ -117,8 +198,10 @@ if (app.Environment.IsDevelopment())
     }
     catch (Exception ex)
     {
-        app.Logger.LogError(ex, "Database migration/seeding failed. Did you run Add-Migration InitialCreate? " +
-                                "Is the ClinicDb connection string pointing at a SQL Server you can reach?");
+        app.Logger.LogCritical(ex,
+            "Database migration/seeding failed. Did you run Add-Migration InitialCreate? " +
+            "Is the ClinicDb connection string pointing at a reachable SQL Server?");
+        throw;
     }
 }
 

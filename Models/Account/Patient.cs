@@ -43,11 +43,14 @@ namespace ClinicSystem.Models.Account
 
         public User User { get; set; } = null!;
 
+        [Required]
         public IdType? IdType { get; set; }
 
+        [Required]
         [MaxLength(20)]
-        public string? IdNumber { get; set; }
+        public string IdNumber { get; set; } = "";
 
+        [Required]
         public Gender? Gender { get; set; }
 
         public DateOnly? DateOfBirth { get; set; }
@@ -58,6 +61,7 @@ namespace ClinicSystem.Models.Account
         [MaxLength(20)]
         public string? EmergencyContactPhone { get; set; }
 
+        [Required]
         public Nationality? Nationality { get; set; }
 
         public string? Address { get; set; }
