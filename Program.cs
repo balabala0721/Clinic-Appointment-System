@@ -125,22 +125,36 @@ if (app.Environment.IsDevelopment())
                 await db.Database.ExecuteSqlInterpolatedAsync(
                     $"DELETE FROM [__EFMigrationsHistory] WHERE [MigrationId] = {staleMigration}");
 
-            var baselineMigration = known.Order(StringComparer.Ordinal).First();
+            var orderedMigrations = known.Order(StringComparer.Ordinal).ToArray();
             var productVersion = typeof(DbContext).Assembly.GetName().Version?.ToString(3)
                 ?? throw new InvalidOperationException("Could not determine the EF Core product version.");
 
             app.Logger.LogWarning(
-                "Reconciled obsolete local EF migration history entries ({StaleMigrations}) to baseline {BaselineMigration}; " +
-                "the existing complete table schema was not recreated or dropped.",
-                string.Join(", ", stale), baselineMigration);
+                "Reconciled obsolete local EF migration history entries ({StaleMigrations}); " +
+                "recording all {MigrationCount} known migrations for the existing complete schema.",
+                string.Join(", ", stale), orderedMigrations.Length);
 
-            await db.Database.ExecuteSqlInterpolatedAsync($"""
-                INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-                SELECT {baselineMigration}, {productVersion}
-                WHERE NOT EXISTS (
-                    SELECT 1 FROM [__EFMigrationsHistory]
-                    WHERE [MigrationId] = {baselineMigration})
+            await db.Database.ExecuteSqlRawAsync("""
+                IF OBJECT_ID(N'[__EFMigrationsHistory]', N'U') IS NULL
+                BEGIN
+                    CREATE TABLE [__EFMigrationsHistory] (
+                        [MigrationId] nvarchar(150) NOT NULL,
+                        [ProductVersion] nvarchar(32) NOT NULL,
+                        CONSTRAINT [PK___EFMigrationsHistory] PRIMARY KEY ([MigrationId])
+                    );
+                END;
                 """);
+
+            foreach (var migration in orderedMigrations)
+            {
+                await db.Database.ExecuteSqlInterpolatedAsync($"""
+                    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+                    SELECT {migration}, {productVersion}
+                    WHERE NOT EXISTS (
+                        SELECT 1 FROM [__EFMigrationsHistory]
+                        WHERE [MigrationId] = {migration})
+                    """);
+            }
 
             applied = await db.Database.GetAppliedMigrationsAsync();
         }
@@ -177,18 +191,90 @@ if (app.Environment.IsDevelopment())
                         "The database was not changed; reconcile the schema before applying migrations.");
                 }
 
-                var baselineMigration = known.Order(StringComparer.Ordinal).First();
+                var orderedMigrations = known.Order(StringComparer.Ordinal).ToArray();
                 var productVersion = typeof(DbContext).Assembly.GetName().Version?.ToString(3)
                     ?? throw new InvalidOperationException("Could not determine the EF Core product version.");
 
                 app.Logger.LogWarning(
                     "Existing database contains all mapped tables but no EF migration history. " +
-                    "Recording baseline migration {Migration} without modifying existing tables; verify its columns and constraints match this build.",
-                    baselineMigration);
-                await db.Database.ExecuteSqlInterpolatedAsync($"""
-                    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-                    VALUES ({baselineMigration}, {productVersion})
+                    "Recording all {MigrationCount} known migrations without modifying existing tables.",
+                    orderedMigrations.Length);
+
+                await db.Database.ExecuteSqlRawAsync("""
+                    IF OBJECT_ID(N'[__EFMigrationsHistory]', N'U') IS NULL
+                    BEGIN
+                        CREATE TABLE [__EFMigrationsHistory] (
+                            [MigrationId] nvarchar(150) NOT NULL,
+                            [ProductVersion] nvarchar(32) NOT NULL,
+                            CONSTRAINT [PK___EFMigrationsHistory] PRIMARY KEY ([MigrationId])
+                        );
+                    END;
                     """);
+
+                foreach (var migration in orderedMigrations)
+                {
+                    await db.Database.ExecuteSqlInterpolatedAsync($"""
+                        INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+                        SELECT {migration}, {productVersion}
+                        WHERE NOT EXISTS (
+                            SELECT 1 FROM [__EFMigrationsHistory]
+                            WHERE [MigrationId] = {migration})
+                        """);
+                }
+            }
+        }
+
+        // Some databases already contain the complete schema but have empty or partial migration history.
+        // Treat that existing schema as migrated rather than replaying CREATE TABLE migrations.
+        var reconciliationCreator = db.Database.GetService<IRelationalDatabaseCreator>();
+        if (await reconciliationCreator.HasTablesAsync())
+        {
+            var knownMigrations = db.Database.GetMigrations().ToArray();
+            var existingTables = db.Model.GetEntityTypes()
+                .Where(entityType => entityType.GetViewName() is null)
+                .Select(entityType => new
+                {
+                    Name = entityType.GetTableName(),
+                    Schema = entityType.GetSchema() ?? "dbo"
+                })
+                .Where(table => table.Name is not null)
+                .Distinct()
+                .ToArray();
+            var tableValues = string.Join(", ", existingTables.Select(table =>
+                $"(N'{table.Schema.Replace("'", "''", StringComparison.Ordinal)}', " +
+                $"N'{table.Name!.Replace("'", "''", StringComparison.Ordinal)}')"));
+            var missingTables = await db.Database.SqlQueryRaw<string>($"""
+                SELECT QUOTENAME(expected.[Schema]) + N'.' + QUOTENAME(expected.[Name]) AS [Value]
+                FROM (VALUES {tableValues}) AS expected([Schema], [Name])
+                WHERE OBJECT_ID(QUOTENAME(expected.[Schema]) + N'.' + QUOTENAME(expected.[Name]), N'U') IS NULL
+                """).ToListAsync();
+
+            if (missingTables.Count == 0)
+            {
+                var reconciliationVersion = typeof(DbContext).Assembly.GetName().Version?.ToString(3)
+                    ?? throw new InvalidOperationException("Could not determine the EF Core product version.");
+
+                await db.Database.ExecuteSqlRawAsync("""
+                    IF OBJECT_ID(N'[__EFMigrationsHistory]', N'U') IS NULL
+                    BEGIN
+                        CREATE TABLE [__EFMigrationsHistory] (
+                            [MigrationId] nvarchar(150) NOT NULL,
+                            [ProductVersion] nvarchar(32) NOT NULL,
+                            CONSTRAINT [PK___EFMigrationsHistory] PRIMARY KEY ([MigrationId])
+                        );
+                    END;
+                    """);
+
+                foreach (var migration in knownMigrations)
+                {
+                    await db.Database.ExecuteSqlInterpolatedAsync($"""
+                        INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+                        SELECT {migration}, {reconciliationVersion}
+                        WHERE NOT EXISTS (
+                            SELECT 1 FROM [__EFMigrationsHistory]
+                            WHERE [MigrationId] = {migration})
+                        """);
+                }
             }
         }
 
