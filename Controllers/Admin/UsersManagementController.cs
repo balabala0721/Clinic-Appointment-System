@@ -69,7 +69,7 @@ namespace ClinicSystem.Controllers.Admin
 
                 if (doctor != null)
                 {
-                    vm.Qualifications = (doctor.Qualifications?? "").Split(';', StringSplitOptions.RemoveEmptyEntries).ToList();
+                    vm.Qualifications = (doctor.Qualifications ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries).ToList();
                     vm.YearsOfExperience = doctor.YearsOfExperience;
                     vm.ConsultationFee = doctor.ConsultationFee;
                     vm.Bio = doctor.Bio;

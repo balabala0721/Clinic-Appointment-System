@@ -2,8 +2,6 @@ using ClinicSystem.Models.Account;
 using ClinicSystem.Models.Entities;
 using ClinicSystem.Models.ViewModels;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.ChangeTracking;
-using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using System.Globalization;
 using System.Linq.Expressions;
 
@@ -204,17 +202,7 @@ public class ClinicDbContext : DbContext
         {
             e.ToTable("Doctors");
 
-            var qualificationsConverter = new ValueConverter<List<string>, string>(
-                qualifications => string.Join(", ", qualifications),
-                qualifications => qualifications.Split(", ", StringSplitOptions.RemoveEmptyEntries).ToList());
-            var qualificationsComparer = new ValueComparer<List<string>>(
-                (left, right) => left!.SequenceEqual(right!),
-                qualifications => qualifications.Aggregate(0,
-                    (hash, qualification) => HashCode.Combine(hash, qualification.GetHashCode())),
-                qualifications => qualifications.ToList());
-
             e.Property(d => d.Qualifications)
-                .HasConversion(qualificationsConverter, qualificationsComparer)
                 .HasMaxLength(150);
 
             e.HasOne(d => d.User)

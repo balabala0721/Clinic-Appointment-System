@@ -286,7 +286,7 @@ public static class DevDataSeeder
     public static async Task AddSampleAppointmentsAsync(ClinicDbContext db)
     {
         var today = ClinicClock.Today;
-        var patient = await db.Patients.SingleAsync(p => p.PatientId == "PAT002");
+        var patient = await db.Patients.SingleAsync(p => p.PatientId == "PAT00002");
         var doctor = await db.Doctors.SingleAsync(d => d.DoctorId == "DOC0004");
         var bookedBy = await db.Users.SingleAsync(u => u.UserId == "USR0007");
         var leaveDoctor = await db.Doctors.SingleAsync(d => d.DoctorId == "DOC0002");
