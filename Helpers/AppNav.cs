@@ -23,13 +23,13 @@ public static class AppNav
 
     /// <summary>Each role's dashboard - the landing page after login and the "home" link.</summary>
     public static (string Controller, string Action) Home(ClaimsPrincipal user) =>
-        RoleOf(user) == "" ? ("Account", "Login") : ("Home", "Index");
+        RoleOf(user) == "" ? ("Account", "Login") : ("Dashboard", "Index");
 
     public static IReadOnlyList<NavItem> For(ClaimsPrincipal user) => RoleOf(user) switch
     {
         Roles.Patient => new NavItem[]
         {
-            new("Home", "bi-house", "Home", "Index"),
+            new("Home", "bi-house", "Dashboard", "Index"),
             new("Book appointment", "bi-calendar-plus", "Appointments", "Book", new[] { "Book" }),
             new("My appointments", "bi-calendar-check", "Appointments", "My", new[] { "My" }),
             new("Find a doctor", "bi-search", "DoctorRecommendation", "Index"),
@@ -39,7 +39,7 @@ public static class AppNav
         },
         Roles.Doctor => new NavItem[]
         {
-            new("Today", "bi-house", "Home", "Index"),
+            new("Today", "bi-house", "Dashboard", "Index"),
             new("Appointments", "bi-list-check", "Appointments", "Doctor", new[] { "Doctor" }),
             new("Schedule & leave", "bi-calendar-week", "DoctorSchedules", "Mine", new[] { "Mine" }),
             new("Drugs", "bi-capsule", "Drugs", "Index"),
@@ -48,7 +48,7 @@ public static class AppNav
         },
         Roles.Admin => new NavItem[]
         {
-            new("Overview", "bi-speedometer2", "Home", "Index"),
+            new("Overview", "bi-speedometer2", "Dashboard", "Index"),
             new("Appointments", "bi-list-check", "Appointments", "Manage", new[] { "Manage" }),
             new("Doctor schedules", "bi-calendar-week", "DoctorSchedules", "Index", new[] { "Index", "Edit", "Doctor" }),
             new("Leave requests", "bi-airplane", "DoctorSchedules", "Leaves", new[] { "Leaves" }, CountKey: "pendingLeave"),

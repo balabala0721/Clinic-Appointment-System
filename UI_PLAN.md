@@ -78,7 +78,8 @@ All existing scripts already write user/AI text with `.text()` – keep it that 
 | 5 Interaction pass + teammate pages + verification fixes | `d7f7e39` |
 | 6 Verify + push | done – `ui-redesign` pushed to origin |
 | Follow-up: content aligned to the sidebar on wide screens (`--content-max` 1320px) | `ace814a` |
-| 7 Merge `origin/main` (20 teammate commits) + remove Staff role | merge commit |
+| 7 Merge `origin/main` (20 teammate commits) + remove Staff role | `1eb6291` |
+| 8 Teammate files reverted to `main`; dashboards moved to `DashboardController` | next commit |
 
 **Status (2 Dec 2026):** `origin/main` merged into `ui-redesign`; `dotnet build` 0 errors (8 warnings, all in teammates' code). Not yet run against a database or checked in the browser after the merge.
 
@@ -86,37 +87,37 @@ All existing scripts already write user/AI text with `.text()` – keep it that 
 
 `main` had 20 teammate commits since this branch split off (`816b0a6`): reworked auth (`AccController` → `AccountController`, dev test login and `*Acc` dashboard controllers deleted, new `Home/Index` landing), string IDs and new migrations, and new modules (Medical visits, Payment, Users Management, Profile, PDF reports). 16 files conflicted.
 
-How they were resolved:
+How they were resolved (revised 2 Dec: teammates' modules left exactly as on `main`):
 
-- **Auth:** `main`'s `AccountController` (email + password login) is kept. Added `Logout` and `AccessDenied` to it – `main` had neither, but the layout's Log out button posts to `Account/Logout`. The dev test login (no-password user list, Reset demo data) is gone, as on `main`.
-- **Dashboards:** the `*Acc` controllers stay deleted. `HomeController.Index` (where `main`'s login lands) now shows the role dashboard: `Views/Home/Admin.cshtml`, `Doctor.cshtml`, `Patient.cshtml` (moved from `Views/*Acc/Index.cshtml`). `MainMenu.cshtml` is the fallback.
-- **Staff role removed** (decision 2 Dec): no `Staff` in the `Role` enum, no Staff demo user, dashboard or menu. `AppointmentsController` matches `main` exactly (`Manage` Admin; `Cancel/Reschedule` Patient + Admin; `UpdateStatus` Admin + Doctor). The `Roles.Staff`/`StaffOrAdmin` constants are `main`'s and were left alone.
-- **Menus** (`Helpers/AppNav.cs`): added `main`'s new pages – Medical records (all roles), Profile (patient), Users (admin).
-- **Seeder, migrations, models, services:** `main`'s versions.
-- **Layout / CSS:** redesigned `_Layout` kept; `clinic-modules.css` stays deleted (its new invalid-input styles already exist in `theme.css`; focus ring extended to `.is-invalid`).
-- **String IDs:** fixed in `Manage.cshtml`, `DoctorSchedules/Index.cshtml`, `Edit.cshtml`, `Week.cshtml`, `Home/Patient.cshtml`, `booking.js`.
+- **Teammate files untouched:** `AccountController`, `HomeController`, `Views/Account/Login`, `Register`, and all of Drugs, Reports, MedicalVisit, UsersManagement, Profile, Payment, migrations, models and the seeder are byte-for-byte `main`.
+- **Dashboards:** moved into this module's own `DashboardController` (`Views/Dashboard/Admin`, `Doctor`, `Patient`). The sidebar "Home/Today/Overview" item and the 403 page link to `Dashboard/Index`.
+- **Staff role removed** (decision 2 Dec). `AppointmentsController` matches `main`.
+- **Menus** (`Helpers/AppNav.cs`): link to `main`'s Medical records, Profile and Users pages.
+- **Layout / CSS:** redesigned `_Layout` kept; `clinic-modules.css` deleted (its invalid-input styles exist in `theme.css`).
+- **String IDs:** fixed in this module's views (`Manage`, `DoctorSchedules/Index`, `Edit`, `Week`, `Dashboard/Patient`) and `booking.js`.
 
-**Problems found on `main` (tell the teammates – not fixed here)**
+**Missing in teammates' modules (to report, not fixed here)**
 
-- `Controllers/ReportsController.cs` was deleted and added to `.gitignore` (commit `c9807d3` "sorry"). It only exists on one laptop, so every `/Reports/*` link (menus, dashboards) is a 404 for everyone else.
-- Demo users are seeded with `PasswordHash = "DEV-ONLY-NO-PASSWORD"`, which is not a valid hash. With the dev login gone, demo accounts can't sign in (the password check will likely throw). Only newly registered patients can log in; there is no seeded admin or doctor with a real password.
+| Module | Problem |
+|---|---|
+| Migrations | `createdb` and `InitialCreate` both create the same 17 tables. On a fresh database the second fails ("object already exists"), and `Program.cs` then stops the app. |
+| Auth (`AccountController`) | No `Logout` action – the layout's Log out button posts to `/Account/Logout` and gets 404. No `AccessDenied` action – the 403 redirect gets 404 (the view exists). |
+| Auth | Login lands on `Home/Index` (`MainMenu`, a placeholder). It should go to `Dashboard/Index` (or `Home/Index` should redirect there). |
+| Auth / seeder | Demo users have `PasswordHash = "DEV-ONLY-NO-PASSWORD"`, which is not a valid hash, so the password check throws (500) when they log in. No seeded admin or doctor can sign in. |
+| Auth | Build warning CS8602 at `AccountController.cs:144` (`user.FullName` may be null). |
+| Reports | `Controllers/ReportsController.cs` deleted and added to `.gitignore` (`c9807d3`). Every `/Reports/*` page is 404 for everyone except its author. |
+| Profile | `Index(string? id)` looks up `Users.FindAsync(id)`; the menu link has no id, so it always 404s. With an id, any patient can view any user's record. No edit page. |
+| Payment | `PaymentController` is an empty class (not a `Controller`), no views. |
+| MedicalVisit | No link to `Create` anywhere in the UI (admin must type the URL). |
+| Drugs | No `[Authorize]` on `Index` or `Details`, so signed-out visitors can open the drug list and details. |
+| Home | `MainMenu.cshtml` is a placeholder ("Welcome to the Clinic Management System"). |
+| Seeder | User IDs mix widths (`USR00001` vs `USR0002`). |
 
 **Open items**
 
-- Restyle `main`'s new pages for the redesign: `MedicalVisit/*`, `UsersManagement/*`, `Profile/Index`, new `Reports/*`, `Account/Login`, `Account/Register` (they get only the generic `theme.css` styling now).
-- Run the app on a fresh database and recheck every page per role at 1280px and 375px.
-- Drugs Details/Edit/Delete still unchecked visually.
+- Write tests for this module (none exist; no test project yet).
+- Run the app (blocked by the migration problem above) and recheck every page per role at 1280px and 375px.
 - Open (or finish) a PR `ui-redesign` → `main`.
-
-### Teammate files touched (all phases, after the merge)
-
-| File | Change |
-|---|---|
-| `Controllers/Account/AccountController.cs` | added `Logout` and `AccessDenied` actions |
-| `Controllers/HomeController.cs` | `Index` picks the role dashboard view |
-| `Views/Home/Admin.cshtml`, `Doctor.cshtml`, `Patient.cshtml` | **new** – role dashboards |
-| `Views/Account/Login.cshtml`, `Register.cshtml` | removed inline `style="max-width"` only |
-| `Views/Drugs/*`, `Views/Reports/*`, `Views/MedicalVisit/*`, `Views/UsersManagement/*`, `Views/Profile/*` | **not edited** – restyled through `theme.css` section 7 |
 
 ### Verification (phase 6, before the merge)
 

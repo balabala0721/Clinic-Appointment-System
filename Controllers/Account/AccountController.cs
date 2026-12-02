@@ -154,17 +154,5 @@ namespace ClinicSystem.Controllers.Account
 
             return RedirectToAction("Index", "Home");
         }
-
-        // POST: /Account/Logout Sign out (the layout's "Log out" button)
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Logout()
-        {
-            await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
-            return RedirectToAction("Login");
-        }
-
-        // GET: /Account/AccessDenied Shown when a signed-in user opens a page their role cannot use
-        public IActionResult AccessDenied() => View();
     }
 }
