@@ -75,7 +75,7 @@ namespace ClinicSystem.Models.ViewModels.AdminVM
         // Doctors
         [Display(Name = "Qualifications*")]
         [Required(ErrorMessage = "Qualifications is required and at least one qualification.")]
-        public string Qualifications { get; set; } = "";
+        public List<string> Qualifications { get; set; } = new();
 
         [Display(Name = "Years Of Experience*")]
         [Required(ErrorMessage = " Years of experience is required.")]

@@ -233,6 +233,17 @@ namespace ClinicSystem.Controllers.Admin
                 }
             }
 
+            // Check if the IC Number or Passport is already registered
+            if (!string.IsNullOrWhiteSpace(vm.IdNumber))
+            {
+                var idNumber = vm.IdNumber.Trim();
+
+                if (context.Patients.Any(p => p.IdNumber == idNumber))
+                {
+                    ModelState.AddModelError("IdNumber", "This ID number is already registered*");
+                }
+            }
+
             // If role != patient, remove validation of patient
             if (vm.Role != Role.Patient)
             {
