@@ -75,7 +75,33 @@ All existing scripts already write user/AI text with `.text()` – keep it that 
 | 2 Design system | `eb7d427` |
 | 3 Layout, navigation, wiring | `5a93dce` |
 | 4 Role screens | `7495117` |
-| 5 Interaction pass + teammate pages + verification fixes | next commit |
+| 5 Interaction pass + teammate pages + verification fixes | `d7f7e39` |
+| 6 Verify + push | done – `ui-redesign` pushed to origin |
+| Follow-up: content aligned to the sidebar on wide screens (`--content-max` 1320px) | `ace814a` |
+
+**Status (2 Dec 2026):** all six phases complete; branch is up to date with `origin/ui-redesign`; not yet merged into `main`.
+
+**Open items**
+
+- Confirm with the teammate that `AppointmentsController` `Cancel/Reschedule/Manage/UpdateStatus` go back to `StaffOrAdmin` (reverts their change).
+- Open (or finish) a PR `ui-redesign` → `main`.
+- Drugs Details/Edit/Delete still unchecked visually (demo DB has no drugs).
+
+### `main` has moved on (checked 2 Dec 2026)
+
+Since this branch split off (`816b0a6`), `origin/main` gained 20 teammate commits (25 Nov – 2 Dec, 85 files). A trial merge gives **16 conflicting files**.
+
+What changed on `main`:
+
+- **Auth reworked:** `AccController` renamed to `AccountController`; the dev test login (`Controllers/AccountController.cs`, `Views/Acc/Login.cshtml`) and the role dashboard controllers `AdminAcc`, `DoctorAcc`, `PatientAcc` (and `Views/PatientAcc/Index.cshtml`) deleted. New `HomeController` + `Views/Home/MainMenu.cshtml` and `ProfileController`.
+- **New modules:** Medical visits (`MedicalVisitController`, `Views/MedicalVisit/*`), Payment (`PaymentController`), Admin Users Management (`Views/UsersManagement/*`), PDF reports (`ReportPdfService`, `DrugInventoryPDFService`, new `Views/Reports/*`; `ReportsController` removed).
+- **Data:** string IDs; migrations replaced (`createdb` + new `InitialCreate`); `DevDataSeeder` and many models changed.
+- **Roles:** `Role` enum is still `Patient, Doctor, Admin` (no Staff); `AppointmentsController` uses `Admin` only for Manage, `Patient,Admin` for Cancel/Reschedule.
+- `main` edited `clinic-modules.css`, which this branch deleted (replaced by `theme.css`).
+
+Conflicts: `AccountController.cs` (both), `AdminAccController.cs`, `DoctorAccController.cs`, `AppointmentsController.cs`, `DevDataSeeder.cs`, `Program.cs`, `Views/Acc/Login.cshtml`, `Views/Account/AccessDenied.cshtml`, `Views/Account/Login.cshtml`, `Views/DoctorSchedules/Edit.cshtml`, `Views/DoctorSchedules/Week.cshtml`, `Views/PatientAcc/Index.cshtml`, `Views/Shared/_Layout.cshtml`, `wwwroot/css/clinic-modules.css`, `wwwroot/js/booking.js`.
+
+**Next step:** merge `origin/main` into `ui-redesign`. This needs decisions on the role dashboards, the dev login and the Staff role, plus the new pages (MedicalVisit, UsersManagement, Profile, MainMenu, Reports) restyled for the new layout.
 
 ### Teammate files touched (all phases)
 
