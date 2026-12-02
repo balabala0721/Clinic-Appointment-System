@@ -69,8 +69,8 @@ public static class LeaveStatus
 
 public class DoctorSchedule
 {
-    public int ScheduleId { get; set; }
-    public int DoctorId { get; set; }
+    public string ScheduleId { get; set; } = "";
+    public string DoctorId { get; set; } = "";
     public byte DayOfWeek { get; set; }            // 0 = Sunday ... 6 = Saturday (same as System.DayOfWeek)
     public TimeOnly StartTime { get; set; }
     public TimeOnly EndTime { get; set; }
@@ -92,15 +92,15 @@ public class DoctorSchedule
 
 public class DoctorLeave
 {
-    public int LeaveId { get; set; }
-    public int DoctorId { get; set; }
+    public string LeaveId { get; set; } = "";
+    public string DoctorId { get; set; } = "";
     public DateOnly StartDate { get; set; }
     public DateOnly EndDate { get; set; }
     public TimeOnly? StartTime { get; set; }       // null = whole day(s)
     public TimeOnly? EndTime { get; set; }
     [MaxLength(300)] public string? Reason { get; set; }
     [MaxLength(20)] public string Status { get; set; } = LeaveStatus.Pending;
-    public int? ReviewedByUserId { get; set; }
+    public string? ReviewedByUserId { get; set; }
     public DateTime CreatedAt { get; set; }
 
     public Doctor? Doctor { get; set; }
@@ -110,17 +110,17 @@ public class DoctorLeave
 
 public class Appointment
 {
-    public int AppointmentId { get; set; }
-    public int PatientId { get; set; }
-    public int DoctorId { get; set; }
+    public string AppointmentId { get; set; } = "";
+    public string PatientId { get; set; } = "";
+    public string DoctorId { get; set; } = "";
     public DateOnly AppointmentDate { get; set; }
     public TimeOnly StartTime { get; set; }
     public TimeOnly EndTime { get; set; }
     [MaxLength(300)] public string? ReasonForVisit { get; set; }
     [MaxLength(20)] public string Status { get; set; } = AppointmentStatus.Pending;
     [MaxLength(300)] public string? CancelReason { get; set; }
-    public int? RescheduledFromId { get; set; }      // previous appointment, if this one replaced it
-    public int BookedByUserId { get; set; }
+    public string? RescheduledFromId { get; set; }      // previous appointment, if this one replaced it
+    public string BookedByUserId { get; set; } = "";
     public DateTime CreatedAt { get; set; }
     public DateTime? UpdatedAt { get; set; }
 

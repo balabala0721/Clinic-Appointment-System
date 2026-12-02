@@ -126,7 +126,7 @@ $(function () {
         Clinic.busy($bookBtn, true);
 
         Clinic.postJson('/Appointments/Book', {
-            doctorId: parseInt(state.doctor.id, 10),
+            doctorId: state.doctor.id,
             date: state.date,
             startTime: state.time,
             reason: $('#reason').val()

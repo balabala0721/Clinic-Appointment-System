@@ -764,7 +764,7 @@ textarea.form-control { min-height: auto; }
 }
 .validation-summary-errors ul { margin: 0; padding-left: var(--space-4); }
 .input-validation-error, .form-control.is-invalid, .form-select.is-invalid { border-color: var(--color-danger) !important; }
-.input-validation-error:focus { box-shadow: var(--focus-ring-danger); }
+.input-validation-error:focus, .form-control.is-invalid:focus, .form-select.is-invalid:focus { box-shadow: var(--focus-ring-danger); }
 
 /* Filter bar above tables */
 .filter-bar {

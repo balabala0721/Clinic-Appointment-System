@@ -3,7 +3,7 @@
 @{
     ViewData["Title"] = "Schedule - " + Model.Doctor.User.FullName;
     var days = Enumerable.Range(0, 7).Select(i => (Value: i, Name: Ui.DayName(i))).ToList();
-    var editing = Model.Form.ScheduleId != 0;
+    var editing = !string.IsNullOrEmpty(Model.Form.ScheduleId);
 }
 
 <a asp-action="Index" class="back-link"><i class="bi bi-arrow-left" aria-hidden="true"></i> Doctor schedules</a>

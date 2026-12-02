@@ -12,8 +12,11 @@ ASP.NET Core MVC (.NET 8) · SQL Server · EF Core · jQuery/AJAX · Gemini API
      ```
      Then open the new `Migrations/..._InitialCreate.cs` and add `ReportViews.Create(migrationBuilder);` as the
      last line of `Up()` and `ReportViews.Drop(migrationBuilder);` as the first line of `Down()` (creates the report views).
-   - Press F5. In Development the app runs the migrations itself (creates `ClinicDb`), then adds demo data.
-     Or run `Update-Database` in the console yourself.
+   - Press F5. In Development the app runs pending migrations (creating `ClinicDb` if needed), then adds demo data.
+     For an existing database with tables but no EF migration history, start the app in Development once first:
+     it records the baseline only when all mapped tables exist, without dropping or recreating data. Verify the
+     existing columns and constraints match `ClinicDbContext`; incomplete schemas are left unchanged with an error.
+     Then use `Update-Database` for later migrations. Back up the database before applying migrations.
    - **Changing the database later**: edit the classes, then `Add-Migration DescribeChange` and `Update-Database`.
      Stop the running app first, or the build inside Add-Migration fails.
 2. **Connection string**: edit `ConnectionStrings:ClinicDb` in `appsettings.json`.
@@ -42,7 +45,7 @@ ASP.NET Core MVC (.NET 8) · SQL Server · EF Core · jQuery/AJAX · Gemini API
 
 | File | What it does |
 |---|---|
-| `Data/ClinicDbContext.cs` | **Database design**: tables, keys, unique indexes, CHECK rules, double-booking index |
+| `Data/ClinicDbContext.cs` | **Database design**: prefixed string IDs, keys, unique indexes, CHECK rules, double-booking index |
 | `Data/ReportViews.cs` | SQL views for Report Management, added in the InitialCreate migration |
 | `Config/ClinicSettings.cs` | **Every adjustable value**: booking window, cancel cutoff, slot length, AI limits |
 | `Config/ClinicClock.cs` | Malaysia time. The server may run in UTC, so never use `DateTime.Now` for appointments |

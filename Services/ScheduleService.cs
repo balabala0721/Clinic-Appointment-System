@@ -16,13 +16,13 @@ public class ScheduleService
 
     // ------------------------------------------------------------ timetables
 
-    public Task<List<DoctorSchedule>> GetSchedulesAsync(int doctorId, bool activeOnly = true) =>
+    public Task<List<DoctorSchedule>> GetSchedulesAsync(string doctorId, bool activeOnly = true) =>
         _db.DoctorSchedules
            .Where(s => s.DoctorId == doctorId && (!activeOnly || s.IsActive))
            .OrderBy(s => s.DayOfWeek).ThenBy(s => s.EffectiveFrom)
            .AsNoTracking().ToListAsync();
 
-    /// <summary>Create (ScheduleId = 0) or update a weekly timetable row.</summary>
+    /// <summary>Create (ScheduleId empty) or update a weekly timetable row.</summary>
     public async Task<ServiceResult> SaveScheduleAsync(DoctorSchedule input)
     {
         var error = Validate(input);
@@ -40,7 +40,7 @@ public class ScheduleService
             return ServiceResult.Fail("This doctor already has a timetable for that day in the same date range. " +
                                       "Edit that one, or set an end date on it first.");
 
-        if (input.ScheduleId == 0)
+        if (string.IsNullOrEmpty(input.ScheduleId))
         {
             input.IsActive = true;
             _db.DoctorSchedules.Add(input);
@@ -67,7 +67,7 @@ public class ScheduleService
     }
 
     /// <summary>Soft delete - old appointments keep pointing at a valid history.</summary>
-    public async Task<ServiceResult> DeactivateScheduleAsync(int scheduleId)
+    public async Task<ServiceResult> DeactivateScheduleAsync(string scheduleId)
     {
         var s = await _db.DoctorSchedules.FirstOrDefaultAsync(x => x.ScheduleId == scheduleId);
         if (s == null) return ServiceResult.Fail("Schedule not found.");
@@ -92,8 +92,8 @@ public class ScheduleService
 
     // ---------------------------------------------------------------- leave
 
-    public async Task<ServiceResult> SubmitLeaveAsync(int doctorId, DateOnly start, DateOnly end,
-        TimeOnly? startTime, TimeOnly? endTime, string? reason, bool autoApprove, int? reviewerUserId)
+    public async Task<ServiceResult> SubmitLeaveAsync(string doctorId, DateOnly start, DateOnly end,
+        TimeOnly? startTime, TimeOnly? endTime, string? reason, bool autoApprove, string? reviewerUserId)
     {
         if (end < start) return ServiceResult.Fail("End date must be on or after start date.");
         if (start < ClinicClock.Today) return ServiceResult.Fail("Leave can't start in the past.");
@@ -116,7 +116,7 @@ public class ScheduleService
         return ServiceResult.Ok(autoApprove ? "Leave recorded." : "Leave request submitted for approval.");
     }
 
-    public async Task<ServiceResult> ReviewLeaveAsync(int leaveId, bool approve, int reviewerUserId)
+    public async Task<ServiceResult> ReviewLeaveAsync(string leaveId, bool approve, string reviewerUserId)
     {
         var leave = await _db.DoctorLeaves.FirstOrDefaultAsync(l => l.LeaveId == leaveId);
         if (leave == null) return ServiceResult.Fail("Leave request not found.");
@@ -133,7 +133,7 @@ public class ScheduleService
             : $"Leave approved. {conflicts.Count} appointment(s) need rescheduling - see Conflicts.");
     }
 
-    public Task<List<DoctorLeave>> GetLeavesAsync(string? status, int? doctorId) =>
+    public Task<List<DoctorLeave>> GetLeavesAsync(string? status, string? doctorId) =>
         _db.DoctorLeaves
            .Include(l => l.Doctor)
            .Where(l => (status == null || l.Status == status) && (doctorId == null || l.DoctorId == doctorId))
@@ -147,7 +147,7 @@ public class ScheduleService
     /// (outside new hours, in a new break, or during approved leave).
     /// Calculated live, so there's no "conflict" column that could go stale.
     /// </summary>
-    public async Task<List<ScheduleConflict>> GetConflictsAsync(int? doctorId = null)
+    public async Task<List<ScheduleConflict>> GetConflictsAsync(string? doctorId = null)
     {
         var today = ClinicClock.Today;
 
@@ -182,7 +182,7 @@ public class ScheduleService
 
     // -------------------------------------------------------- doctor's view
 
-    public Task<List<Appointment>> GetDoctorAppointmentsAsync(int doctorId, DateOnly from, DateOnly to) =>
+    public Task<List<Appointment>> GetDoctorAppointmentsAsync(string doctorId, DateOnly from, DateOnly to) =>
         _db.Appointments
            .Include(a => a.Patient)
            .Where(a => a.DoctorId == doctorId

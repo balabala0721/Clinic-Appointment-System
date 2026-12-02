@@ -16,9 +16,21 @@ namespace ClinicSystem.Models.ViewModels
         [DataType(DataType.Date)]
         public DateTime EndDate { get; set; } = DateTime.Today;
 
-        public bool IncludeSummary { get; set; }
+        public string? AppointmentDoctorId { get; set; }
 
-        public bool GroupByDepartment { get; set; }
+        public string? AppointmentPatientId { get; set; }
+
+        public string? AppointmentStatus { get; set; }
+
+        public string? DrugCategory { get; set; }
+
+        public decimal? DrugMinPrice { get; set; }
+
+        public decimal? DrugMaxPrice { get; set; }
+
+        public string? DrugMedicalUses { get; set; }
+
+        public string? DrugStockAvailability { get; set; }
 
         public IEnumerable<ValidationResult> Validate(
             ValidationContext validationContext)
@@ -28,6 +40,14 @@ namespace ClinicSystem.Models.ViewModels
                 yield return new ValidationResult(
                     "Start date cannot be later than end date.",
                     new[] { nameof(StartDate), nameof(EndDate) }
+                );
+            }
+
+            if (DrugMinPrice.HasValue && DrugMaxPrice.HasValue && DrugMinPrice > DrugMaxPrice)
+            {
+                yield return new ValidationResult(
+                    "Minimum drug price cannot be greater than maximum price.",
+                    new[] { nameof(DrugMinPrice), nameof(DrugMaxPrice) }
                 );
             }
         }

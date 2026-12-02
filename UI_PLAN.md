@@ -1,6 +1,6 @@
 # UI redesign plan
 
-Branch: `ui-redesign`. Goal: one calm, consistent interface for Patient, Doctor, Staff and Admin.
+Branch: `ui-redesign`. Goal: one calm, consistent interface for Patient, Doctor and Admin (Staff was planned, then dropped on 2 Dec – see section 4).
 
 ## 1. Audit (state before the redesign)
 
@@ -78,46 +78,47 @@ All existing scripts already write user/AI text with `.text()` – keep it that 
 | 5 Interaction pass + teammate pages + verification fixes | `d7f7e39` |
 | 6 Verify + push | done – `ui-redesign` pushed to origin |
 | Follow-up: content aligned to the sidebar on wide screens (`--content-max` 1320px) | `ace814a` |
+| 7 Merge `origin/main` (20 teammate commits) + remove Staff role | merge commit |
 
-**Status (2 Dec 2026):** all six phases complete; branch is up to date with `origin/ui-redesign`; not yet merged into `main`.
+**Status (2 Dec 2026):** `origin/main` merged into `ui-redesign`; `dotnet build` 0 errors (8 warnings, all in teammates' code). Not yet run against a database or checked in the browser after the merge.
+
+### Merge of `main` (2 Dec 2026)
+
+`main` had 20 teammate commits since this branch split off (`816b0a6`): reworked auth (`AccController` → `AccountController`, dev test login and `*Acc` dashboard controllers deleted, new `Home/Index` landing), string IDs and new migrations, and new modules (Medical visits, Payment, Users Management, Profile, PDF reports). 16 files conflicted.
+
+How they were resolved:
+
+- **Auth:** `main`'s `AccountController` (email + password login) is kept. Added `Logout` and `AccessDenied` to it – `main` had neither, but the layout's Log out button posts to `Account/Logout`. The dev test login (no-password user list, Reset demo data) is gone, as on `main`.
+- **Dashboards:** the `*Acc` controllers stay deleted. `HomeController.Index` (where `main`'s login lands) now shows the role dashboard: `Views/Home/Admin.cshtml`, `Doctor.cshtml`, `Patient.cshtml` (moved from `Views/*Acc/Index.cshtml`). `MainMenu.cshtml` is the fallback.
+- **Staff role removed** (decision 2 Dec): no `Staff` in the `Role` enum, no Staff demo user, dashboard or menu. `AppointmentsController` matches `main` exactly (`Manage` Admin; `Cancel/Reschedule` Patient + Admin; `UpdateStatus` Admin + Doctor). The `Roles.Staff`/`StaffOrAdmin` constants are `main`'s and were left alone.
+- **Menus** (`Helpers/AppNav.cs`): added `main`'s new pages – Medical records (all roles), Profile (patient), Users (admin).
+- **Seeder, migrations, models, services:** `main`'s versions.
+- **Layout / CSS:** redesigned `_Layout` kept; `clinic-modules.css` stays deleted (its new invalid-input styles already exist in `theme.css`; focus ring extended to `.is-invalid`).
+- **String IDs:** fixed in `Manage.cshtml`, `DoctorSchedules/Index.cshtml`, `Edit.cshtml`, `Week.cshtml`, `Home/Patient.cshtml`, `booking.js`.
+
+**Problems found on `main` (tell the teammates – not fixed here)**
+
+- `Controllers/ReportsController.cs` was deleted and added to `.gitignore` (commit `c9807d3` "sorry"). It only exists on one laptop, so every `/Reports/*` link (menus, dashboards) is a 404 for everyone else.
+- Demo users are seeded with `PasswordHash = "DEV-ONLY-NO-PASSWORD"`, which is not a valid hash. With the dev login gone, demo accounts can't sign in (the password check will likely throw). Only newly registered patients can log in; there is no seeded admin or doctor with a real password.
 
 **Open items**
 
-- Confirm with the teammate that `AppointmentsController` `Cancel/Reschedule/Manage/UpdateStatus` go back to `StaffOrAdmin` (reverts their change).
+- Restyle `main`'s new pages for the redesign: `MedicalVisit/*`, `UsersManagement/*`, `Profile/Index`, new `Reports/*`, `Account/Login`, `Account/Register` (they get only the generic `theme.css` styling now).
+- Run the app on a fresh database and recheck every page per role at 1280px and 375px.
+- Drugs Details/Edit/Delete still unchecked visually.
 - Open (or finish) a PR `ui-redesign` → `main`.
-- Drugs Details/Edit/Delete still unchecked visually (demo DB has no drugs).
 
-### `main` has moved on (checked 2 Dec 2026)
-
-Since this branch split off (`816b0a6`), `origin/main` gained 20 teammate commits (25 Nov – 2 Dec, 85 files). A trial merge gives **16 conflicting files**.
-
-What changed on `main`:
-
-- **Auth reworked:** `AccController` renamed to `AccountController`; the dev test login (`Controllers/AccountController.cs`, `Views/Acc/Login.cshtml`) and the role dashboard controllers `AdminAcc`, `DoctorAcc`, `PatientAcc` (and `Views/PatientAcc/Index.cshtml`) deleted. New `HomeController` + `Views/Home/MainMenu.cshtml` and `ProfileController`.
-- **New modules:** Medical visits (`MedicalVisitController`, `Views/MedicalVisit/*`), Payment (`PaymentController`), Admin Users Management (`Views/UsersManagement/*`), PDF reports (`ReportPdfService`, `DrugInventoryPDFService`, new `Views/Reports/*`; `ReportsController` removed).
-- **Data:** string IDs; migrations replaced (`createdb` + new `InitialCreate`); `DevDataSeeder` and many models changed.
-- **Roles:** `Role` enum is still `Patient, Doctor, Admin` (no Staff); `AppointmentsController` uses `Admin` only for Manage, `Patient,Admin` for Cancel/Reschedule.
-- `main` edited `clinic-modules.css`, which this branch deleted (replaced by `theme.css`).
-
-Conflicts: `AccountController.cs` (both), `AdminAccController.cs`, `DoctorAccController.cs`, `AppointmentsController.cs`, `DevDataSeeder.cs`, `Program.cs`, `Views/Acc/Login.cshtml`, `Views/Account/AccessDenied.cshtml`, `Views/Account/Login.cshtml`, `Views/DoctorSchedules/Edit.cshtml`, `Views/DoctorSchedules/Week.cshtml`, `Views/PatientAcc/Index.cshtml`, `Views/Shared/_Layout.cshtml`, `wwwroot/css/clinic-modules.css`, `wwwroot/js/booking.js`.
-
-**Next step:** merge `origin/main` into `ui-redesign`. This needs decisions on the role dashboards, the dev login and the Staff role, plus the new pages (MedicalVisit, UsersManagement, Profile, MainMenu, Reports) restyled for the new layout.
-
-### Teammate files touched (all phases)
+### Teammate files touched (all phases, after the merge)
 
 | File | Change |
 |---|---|
-| `Controllers/Account/AccController.cs` | Staff redirect after login (1 line) |
-| `Controllers/Account/AdminAccController.cs`, `DoctorAccController.cs` | `Index` returns its own view instead of `_Layout` |
-| `Controllers/Account/StaffAccController.cs` | **new** – Staff dashboard |
-| `Models/Account/UserAccount.cs` | `Staff` added to the `Role` enum |
-| `Views/PatientAcc/Index.cshtml`, `Views/DoctorAcc/Index.cshtml`, `Views/AdminAcc/Index.cshtml`, `Views/StaffAcc/Index.cshtml` | role dashboards (were empty placeholders) |
-| `Views/Acc/Login.cshtml`, `Views/Acc/Register.cshtml` | removed inline `style="max-width"` only |
-| `Views/Drugs/*`, `Views/Reports/*` | **not edited** – restyled through `theme.css` section 7 |
+| `Controllers/Account/AccountController.cs` | added `Logout` and `AccessDenied` actions |
+| `Controllers/HomeController.cs` | `Index` picks the role dashboard view |
+| `Views/Home/Admin.cshtml`, `Doctor.cshtml`, `Patient.cshtml` | **new** – role dashboards |
+| `Views/Account/Login.cshtml`, `Register.cshtml` | removed inline `style="max-width"` only |
+| `Views/Drugs/*`, `Views/Reports/*`, `Views/MedicalVisit/*`, `Views/UsersManagement/*`, `Views/Profile/*` | **not edited** – restyled through `theme.css` section 7 |
 
-Also confirm with the teammate: `AppointmentsController` `Cancel/Reschedule/Manage/UpdateStatus` are back to `StaffOrAdmin`.
-
-### Verification (phase 6)
+### Verification (phase 6, before the merge)
 
 - `dotnet build`: 0 errors, 0 warnings.
 - Every page per role loaded in headless Chrome at 1280px and 375px: no JS errors, no horizontal page scroll, chat button covers no control.

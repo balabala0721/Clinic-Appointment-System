@@ -1,0 +1,91 @@
+﻿@model ClinicSystem.Models.Entities.MedicalVisit
+
+@{
+    ViewData["Title"] = "Edit Medical Visit Record";
+}
+
+<h2>Edit Medical Visit Record</h2>
+
+<div class="card">
+    <div class="card-body">
+
+        <p><strong>Visit ID:</strong> @Model.VisitId</p>
+        <p><strong>Patient ID:</strong> @Model.PatientId</p>
+        <p><strong>Doctor ID:</strong> @Model.DoctorId</p>
+
+        <hr />
+
+        <form asp-action="Edit"
+              asp-route-id="@Model.VisitId"
+              method="post">
+
+            <div asp-validation-summary="ModelOnly"
+                 class="text-danger"></div>
+
+            <div class="mb-3">
+                <label asp-for="Symptoms"
+                       class="form-label">Symptoms</label>
+
+                <textarea asp-for="Symptoms"
+                          class="form-control"></textarea>
+
+                <span asp-validation-for="Symptoms"
+                      class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Diagnosis"
+                       class="form-label">Diagnosis</label>
+
+                <textarea asp-for="Diagnosis"
+                          class="form-control"></textarea>
+
+                <span asp-validation-for="Diagnosis"
+                      class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Treatment"
+                       class="form-label">Treatment</label>
+
+                <textarea asp-for="Treatment"
+                          class="form-control"></textarea>
+
+                <span asp-validation-for="Treatment"
+                      class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="FollowUpDate"
+                       class="form-label">Follow-up Date</label>
+
+                <input asp-for="FollowUpDate"
+                       type="date"
+                       class="form-control" />
+
+                <span asp-validation-for="FollowUpDate"
+                      class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Notes"
+                       class="form-label">Additional Notes</label>
+
+                <textarea asp-for="Notes"
+                          class="form-control"></textarea>
+            </div>
+
+            <button type="submit" class="btn btn-primary">
+                Save Changes
+            </button>
+
+            <a asp-action="Details"
+               asp-route-id="@Model.VisitId"
+               class="btn btn-secondary">
+                Cancel
+            </a>
+
+        </form>
+
+    </div>
+</div>

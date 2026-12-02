@@ -7,7 +7,7 @@
 @{
     ViewData["Title"] = "Appointments";
     var returnUrl = Context.Request.Path + Context.Request.QueryString;
-    var filtered = Model.Date.HasValue || Model.DoctorId.HasValue || !string.IsNullOrEmpty(Model.PatientName) || !string.IsNullOrEmpty(Model.Status);
+    var filtered = Model.Date.HasValue || !string.IsNullOrEmpty(Model.DoctorId) || !string.IsNullOrEmpty(Model.PatientName) || !string.IsNullOrEmpty(Model.Status);
 
     // Button text + style for each status change. Cancel / No-show are destructive -> confirmation.
     (string Text, string Css, bool Danger) StatusAction(string s) => s switch

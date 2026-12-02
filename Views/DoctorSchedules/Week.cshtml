@@ -8,7 +8,7 @@
     var own = Model.IsOwnSchedule;
     ViewData["Title"] = own ? "My schedule" : Model.Doctor.User.FullName;
     var action = own ? "Mine" : "Doctor";
-    var routeId = own ? (int?)null : Model.Doctor.DoctorId;
+    var routeId = own ? (string?)null : Model.Doctor.DoctorId;
     var today = ClinicClock.Today;
     var weekEnd = Model.WeekStart.AddDays(6);
 }

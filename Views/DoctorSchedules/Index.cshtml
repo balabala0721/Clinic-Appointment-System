@@ -3,7 +3,7 @@
 @{
     ViewData["Title"] = "Doctor schedules";
     var isAdmin = User.IsInRole(Roles.Admin);
-    var filtered = Model.SpecialisationId.HasValue || !string.IsNullOrEmpty(Model.Search);
+    var filtered = !string.IsNullOrEmpty(Model.SpecialisationId) || !string.IsNullOrEmpty(Model.Search);
 }
 
 <div class="page-header">

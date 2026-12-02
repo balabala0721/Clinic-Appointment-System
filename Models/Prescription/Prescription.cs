@@ -4,9 +4,9 @@ namespace ClinicSystem.Models.Entities;
 
 public class Prescription
 {
-    public int PrescriptionId { get; set; }
+    public string PrescriptionId { get; set; } = "";
 
-    public int VisitId { get; set; }
+    public string VisitId { get; set; } = "";
 
     [Required]
     [MaxLength(11)]

@@ -15,11 +15,11 @@
     var bills = new List<Invoice>();
     if (patientId != null)
     {
-        upcoming = (await Appointments.GetPatientAppointmentsAsync(patientId.Value))
+        upcoming = (await Appointments.GetPatientAppointmentsAsync(patientId))
                    .Where(a => a.StartsAt >= now && AppointmentStatus.Changeable.Contains(a.Status))
                    .OrderBy(a => a.StartsAt).ToList();
         bills = await Db.Invoices.AsNoTracking()
-                   .Where(i => i.PatientId == patientId.Value && !i.IsDeleted)
+                   .Where(i => i.PatientId == patientId && !i.IsDeleted)
                    .OrderByDescending(i => i.IssuedAt).Take(3).ToListAsync();
     }
     var next = upcoming.FirstOrDefault();
