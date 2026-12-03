@@ -93,7 +93,15 @@
 
                         <tr>
                             <td>@user.UserId</td>
-                            <td class="text-truncate fw-bold">@user.PhotoUrl @user.FullName</td>
+                            <td class="fw-bold">
+                                <div class="d-flex align-items-center">
+                                    <img src="@(string.IsNullOrEmpty(user.PhotoUrl) ? "/images/UsersPhotoPlaceholder.jpg" : user.PhotoUrl)"
+                                         alt="@user.FullName"
+                                         class="rounded-circle me-2 flex-shrink-0"
+                                         style="width: 34px; height: 34px; object-fit: cover; border: 1px solid #dee2e6;" />
+                                    <span class="text-truncate">@user.FullName</span>
+                                </div>
+                            </td>
                             <td class="text-truncate">@user.Email</td>
                             <td class="text-truncate">@user.PhoneNo</td>
                             <td class="fw-bold">@user.Role</td>

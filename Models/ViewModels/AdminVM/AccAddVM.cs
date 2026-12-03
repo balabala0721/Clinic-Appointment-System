@@ -41,17 +41,18 @@ namespace ClinicSystem.Models.ViewModels.AdminVM
 
         [Display(Name = "Role*")]
         [Required(ErrorMessage = "Role is required.")]
+        [EnumDataType(typeof(Role))]
         public Role Role { get; set; }
 
         [Display(Name = "Profile Photo")]
-        [Url(ErrorMessage = "Please enter a valid photo URL.")]
         [DataType(DataType.ImageUrl)]
-        public string? PhotoUrl { get; set; }
+        public IFormFile? PhotoUrl { get; set; }
 
 
         // Patients
         [Display(Name = "Id Type*")]
         [Required(ErrorMessage = "Id Type is required.")]
+        [EnumDataType(typeof(IdType))]
         public IdType? IdType { get; set; }
 
         [Display(Name = "Id Number*")]
@@ -60,9 +61,11 @@ namespace ClinicSystem.Models.ViewModels.AdminVM
 
         [Display(Name = "Gender*")]
         [Required(ErrorMessage = "Gender is required.")]
+        [EnumDataType(typeof(Gender))]
         public Gender? Gender { get; set; }
 
         [Display(Name = "Date of Birth")]
+        [DataType(DataType.Date)]
         public DateOnly? DateOfBirth { get; set; }
 
         [Display(Name = "Emergency Contact Name (optional)")]
@@ -76,10 +79,11 @@ namespace ClinicSystem.Models.ViewModels.AdminVM
 
         [Display(Name = "Nationality*")]
         [Required(ErrorMessage = "Nationality is required.")]
+        [EnumDataType(typeof(Nationality))]
         public Nationality? Nationality { get; set; }
 
         [Display(Name = "Address")]
-        [DataType(DataType.Text)]
+        [DataType(DataType.MultilineText)]
         public string? Address { get; set; }
 
         // Doctors
@@ -97,7 +101,7 @@ namespace ClinicSystem.Models.ViewModels.AdminVM
         public decimal ConsultationFee { get; set; }
 
         [Display(Name = "Bio")]
-        [DataType(DataType.Text)]
+        [DataType(DataType.MultilineText)]
         [StringLength(500, ErrorMessage = "Bio can only contains 500 characters.")]
         public string? Bio { get; set; }
     }

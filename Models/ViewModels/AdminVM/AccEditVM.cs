@@ -50,6 +50,7 @@ namespace ClinicSystem.Models.ViewModels.AdminVM
 
         [Display(Name = "Gender*")]
         [Required(ErrorMessage = "Gender is required.")]
+        [EnumDataType(typeof(Gender))]
         public Gender? Gender { get; set; }
 
         [Display(Name = "Date of Birth")]

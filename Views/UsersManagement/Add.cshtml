@@ -9,7 +9,7 @@
     <div class="mb-3">
         <a asp-action="Index" asp-controller="UsersManagement" class="text-decoration-none text-secondary fs-6 fw-medium d-inline-block mb-1 ms-0">﹤Back to Users List</a>
     </div>
-    <form asp-action="Add" asp-controller="UsersManagement" method="post">
+    <form asp-action="Add" asp-controller="UsersManagement" method="post" enctype="multipart/form-data">
         <!-- Users Photo -->
         <div class="card shadow-sm border rounded-3 mb-3">
             <div class="card-body p-4">
@@ -17,7 +17,17 @@
                     <h3>Profile Picture</h3>
                 </div>
 
-                <p>In Progress...</p>
+                <div>
+                    <label asp-for="PhotoUrl" class="form-label"></label>
+
+                    <div class="mb-2">
+                        <img id="photoPreview" src="#" alt="Profile Preview"
+                             style="display: none; width: 120px; height: 120px; object-fit: cover; border-radius: 50%; border: 2px solid #dee2e6;" />
+                    </div>
+
+                    <input asp-for="PhotoUrl" type="file" accept="image/jpeg,image/png,image/jpg" class="form-control" onchange="previewImage(event)" />
+                    <span asp-validation-for="PhotoUrl" class="text-danger"></span>
+                </div>
             </div>
         </div>
 
@@ -38,7 +48,7 @@
                     </div>
 
                     <div class="col-md-4">
-                        <div class-row g-1>
+                        <div class="row g-1">
                             <label asp-for="Role" class="form-label"></label>
                             <span asp-validation-for="Role" class="text-danger small" style="font-style:italic; font-size:small"></span>
                         </div>
@@ -52,7 +62,7 @@
                     </div>
 
                     <div class="col-md-6">
-                        <div class-row g-1>
+                        <div class="row g-1">
                             <label asp-for="Email" class="form-label"></label>
                             <span asp-validation-for="Email" class="text-danger small" style="font-style:italic; font-size:small"></span>
                         </div>
@@ -60,7 +70,7 @@
                     </div>
 
                     <div class="col-md-6">
-                        <div class-row g-1>
+                        <div class="row g-1">
                             <label asp-for="PhoneNo" class="form-label"></label>
                             <span asp-validation-for="PhoneNo" class="text-danger small" style="font-style:italic; font-size:small"></span>
                         </div>
@@ -68,7 +78,7 @@
                     </div>
 
                     <div class="col-md-12">
-                        <div class-row g-1>
+                        <div class="row g-1">
                             <label asp-for="Password" class="form-label"></label>
                             <span asp-validation-for="Password" class="text-danger small" style="font-style:italic; font-size:small"></span>
                         </div>
@@ -76,7 +86,7 @@
                     </div>
 
                     <div class="col-md-12">
-                        <div class-row g-1>
+                        <div class="row g-1">
                             <label asp-for="ConfirmPassword" class="form-label"></label>
                             <span asp-validation-for="ConfirmPassword" class="text-danger small" style="font-style:italic; font-size:small"></span>
                         </div>
@@ -95,7 +105,7 @@
                     </div>
 
                     <div class="col-md-6">
-                        <div class-row g-1>
+                        <div class="row g-1">
                             <label asp-for="IdType" class="form-label"></label>
                             <span asp-validation-for="IdType" class="text-danger small" style="font-style:italic; font-size:small"></span>
                         </div>
@@ -109,7 +119,7 @@
                     </div>
 
                     <div class="col-md-6">
-                        <div class-row g-1>
+                        <div class="row g-1">
                             <label asp-for="IdNumber" class="form-label"></label>
                             <span asp-validation-for="IdNumber" class="text-danger small" style="font-style:italic; font-size:small"></span>
                         </div>
@@ -117,7 +127,7 @@
                     </div>
 
                     <div class="col-md-4">
-                        <div class-row g-1>
+                        <div class="row g-1">
                             <label asp-for="Nationality" class="form-label"></label>
                             <span asp-validation-for="Nationality" class="text-danger small" style="font-style:italic; font-size:small"></span>
                         </div>
@@ -131,7 +141,7 @@
                     </div>
 
                     <div class="col-md-4">
-                        <div class-row g-1>
+                        <div class="row g-1">
                             <label asp-for="Gender" class="form-label"></label>
                             <span asp-validation-for="Gender" class="text-danger small" style="font-style:italic; font-size:small"></span>
                         </div>
@@ -145,7 +155,7 @@
                     </div>
 
                     <div class="col-md-4">
-                        <div class-row g-1>
+                        <div class="row g-1">
                             <label asp-for="DateOfBirth" class="form-label"></label>
                             <span asp-validation-for="DateOfBirth" class="text-danger small" style="font-style:italic; font-size:small"></span>
                         </div>
@@ -153,7 +163,7 @@
                     </div>
 
                     <div class="col-md-6">
-                        <div class-row g-1>
+                        <div class="row g-1">
                             <label asp-for="EmergencyContactName" class="form-label"></label>
                             <span asp-validation-for="EmergencyContactName" class="text-danger small" style="font-style:italic; font-size:small"></span>
                         </div>
@@ -161,7 +171,7 @@
                     </div>
 
                     <div class="col-md-6">
-                        <div class-row g-1>
+                        <div class="row g-1">
                             <label asp-for="EmergencyContactPhone" class="form-label"></label>
                             <span asp-validation-for="EmergencyContactPhone" class="text-danger small" style="font-style:italic; font-size:small"></span>
                         </div>
@@ -169,7 +179,7 @@
                     </div>
 
                     <div class="col-md-12">
-                        <div class-row g-1>
+                        <div class="row g-1">
                             <label asp-for="Address" class="form-label"></label>
                             <span asp-validation-for="Address" class="text-danger small" style="font-style:italic; font-size:small"></span>
                         </div>
@@ -323,5 +333,57 @@
                 input.focus();
             })
         })
+
+        function previewImage(event) {
+            const input = event.target;
+            const preview = document.getElementById("photoPreview");
+
+            if (!(input instanceof HTMLInputElement) || !(preview instanceof HTMLImageElement)) {
+                return;
+            }
+
+            if (input.files && input.files[0]) {
+                const file = input.files[0];
+
+                const allowedTypes = ["image/jpeg", "image/png", "image/jpg"];
+                const maxSize = 2 * 1024 * 1024;
+
+                if (!allowedTypes.includes(file.type)) {
+                    alert("Only JPG and PNG images are allowed.");
+                    input.value = "";
+                    preview.style.display = "none";
+                    return;
+                }
+
+                if (file.size > maxSize) {
+                    alert("Image size must be less than 2MB.");
+                    input.value = "";
+                    preview.style.display = "none";
+                    return;
+                }
+
+                // Release the old object URL, then create the preview
+                if (preview.dataset.photoObjectUrl) {
+                    URL.revokeObjectURL(preview.dataset.photoObjectUrl);
+                }
+
+                const objectUrl = URL.createObjectURL(file);
+                preview.dataset.photoObjectUrl = objectUrl;
+                preview.src = objectUrl;
+                preview.style.display = "block";
+                preview.onload = function () {
+                    URL.revokeObjectURL(objectUrl);
+                    delete preview.dataset.photoObjectUrl;
+                };
+            } else {
+                if (preview.dataset.photoObjectUrl) {
+                    URL.revokeObjectURL(preview.dataset.photoObjectUrl);
+                    delete preview.dataset.photoObjectUrl;
+                }
+
+                preview.removeAttribute("src");
+                preview.style.display = "none";
+            }
+        }
     </script>
 }

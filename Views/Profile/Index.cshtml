@@ -1,36 +1,217 @@
-﻿@model ClinicSystem.Models.Account.Patient
+﻿@using ClinicSystem.Models.Account;
+@model ClinicSystem.Models.ViewModels.ProfileVM.AccProfileVM;
 
-<div class="container">
-    <h2 class="fw-semibold mb-1">Profile</h2>
-    <p class="text-body-secondary mb-4">View your profile information below.</p>
-    <div class="card shadow-sm border rounded-3 mb-4">
-        <div class="card-body p-4">
-            <div class="row g-3">
-                <div class="col-md-6">
-                    <label class="form-label fw-semibold">Full Name</label>
-                    <p class="form-control-plaintext">@Model.User.FullName</p>
+<div class="container my-5" style="max-width: 1000px;">
+    <div class="mb-3">
+        <a asp-action="Index" asp-controller="Home" class="text-decoration-none text-secondary fs-6 fw-medium d-inline-block mb-1 ms-0">﹤Back to Main Menu</a>
+    </div>
+    <input asp-for="UserId" type="hidden" />
+
+    <div class="row g-3">
+        <div class="col-md-4">
+            <div class="card shadow-sm border rounded-3 mb-3">
+                <div class="card-body p-4">
+                    <div class="col-md-12 mb-4">
+                        <h4>Profile Picture</h4>
+                    </div>
+
+                    <div>
+                        <img src="@(string.IsNullOrEmpty(Model.PhotoUrl) ? "/images/UsersPhotoPlaceholder.jpg" : Model.PhotoUrl)"
+                             alt="@Model.FullName"
+                             class="rounded-circle d-block mx-auto img-fluid flex-shrink-0"
+                             style="width: 200px; height: 200px; object-fit: cover; border: 1px solid #dee2e6;" />
+                    </div>
                 </div>
-                <div class="col-md-6">
-                    <label class="form-label fw-semibold">Email</label>
-                    <p class="form-control-plaintext">@Model.User.Email</p>
+            </div>
+
+            <div class="card shadow-sm border rounded-3 mb-3">
+                <div class="card-body p-4">
+                    <div class="row g-3">
+                        <h4>Password</h4>
+                        <div class="col-md-12">
+                            <div>
+                                <label asp-for="FullName" class="form-label">Full Name</label>
+                                <span asp-validation-for="FullName" class="text-danger small" style="font-style:italic; font-size:small"></span>
+                            </div>
+                            <input asp-for="FullName" class="form-control bg-light" disabled />
+                        </div>
+                    </div>
                 </div>
-                <div class="col-md-6">
-                    <label class="form-label fw-semibold">ID Type</label>
-                    <p class="form-control-plaintext">@Model.IdType</p>
-                </div>
-                <div class="col-md-6">
-                    <label class="form-label fw-semibold">ID Number</label>
-                    <p class="form-control-plaintext">@Model.IdNumber</p>
-                </div>
-                <div class="col-md-6">
-                    <label class="form-label fw-semibold">Nationality</label>
-                    <p class="form-control-plaintext">@Model.Nationality</p>
-                </div>
-                <div class="col-md-6">
-                    <label class="form-label fw-semibold">Gender</label>
-                    <p class="form-control-plaintext">@Model.Gender</p>
+            </div>
+        </div>
+
+        <div class="col-md-8">
+            <div class="card shadow-sm border rounded-3 mb-3">
+                <div class="card-body p-4">
+                    <div class="row g-3">
+                        <div class="col-md-11">
+                            <h4>Personal Information</h4>
+                        </div>
+
+                        <div class="col-md-1">
+                            <button class="btn btn-outline-secondary btn-sm float-end px-3" id="edit-personal-info-btn">Edit</button>
+                        </div>
+
+                        <div class="col-md-12">
+                            <div>
+                                <label asp-for="FullName" class="form-label">Full Name</label>
+                                <span asp-validation-for="FullName" class="text-danger small" style="font-style:italic; font-size:small"></span>
+                            </div>
+                            <input asp-for="FullName" class="form-control bg-light" disabled/>
+                        </div>
+
+                        <div class="col-md-12">
+                            <div>
+                                <label asp-for="Email" class="form-label">Email</label>
+                                <span asp-validation-for="Email" class="text-danger small" style="font-style:italic; font-size:small"></span>
+                            </div>
+                            <input asp-for="Email" class="form-control bg-light" disabled/>
+                        </div>
+
+                        <div class="col-md-12">
+                            <div>
+                                <label asp-for="PhoneNo" class="form-label">Phone Number</label>
+                                <span asp-validation-for="PhoneNo" class="text-danger small" style="font-style:italic; font-size:small"></span>
+                            </div>
+                            <input asp-for="PhoneNo" class="form-control bg-light" disabled/>
+                        </div>
+
+                        @if (Model.Role == Role.Patient)
+                        {
+                            <div class="col-md-3">
+                                <label asp-for="IdType" class="form-label">ID Type</label>
+                                <input class="form-control bg-light" value="@Model.IdType" disabled />
+                                <input type="hidden" asp-for="IdType" />
+                            </div>
+
+                            <div class="col-md-9">
+                                <label asp-for="IdNumber" class="form-label">ID Number</label>
+                                <input class="form-control bg-light" value="@Model.IdNumber" disabled />
+                                <input type="hidden" asp-for="IdNumber" />
+                            </div>
+
+                            <div class="col-md-4">
+                                <div>
+                                    <label asp-for="Nationality" class="form-label">Nationality</label>
+                                    <span asp-validation-for="Nationality" class="text-danger small" style="font-style:italic; font-size:small"></span>
+                                </div>
+                                <select asp-for="Nationality" class="form-select bg-light" disabled>
+                                    <option value="">--- Select Nationality ---</option>
+                                    @foreach (var nationality in Enum.GetValues<Nationality>())
+                                    {
+                                        <option value="@nationality">@nationality</option>
+                                    }
+                                </select>
+                            </div>
+                    
+                            <div class="col-md-4">
+                                <div>
+                                    <label asp-for="Gender" class="form-label">Gender</label>
+                                    <span asp-validation-for="Gender" class="text-danger small" style="font-style:italic; font-size:small"></span>
+                                </div>
+                                <select asp-for="Gender" class="form-select bg-light" disabled>
+                                    <option value="">--- Select Gender ---</option>
+                                    @foreach (var gender in Enum.GetValues<Gender>())
+                                    {
+                                        <option value="@gender">@gender</option>
+                                    }
+                                </select>
+                            </div>
+
+                            <div class="col-md-4">
+                                <div>
+                                    <label asp-for="DateOfBirth" class="form-label">Date of Birth</label>
+                                    <span asp-validation-for="DateOfBirth" class="text-danger small" style="font-style:italic; font-size:small"></span>
+                                </div>
+                                <input asp-for="DateOfBirth" type="date" class="form-control bg-light" disabled/>
+                            </div>
+
+                            <div class="col-md-6">
+                                <div>
+                                    <label asp-for="EmergencyContactName" class="form-label">Emergency Contact Name</label>
+                                    <span asp-validation-for="EmergencyContactName" class="text-danger small" style="font-style:italic; font-size:small"></span>
+                                </div>
+                                <input asp-for="EmergencyContactName" class="form-control bg-light" disabled />
+                            </div>
+
+                            <div class="col-md-6">
+                                <div>
+                                    <label asp-for="EmergencyContactPhone" class="form-label">Emergency Contact Phone</label>
+                                    <span asp-validation-for="EmergencyContactPhone" class="text-danger small" style="font-style:italic; font-size:small"></span>
+                                </div>
+                                <input asp-for="EmergencyContactPhone" class="form-control bg-light" disabled />
+                            </div>
+
+                            <div class="col-md-12">
+                                <div>
+                                    <label asp-for="Address" class="form-label">Address</label>
+                                    <span asp-validation-for="Address" class="text-danger small" style="font-style:italic; font-size:small"></span>
+                                </div>
+                                <input asp-for="Address" class="form-control bg-light" disabled />
+                            </div>
+                        }
+                        else if (Model.Role == Role.Doctor)
+                        {
+                            <div class="col-md-12">
+                                <div>
+                                    <label asp-for="Qualifications" class="form-label">Qualifications</label>
+                                    <span asp-validation-for="Qualifications" class="text-danger small" style="font-style:italic; font-size:small"></span>
+                                </div>
+                                <div id="qua-wrapper">
+                                    @if (Model.Qualifications != null && Model.Qualifications.Count > 0)
+                                    {
+                                        foreach (var qualification in Model.Qualifications)
+                                        {
+                                            <div class="qualification-row mb-2 d-flex gap-2 align-items-center">
+                                                <input type="text" name="Qualifications" value="@qualification" class="form-control qualification-input" required />
+                                                <button class="btn-close" type="button" aria-label="Remove"></button>
+                                            </div>
+                                        }
+                                    }
+                                    else
+                                    {
+                                        <div class="qualification-row mb-2 d-flex gap-2 align-items-center">
+                                            <input type="text" name="Qualifications" class="form-control qualification-input" />
+                                            <button class="btn-close" type="button" aria-label="Remove"></button>
+                                        </div>
+                                    }
+                                </div>
+                                <div class="col-md-2">
+                                    <button id="add-qua-btn" type="button" class="btn btn-outline-primary btn-sm mt-1 px-3 text-nowrap">+ Add another</button>
+                                </div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <div>
+                                    <label asp-for="YearsOfExperience" class="form-label">Years of Experience</label>
+                                    <span asp-validation-for="YearsOfExperience" class="text-danger small" style="font-style:italic; font-size:small"></span>
+                                </div>
+                                <input asp-for="YearsOfExperience" class="form-control" min="1" max="30" />
+                            </div>
+
+                            <div class="col-md-6">
+                                <div>
+                                    <label asp-for="ConsultationFee" class="form-label">Consultation Fee</label>
+                                    <span asp-validation-for="ConsultationFee" class="text-danger small" style="font-style:italic; font-size:small"></span>
+                                </div>
+                                <input asp-for="ConsultationFee" class="form-control" min="0.00" max="9999.99" />
+                            </div>
+
+                            <div class="col-md-12">
+                                <div>
+                                    <label asp-for="Bio" class="form-label">Bio</label>
+                                    <span asp-validation-for="Bio" class="text-danger small" style="font-style:italic; font-size:small"></span>
+                                </div>
+                                <input asp-for="Bio" class="form-control" />
+                            </div>
+                        }
+                    </div>
                 </div>
             </div>
         </div>
     </div>
 </div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
