@@ -1,4 +1,4 @@
-using System.Security.Claims;
+﻿using System.Security.Claims;
 using System.Threading.RateLimiting;
 using ClinicSystem.Config;
 using ClinicSystem.Data;
@@ -302,8 +302,7 @@ if (app.Environment.IsDevelopment())
 
         await db.Database.MigrateAsync();
         await ReportViews.EnsureReportViewsAsync(db);
-        await DevDataSeeder.SeedAsync(db);      // TEMPORARY - remove with the test login
-        await DevDataSeeder.SetDemoPasswordsAsync(db);   // demo accounts log in with DevDataSeeder.DemoPassword
+        await DevDataSeeder.SeedAsync(db);      // TEMPORARY - remove with the test login (also gives demo accounts DevDataSeeder.DemoPassword)
     }
     catch (Exception ex)
     {

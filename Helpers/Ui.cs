@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using Microsoft.AspNetCore.Html;
 using Microsoft.AspNetCore.Mvc.Rendering;
 
@@ -95,6 +95,12 @@ public static class Ui
         if (parts.Count == 0) return name[..1].ToUpperInvariant();
         return string.Concat(parts.Take(2).Select(p => char.ToUpperInvariant(p[0])));
     }
+
+    /// <summary>The user's uploaded photo, or null when there is none (the stock placeholder counts as none,
+    /// so the avatar shows initials instead).</summary>
+    public static string? PhotoOrNull(string? photoUrl) =>
+        string.IsNullOrWhiteSpace(photoUrl) || photoUrl.Contains("UsersPhotoPlaceholder", StringComparison.OrdinalIgnoreCase)
+            ? null : photoUrl;
 }
 
 /// <summary>Model for Views/Shared/_Pager.cshtml (Previous / Next links that keep the current filters).</summary>

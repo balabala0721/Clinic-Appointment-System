@@ -1,12 +1,14 @@
-﻿@model ClinicSystem.Models.ViewModels.AccVM.ProfileVM
+@model ClinicSystem.Models.ViewModels.ProfileVM.AccProfileVM
 @using Microsoft.AspNetCore.Html
-@* "My profile" - read-only details of the signed-in user (ProfileController). *@
+@* "My profile" - read-only details of the signed-in patient or doctor (ProfileController). *@
 @{
     ViewData["Title"] = "My profile";
-    var u = Model.User;
-    var p = Model.Patient;
-    var d = Model.Doctor;
+    var m = Model;
+    var isPatient = User.IsInRole(Roles.Patient);
+    var isDoctor = User.IsInRole(Roles.Doctor);
     var roleLabel = AppNav.RoleLabel(AppNav.RoleOf(User));
+    var photo = Ui.PhotoOrNull(m.PhotoUrl);
+    var qualifications = (m.Qualifications ?? new()).Where(q => !string.IsNullOrWhiteSpace(q)).Select(q => q.Trim()).ToList();
 
     // Shows "Not given" in a muted style for empty values
     IHtmlContent Val(string? s) => string.IsNullOrWhiteSpace(s)
@@ -22,13 +24,17 @@
 </div>
 
 <div class="identity">
-    <span class="avatar" aria-hidden="true">@Ui.Initials(u.FullName)</span>
+    @if (photo != null)
+    {
+        <img src="@photo" alt="" class="avatar" style="object-fit: cover;" />
+    }
+    else
+    {
+        <span class="avatar" aria-hidden="true">@Ui.Initials(m.FullName)</span>
+    }
     <div class="min-w-0">
-        <p class="identity-name">@u.FullName</p>
-        <div class="identity-sub">
-            @roleLabel @if (d?.Specialisation != null) { <text>&middot; @d.Specialisation.Name</text> }
-            &middot; member since @Ui.Date(u.CreatedAt)
-        </div>
+        <p class="identity-name">@m.FullName</p>
+        <div class="identity-sub">@roleLabel</div>
     </div>
 </div>
 
@@ -37,52 +43,49 @@
         <section class="card-clean h-100" aria-labelledby="sec-contact">
             <h2 class="section-title" id="sec-contact">Contact</h2>
             <dl class="detail-grid">
-                <div><dt>Email</dt><dd>@u.Email</dd></div>
-                <div><dt>Phone</dt><dd>@Val(u.PhoneNo)</dd></div>
-                @if (p != null)
+                <div><dt>Email</dt><dd>@m.Email</dd></div>
+                <div><dt>Phone</dt><dd>@Val(m.PhoneNo)</dd></div>
+                @if (isPatient)
                 {
-                    <div class="is-wide"><dt>Address</dt><dd>@Val(p.Address)</dd></div>
-                    <div><dt>Emergency contact</dt><dd>@Val(p.EmergencyContactName)</dd></div>
-                    <div><dt>Emergency phone</dt><dd>@Val(p.EmergencyContactPhone)</dd></div>
+                    <div class="is-wide"><dt>Address</dt><dd>@Val(m.Address)</dd></div>
+                    <div><dt>Emergency contact</dt><dd>@Val(m.EmergencyContactName)</dd></div>
+                    <div><dt>Emergency phone</dt><dd>@Val(m.EmergencyContactPhone)</dd></div>
                 }
             </dl>
         </section>
     </div>
 
-    @if (p != null)
+    @if (isPatient)
     {
         <div class="col-lg-6">
             <section class="card-clean h-100" aria-labelledby="sec-personal">
                 <h2 class="section-title" id="sec-personal">Personal details</h2>
                 <dl class="detail-grid">
-                    <div><dt>@(p.IdType == ClinicSystem.Models.Account.IdType.Passport ? "Passport number" : "IC number")</dt><dd>@p.IdNumber</dd></div>
-                    <div><dt>Date of birth</dt><dd>@Val(p.DateOfBirth.HasValue ? Ui.Date(p.DateOfBirth.Value) : null)</dd></div>
-                    <div><dt>Gender</dt><dd>@Val(p.Gender?.ToString())</dd></div>
-                    <div><dt>Nationality</dt><dd>@Val(p.Nationality?.ToString())</dd></div>
-                    <div><dt>Patient ID</dt><dd>@p.PatientId</dd></div>
+                    <div><dt>@(m.IdType == ClinicSystem.Models.Account.IdType.Passport ? "Passport number" : "IC number")</dt><dd>@Val(m.IdNumber)</dd></div>
+                    <div><dt>Date of birth</dt><dd>@Val(m.DateOfBirth.HasValue ? Ui.Date(m.DateOfBirth.Value) : null)</dd></div>
+                    <div><dt>Gender</dt><dd>@Val(m.Gender?.ToString())</dd></div>
+                    <div><dt>Nationality</dt><dd>@Val(m.Nationality?.ToString())</dd></div>
                 </dl>
             </section>
         </div>
     }
 
-    @if (d != null)
+    @if (isDoctor)
     {
-        var qualifications = (d.Qualifications ?? "").Split(new[] { ';', ',' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         <div class="col-lg-6">
             <section class="card-clean h-100" aria-labelledby="sec-pro">
                 <h2 class="section-title" id="sec-pro">Professional details</h2>
                 <dl class="detail-grid">
-                    <div><dt>Specialisation</dt><dd>@Val(d.Specialisation?.Name)</dd></div>
-                    <div><dt>Experience</dt><dd>@d.YearsOfExperience @(d.YearsOfExperience == 1 ? "year" : "years")</dd></div>
-                    <div><dt>Consultation fee</dt><dd>@Ui.Money(d.ConsultationFee)</dd></div>
+                    <div><dt>Experience</dt><dd>@m.YearsOfExperience @(m.YearsOfExperience == 1 ? "year" : "years")</dd></div>
+                    <div><dt>Consultation fee</dt><dd>@Ui.Money(m.ConsultationFee)</dd></div>
                     <div class="is-wide">
                         <dt>Qualifications</dt>
                         <dd>
-                            @if (qualifications.Length == 0) { @Val(null) }
+                            @if (qualifications.Count == 0) { @Val(null) }
                             else { <ul class="mb-0 ps-3">@foreach (var q in qualifications) { <li>@q</li> }</ul> }
                         </dd>
                     </div>
-                    <div class="is-wide"><dt>About me</dt><dd class="record-text">@Val(d.Bio)</dd></div>
+                    <div class="is-wide"><dt>About me</dt><dd class="record-text">@Val(m.Bio)</dd></div>
                 </dl>
             </section>
         </div>
@@ -91,5 +94,5 @@
 
 <div class="alert alert-info mt-4" role="note">
     <i class="bi bi-info-circle" aria-hidden="true"></i>
-    <div>Something wrong or out of date? @(User.IsInRole(Roles.Admin) ? "Change it under Users." : "Please tell the clinic front desk and they will update it for you.")</div>
+    <div>Something wrong or out of date? Please tell the clinic front desk and they will update it for you.</div>
 </div>

@@ -12,8 +12,8 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace ClinicSystem.Migrations;
 
 [DbContext(typeof(ClinicDbContext))]
-[Migration("20261202021141_InitialCreate")]
-partial class _20261202021141_InitialCreate
+[Migration("20261202133046_createdb")]
+partial class _20261202133046_createdb
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -851,6 +851,10 @@ partial class _20261202021141_InitialCreate
 
                 b.Property<string>("Reason")
                     .IsRequired()
+                    .HasMaxLength(500)
+                    .HasColumnType("nvarchar(500)");
+
+                b.Property<string>("RejectionReason")
                     .HasMaxLength(500)
                     .HasColumnType("nvarchar(500)");
 

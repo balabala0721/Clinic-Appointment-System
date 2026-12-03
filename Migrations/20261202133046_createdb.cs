@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace ClinicSystem.Migrations;
 
 /// <inheritdoc />
-public partial class _20261202021141_InitialCreate : Migration
+public partial class _20261202133046_createdb : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
@@ -499,6 +499,7 @@ public partial class _20261202021141_InitialCreate : Migration
                 PaymentId = table.Column<string>(type: "nvarchar(16)", maxLength: 16, nullable: false),
                 RequestedBy = table.Column<string>(type: "nvarchar(16)", maxLength: 16, nullable: false),
                 Reason = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: false),
+                RejectionReason = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: true),
                 Status = table.Column<string>(type: "nvarchar(20)", maxLength: 20, nullable: false),
                 ReviewedByUserId = table.Column<string>(type: "nvarchar(16)", maxLength: 16, nullable: true),
                 CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false, defaultValueSql: "SYSUTCDATETIME()"),

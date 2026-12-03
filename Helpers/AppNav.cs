@@ -1,4 +1,4 @@
-using System.Security.Claims;
+﻿using System.Security.Claims;
 using ClinicSystem.Models.Entities;
 
 namespace ClinicSystem.Helpers;
@@ -36,6 +36,7 @@ public static class AppNav
             new("Find the right doctor", "bi-search", "DoctorRecommendation", "Index"),
             new("Medical records", "bi-journal-medical", "MedicalVisit", "MyRecords", new[] { "MyRecords", "Details" }),
             new("My reports", "bi-file-earmark-text", "Reports", "Index"),
+            new("Bills & payments", "bi-receipt", "Payment", "MyInvoices", new[] { "MyInvoices", "Checkout", "MyPayments", "PaymentDetails", "RequestCancellation" }),
             new("My profile", "bi-person", "Profile", "Index"),
         },
         Roles.Doctor => new NavItem[]
@@ -51,12 +52,15 @@ public static class AppNav
         {
             new("Overview", "bi-speedometer2", "Dashboard", "Index"),
             new("Appointments", "bi-list-check", "Appointments", "Manage", new[] { "Manage" }, Group: "Daily work"),
+            new("Payments", "bi-cash-coin", "Payment", "Index", new[] { "Index", "RecordPayment", "UpdatePayment" }, Group: "Daily work"),
+            new("Cancellation requests", "bi-x-circle", "Payment", "CancellationRequests", new[] { "CancellationRequests", "ReviewCancellation" }, Group: "Daily work"),
             new("Doctor schedules", "bi-calendar-week", "DoctorSchedules", "Index", new[] { "Index", "Edit", "Doctor" }, Group: "Daily work"),
             new("Leave requests", "bi-airplane", "DoctorSchedules", "Leaves", new[] { "Leaves" }, CountKey: "pendingLeave", Group: "Daily work"),
             new("Conflicts", "bi-exclamation-triangle", "DoctorSchedules", "Conflicts", new[] { "Conflicts" }, Group: "Daily work"),
             new("Medical records", "bi-journal-medical", "MedicalVisit", "Index", Group: "Records"),
             new("Drugs", "bi-capsule", "Drugs", "Index", Group: "Records"),
             new("Reports", "bi-file-earmark-text", "Reports", "Index", Group: "Records"),
+            new("Payment summary", "bi-graph-up", "Payment", "Summary", new[] { "Summary" }, Group: "Records"),
             new("Users", "bi-people", "UsersManagement", "Index", Group: "Administration"),
         },
         _ => Array.Empty<NavItem>()

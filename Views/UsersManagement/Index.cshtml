@@ -59,7 +59,7 @@ else
                     <tr data-group="@u.Role">
                         <td data-label="Name">
                             <div class="person-cell">
-                                <span class="avatar" aria-hidden="true">@Ui.Initials(u.FullName)</span>
+                                @if (Ui.PhotoOrNull(u.PhotoUrl) is string photo) { <img src="@photo" alt="" class="avatar" style="object-fit: cover;" /> } else { <span class="avatar" aria-hidden="true">@Ui.Initials(u.FullName)</span> }
                                 <div class="min-w-0">
                                     <a asp-action="Edit" asp-route-id="@u.UserId" class="row-link">@u.FullName</a>
                                     <div class="person-sub text-truncate">@u.Email</div>

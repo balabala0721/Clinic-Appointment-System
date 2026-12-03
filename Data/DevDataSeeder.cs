@@ -12,28 +12,12 @@ namespace ClinicSystem.Data;
 /// </summary>
 public static class DevDataSeeder
 {
-    // Marks development accounts. The temporary login page doesn't check passwords.
     public const string DemoPasswordHash = "DEV-ONLY-NO-PASSWORD";
-
-    // Password for every demo account in development (meets the app's password rules).
-    public const string DemoPassword = "Clinic@123";
-
-    /// <summary>
-    /// Gives demo accounts that still hold the placeholder a real hash of <see cref="DemoPassword"/>,
-    /// so they can log in on the normal login page. Also fixes databases seeded earlier.
-    /// </summary>
-    public static async Task SetDemoPasswordsAsync(ClinicDbContext db)
-    {
-        var users = await db.Users.Where(u => u.PasswordHash == DemoPasswordHash).ToListAsync();
-        if (users.Count == 0) return;
-        var hasher = new PasswordHasher<User>();
-        foreach (var user in users)
-            user.PasswordHash = hasher.HashPassword(user, DemoPassword);
-        await db.SaveChangesAsync();
-    }
+    public const string DemoPassword = "Clinic123!";
 
     public static async Task SeedAsync(ClinicDbContext db)
     {
+        await UpgradeDemoPasswordsAsync(db);
         if (await db.Users.AnyAsync())
             return;
 
@@ -66,6 +50,7 @@ public static class DevDataSeeder
         var uSiva = NewUser("USR0009", "siva@clinic.test", Roles.Patient.ToString(), "Siva Raman", "014-555 6677");
         db.Users.AddRange(uChan, admin, uTan, uLim, uRaj, uAis, uAli, uMei, uSiva);
         await db.SaveChangesAsync();
+        await UpgradeDemoPasswordsAsync(db);
 
         // ---------------------------------------------------------------- doctors
         var tan = new Doctor
@@ -296,6 +281,21 @@ public static class DevDataSeeder
         await db.SaveChangesAsync();
 
         await AddSampleAppointmentsAsync(db);
+    }
+
+    private static async Task UpgradeDemoPasswordsAsync(ClinicDbContext db)
+    {
+        var demoUsers = await db.Users
+            .Where(user => user.PasswordHash == DemoPasswordHash)
+            .ToListAsync();
+        if (demoUsers.Count == 0)
+            return;
+
+        var hasher = new PasswordHasher<User>();
+        foreach (var user in demoUsers)
+            user.PasswordHash = hasher.HashPassword(user, DemoPassword);
+
+        await db.SaveChangesAsync();
     }
 
     /// <summary>

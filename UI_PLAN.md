@@ -1,4 +1,4 @@
-# UI redesign plan
+﻿# UI redesign plan
 
 Branch: `ui-redesign`. Goal: one calm, consistent interface for Patient, Doctor and Admin (Staff was planned, then dropped on 2 Dec – see section 4).
 
@@ -161,7 +161,7 @@ Scope: Account (log in, register, log out, access denied), Profile, Medical reco
 
 - Build: 0 errors, 9 warnings (EF1002 / CS0618 in startup SQL, CS8618 in Doctor.cs; none block running).
 - Fixed: app crashed on a brand-new database (`HasTablesAsync` before the DB exists) - now guarded by `ExistsAsync`.
-- Fixed: logging in as a seeded account threw an exception (placeholder hash is not base64). Demo accounts now get a real hash of `DevDataSeeder.DemoPassword` (`Clinic@123`) in Development; a malformed hash counts as a wrong password.
+- Fixed: logging in as a seeded account threw an exception (placeholder hash is not base64). Demo accounts now get a real hash of `DevDataSeeder.DemoPassword` (`Clinic123!`, set by the seeder from main) in Development; a malformed hash counts as a wrong password.
 - Fixed: startup marked an old-schema database (int IDs) as migrated, then crashed. `Data/SchemaCheck.cs` now compares columns before history is rewritten and stops with a clear message, changing nothing.
 - Verified: brand-new database is created and seeded; admin, doctor and patient demo logins work; all 22 menu links return 200; a matching database with lost history still starts.
 - Known: the startup reconciliation records *all* known migrations whenever every table exists. Fine with one migration; once a second migration is added it could mark it applied without running it. Worth revisiting by the module owner.
