@@ -69,7 +69,7 @@ namespace ClinicSystem.Controllers.Admin
 
                 if (doctor != null)
                 {
-                    vm.Qualifications = (doctor.Qualifications?? "").Split(';', StringSplitOptions.RemoveEmptyEntries).ToList();
+                    vm.Qualifications = (doctor.Qualifications ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries).ToList();
                     vm.YearsOfExperience = doctor.YearsOfExperience;
                     vm.ConsultationFee = doctor.ConsultationFee;
                     vm.Bio = doctor.Bio;
@@ -230,6 +230,17 @@ namespace ClinicSystem.Controllers.Admin
                 if (await context.Users.AnyAsync(u => u.PhoneNo == phone))
                 {
                     ModelState.AddModelError("PhoneNo", "This phone number is already existed.");
+                }
+            }
+
+            // Check if the IC Number or Passport is already registered
+            if (!string.IsNullOrWhiteSpace(vm.IdNumber))
+            {
+                var idNumber = vm.IdNumber.Trim();
+
+                if (context.Patients.Any(p => p.IdNumber == idNumber))
+                {
+                    ModelState.AddModelError("IdNumber", "This ID number is already registered*");
                 }
             }
 

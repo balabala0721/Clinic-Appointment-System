@@ -202,6 +202,9 @@ public class ClinicDbContext : DbContext
         {
             e.ToTable("Doctors");
 
+            e.Property(d => d.Qualifications)
+                .HasMaxLength(150);
+
             e.HasOne(d => d.User)
                 .WithOne()
                 .HasForeignKey<Doctor>(d => d.UserId);
