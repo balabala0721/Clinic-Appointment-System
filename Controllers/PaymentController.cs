@@ -502,24 +502,28 @@ public class PaymentController : Controller
 
         if (status == PaymentStatus.Successful)
             payment.PaidAt ??= DateTime.UtcNow;
+        else
+            payment.PaidAt = null;
 
         if (payment.Invoice != null)
         {
             var successfulTotal = await _db.Payments
-                .Where(p => p.InvoiceId == payment.InvoiceId &&
-                            p.Status == PaymentStatus.Successful &&
-                            !p.IsDeleted)
+                .Where(p =>
+                    p.InvoiceId == payment.InvoiceId &&
+                    p.PaymentId != payment.PaymentId &&
+                    p.Status == PaymentStatus.Successful &&
+                    !p.IsDeleted)
                 .SumAsync(p => (decimal?)p.Amount) ?? 0;
 
             if (status == PaymentStatus.Successful)
                 successfulTotal += payment.Amount;
 
-            payment.Invoice.Status =
-                successfulTotal >= payment.Invoice.TotalAmount
-                    ? InvoiceStatus.Paid
-                    : successfulTotal > 0
-                        ? InvoiceStatus.PartiallyPaid
-                        : InvoiceStatus.Unpaid;
+            if (successfulTotal >= payment.Invoice.TotalAmount)
+                payment.Invoice.Status = InvoiceStatus.Paid;
+            else if (successfulTotal > 0)
+                payment.Invoice.Status = InvoiceStatus.PartiallyPaid;
+            else
+                payment.Invoice.Status = InvoiceStatus.Unpaid;
         }
 
         await _db.SaveChangesAsync();
@@ -572,9 +576,36 @@ public class PaymentController : Controller
         {
             request.Status = LeaveStatus.Approved;
 
-            // Approval records the cancellation decision.
-            // It does not claim that a real refund has been processed.
             request.Payment!.Status = PaymentStatus.Cancelled;
+            request.Payment.PaidAt = null;
+
+            var invoiceId = request.Payment.InvoiceId;
+
+            var successfulTotal = await _db.Payments
+                .Where(p =>
+                    p.InvoiceId == invoiceId &&
+                    p.PaymentId != request.PaymentId &&
+                    p.Status == PaymentStatus.Successful &&
+                    !p.IsDeleted)
+                .SumAsync(p => (decimal?)p.Amount) ?? 0;
+
+            var invoice = request.Payment.Invoice;
+
+            if (invoice != null)
+            {
+                if (successfulTotal >= invoice.TotalAmount)
+                {
+                    invoice.Status = InvoiceStatus.Paid;
+                }
+                else if (successfulTotal > 0)
+                {
+                    invoice.Status = InvoiceStatus.PartiallyPaid;
+                }
+                else
+                {
+                    invoice.Status = InvoiceStatus.Unpaid;
+                }
+            }
         }
         else if (decision == "Rejected")
         {

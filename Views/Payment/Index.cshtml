@@ -1,0 +1,217 @@
+﻿@model IEnumerable<ClinicSystem.Models.ViewModels.PaymentVM.AdminPaymentViewModel>
+
+@{
+    ViewData["Title"] = "Payment Management";
+}
+
+<div class="container">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+
+        <h2>Payment Management</h2>
+
+        <div>
+            <a asp-action="CancellationRequests"
+               class="btn btn-warning">
+                Cancellation Requests
+            </a>
+
+            <a asp-action="Summary"
+               class="btn btn-info">
+                Payment Summary
+            </a>
+        </div>
+
+    </div>
+
+
+    <!-- Search -->
+
+    <div class="card mb-4">
+
+        <div class="card-body">
+
+            <form asp-action="Index"
+                  method="get">
+
+                <div class="row">
+
+                    <div class="col-md-4">
+
+                        <label class="form-label">
+                            Patient Name / Payment ID
+                        </label>
+
+                        <input name="search"
+                               value="@ViewBag.Search"
+                               class="form-control"
+                               placeholder="Search..." />
+
+                    </div>
+
+                    <div class="col-md-3">
+
+                        <label class="form-label">
+                            Payment Date
+                        </label>
+
+                        <input type="date"
+                               name="paymentDate"
+                               value="@ViewBag.PaymentDate"
+                               class="form-control" />
+
+                    </div>
+
+                    <div class="col-md-3">
+
+                        <label class="form-label">
+                            Status
+                        </label>
+
+                        <select name="status"
+                                class="form-select">
+
+                            <option value="">
+                                All Status
+                            </option>
+
+                            <option value="Pending">
+                                Pending
+                            </option>
+
+                            <option value="Successful">
+                                Paid
+                            </option>
+
+                            <option value="Failed">
+                                Failed
+                            </option>
+
+                            <option value="Cancelled">
+                                Cancelled
+                            </option>
+
+                            <option value="Refunded">
+                                Refunded
+                            </option>
+
+                        </select>
+
+                    </div>
+
+                    <div class="col-md-2 d-flex align-items-end">
+
+                        <button type="submit"
+                                class="btn btn-primary w-100">
+                            Search
+                        </button>
+
+                    </div>
+
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+
+
+    <!-- Payment Records -->
+
+    <div class="table-responsive">
+
+        <table class="table table-bordered table-hover">
+
+            <thead class="table-light">
+
+                <tr>
+
+                    <th>Payment ID</th>
+
+                    <th>Invoice</th>
+
+                    <th>Patient</th>
+
+                    <th>Amount</th>
+
+                    <th>Method</th>
+
+                    <th>Status</th>
+
+                    <th>Payment Date</th>
+
+                </tr>
+
+            </thead>
+
+            <tbody>
+
+                @foreach (var payment in Model)
+                {
+                    <tr>
+
+                        <td>
+                            @payment.PaymentId
+                        </td>
+
+                        <td>
+                            @payment.InvoiceNo
+                        </td>
+
+                        <td>
+                            @payment.PatientName
+                        </td>
+
+                        <td>
+                            RM @payment.Amount.ToString("N2")
+                        </td>
+
+                        <td>
+                            @payment.PaymentMethod
+                        </td>
+
+                        <td>
+
+                            @if (payment.Status == "Successful")
+                            {
+                                <span class="badge bg-success">
+                                    Paid
+                                </span>
+                            }
+                            else if (payment.Status == "Pending")
+                            {
+                                <span class="badge bg-warning text-dark">
+                                    Pending
+                                </span>
+                            }
+                            else if (payment.Status == "Failed")
+                            {
+                                <span class="badge bg-danger">
+                                    Failed
+                                </span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-secondary">
+                                    @payment.Status
+                                </span>
+                            }
+
+                        </td>
+
+                        <td>
+                            @(payment.PaidAt?.ToLocalTime()
+                                .ToString("dd/MM/yyyy HH:mm") ?? "-")
+                        </td>
+
+                    </tr>
+                }
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</div>
