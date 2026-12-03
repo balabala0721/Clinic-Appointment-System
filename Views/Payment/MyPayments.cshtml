@@ -1,0 +1,114 @@
+﻿@model IEnumerable<ClinicSystem.Models.ViewModels.PaymentVM.PatientPaymentViewModel>
+
+@{
+    ViewData["Title"] = "My Payments";
+}
+
+<div class="container">
+
+    <h2 class="mb-4">My Payment History</h2>
+
+    @if (!Model.Any())
+    {
+        <div class="alert alert-info">
+            You have no payment records.
+        </div>
+    }
+    else
+    {
+        <table class="table table-bordered table-hover">
+
+            <thead class="table-light">
+                <tr>
+                    <th>Payment ID</th>
+                    <th>Invoice</th>
+                    <th>Amount</th>
+                    <th>Method</th>
+                    <th>Status</th>
+                    <th>Payment Date</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                @foreach (var payment in Model)
+                {
+                    <tr>
+
+                        <td>
+                            @payment.PaymentId
+                        </td>
+
+                        <td>
+                            @payment.InvoiceNo
+                        </td>
+
+                        <td>
+                            RM @payment.Amount.ToString("N2")
+                        </td>
+
+                        <td>
+                            @payment.PaymentMethod
+                        </td>
+
+                        <td>
+                            @if (payment.Status == PaymentStatus.Successful)
+                            {
+                                <span class="badge bg-success">
+                                    Paid
+                                </span>
+                            }
+                            else if (payment.Status == PaymentStatus.Pending)
+                            {
+                                <span class="badge bg-warning text-dark">
+                                    Pending
+                                </span>
+                            }
+                            else if (payment.Status == PaymentStatus.Failed)
+                            {
+                                <span class="badge bg-danger">
+                                    Failed
+                                </span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-secondary">
+                                    @payment.Status
+                                </span>
+                            }
+                        </td>
+
+                        <td>
+                            @(payment.PaidAt?.ToLocalTime()
+                                .ToString("dd/MM/yyyy HH:mm") ?? "-")
+                        </td>
+
+                        <td>
+
+                            <a asp-action="PaymentDetails"
+                               asp-route-id="@payment.PaymentId"
+                               class="btn btn-sm btn-primary">
+                                Details
+                            </a>
+
+                            @if (payment.Status == PaymentStatus.Successful)
+                            {
+                                <a asp-action="RequestCancellation"
+                                   asp-route-id="@payment.PaymentId"
+                                   class="btn btn-sm btn-warning">
+                                    Cancel
+                                </a>
+                            }
+
+                        </td>
+
+                    </tr>
+                }
+
+            </tbody>
+
+        </table>
+    }
+
+</div>

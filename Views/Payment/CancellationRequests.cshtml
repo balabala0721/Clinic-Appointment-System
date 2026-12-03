@@ -1,0 +1,146 @@
+﻿@model IEnumerable<ClinicSystem.Models.Entities.PaymentCancellationRequest>
+
+@{
+    ViewData["Title"] = "Payment Cancellation Requests";
+}
+
+<div class="container">
+
+    <h2 class="mb-4">
+        Payment Cancellation Requests
+    </h2>
+
+    @if (!Model.Any())
+    {
+        <div class="alert alert-info">
+            No cancellation requests found.
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+
+            <table class="table table-bordered">
+
+                <thead class="table-light">
+
+                    <tr>
+                        <th>Request ID</th>
+                        <th>Payment ID</th>
+                        <th>Patient</th>
+                        <th>Reason</th>
+                        <th>Status</th>
+                        <th>Requested Date</th>
+                        <th>Action</th>
+                    </tr>
+
+                </thead>
+
+                <tbody>
+
+                    @foreach (var request in Model)
+                    {
+                        <tr>
+
+                            <td>
+                                @request.RequestId
+                            </td>
+
+                            <td>
+                                @request.PaymentId
+                            </td>
+
+                            <td>
+                                @request.Payment?
+                                .Invoice?
+                                .Patient?
+                                .User?
+                                .FullName
+                            </td>
+
+                            <td>
+                                @request.Reason
+                            </td>
+
+                            <td>
+                                @request.Status
+                            </td>
+
+                            <td>
+                                @request.CreatedAt
+                                .ToLocalTime()
+                                .ToString("dd/MM/yyyy HH:mm")
+                            </td>
+
+                            <td>
+
+                                @if (request.Status == LeaveStatus.Pending)
+                                {
+                                    <form asp-action="ReviewCancellation"
+                                          method="post"
+                                          class="mb-2">
+
+                                        @Html.AntiForgeryToken()
+
+                                        <input type="hidden"
+                                               name="id"
+                                               value="@request.RequestId" />
+
+                                        <input type="hidden"
+                                               name="decision"
+                                               value="Approved" />
+
+                                        <button type="submit"
+                                                class="btn btn-success btn-sm">
+                                            Approve
+                                        </button>
+
+                                    </form>
+
+
+                                    <form asp-action="ReviewCancellation"
+                                          method="post">
+
+                                        @Html.AntiForgeryToken()
+
+                                        <input type="hidden"
+                                               name="id"
+                                               value="@request.RequestId" />
+
+                                        <input type="hidden"
+                                               name="decision"
+                                               value="Rejected" />
+
+                                        <input type="text"
+                                               name="rejectionReason"
+                                               class="form-control form-control-sm mb-2"
+                                               placeholder="Rejection reason"
+                                               required />
+
+                                        <button type="submit"
+                                                class="btn btn-danger btn-sm">
+                                            Reject
+                                        </button>
+
+                                    </form>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">
+                                        Reviewed
+                                    </span>
+                                }
+
+                            </td>
+
+                        </tr>
+                    }
+
+                </tbody>
+
+            </table>
+
+        </div>
+    }
+
+</div>

@@ -1,0 +1,95 @@
+﻿@model IEnumerable<ClinicSystem.Models.Entities.Invoice>
+
+@{
+    ViewData["Title"] = "My Invoices";
+}
+
+<div class="container">
+    <h2 class="mb-4">My Invoices</h2>
+
+    @if (!Model.Any())
+    {
+        <div class="alert alert-info">
+            You currently have no invoices.
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover">
+                <thead class="table-light">
+                    <tr>
+                        <th>Invoice No.</th>
+                        <th>Amount</th>
+                        <th>Status</th>
+                        <th>Issued Date</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @foreach (var invoice in Model)
+                    {
+                        <tr>
+                            <td>@invoice.InvoiceNo</td>
+
+                            <td>
+                                RM @invoice.TotalAmount.ToString("N2")
+                            </td>
+
+                            <td>
+                                @if (invoice.Status == "Paid")
+                                {
+                                    <span class="badge bg-success">
+                                        Paid
+                                    </span>
+                                }
+                                else if (invoice.Status == "Cancelled")
+                                {
+                                    <span class="badge bg-danger">
+                                        Cancelled
+                                    </span>
+                                }
+                                else if (invoice.Status == "PartiallyPaid")
+                                {
+                                    <span class="badge bg-warning text-dark">
+                                        Partially Paid
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-secondary">
+                                        Unpaid
+                                    </span>
+                                }
+                            </td>
+
+                            <td>
+                                @invoice.IssuedAt.ToLocalTime()
+                                .ToString("dd/MM/yyyy HH:mm")
+                            </td>
+
+                            <td>
+                                @if (invoice.Status != "Paid" &&
+                                     invoice.Status != "Cancelled")
+                                {
+                                    <a asp-action="Checkout"
+                                       asp-route-id="@invoice.InvoiceId"
+                                       class="btn btn-primary btn-sm">
+                                        Make Payment
+                                    </a>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">
+                                        No payment required
+                                    </span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
