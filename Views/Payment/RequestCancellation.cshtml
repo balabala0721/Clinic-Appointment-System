@@ -1,0 +1,77 @@
+﻿@model ClinicSystem.Models.ViewModels.PaymentVM.CancellationRequestViewModel
+
+@{
+    ViewData["Title"] = "Payment Cancellation Request";
+}
+
+<div class="container">
+
+    <div class="row justify-content-center">
+
+        <div class="col-md-6">
+
+            <div class="card shadow-sm">
+
+                <div class="card-header">
+                    <h4>Payment Cancellation Request</h4>
+                </div>
+
+                <div class="card-body">
+
+                    <p>
+                        Please provide a reason for requesting
+                        payment cancellation.
+                    </p>
+
+                    <form asp-action="RequestCancellation"
+                          method="post">
+
+                        @Html.AntiForgeryToken()
+
+                        <input type="hidden"
+                               asp-for="PaymentId" />
+
+                        <div class="mb-3">
+
+                            <label asp-for="Reason"
+                                   class="form-label">
+                                Reason
+                            </label>
+
+                            <textarea asp-for="Reason"
+                                      class="form-control"
+                                      rows="5"
+                                      placeholder="Enter your reason...">
+                            </textarea>
+
+                            <span asp-validation-for="Reason"
+                                  class="text-danger">
+                            </span>
+
+                        </div>
+
+                        <button type="submit"
+                                class="btn btn-warning">
+                            Submit Request
+                        </button>
+
+                        <a asp-action="MyPayments"
+                           class="btn btn-secondary">
+                            Cancel
+                        </a>
+
+                    </form>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

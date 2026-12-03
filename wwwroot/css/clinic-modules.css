@@ -182,3 +182,76 @@ body { background: #f8f9fb; }
         border-color: #b02a37 !important;
         box-shadow: 0 0 0 0.25rem rgba(220, 53, 69, 0.32) !important;
     }
+
+/* ---- role-aware homepage ---- */
+.home-page { max-width: 1120px; margin: 1.5rem auto 0; }
+.home-hero {
+    min-height: 220px;
+    border-radius: 18px;
+    padding: 2.5rem;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 2rem;
+    color: #fff;
+    background: linear-gradient(135deg, #0b5ed7 0%, #0d6efd 58%, #3d8bfd 100%);
+    box-shadow: 0 16px 36px rgba(13, 110, 253, .16);
+}
+.home-hero h1 { margin: 0 0 .7rem; font-size: clamp(2rem, 5vw, 3.25rem); letter-spacing: -.03em; }
+.home-eyebrow { margin: 0 0 .45rem; font-size: .75rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+.home-hero-text { max-width: 650px; margin: 0; font-size: 1.05rem; opacity: .92; }
+.home-role-badge {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: .5rem;
+    padding: .55rem .8rem;
+    border: 1px solid rgba(255, 255, 255, .35);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .12);
+    font-size: .875rem;
+    font-weight: 600;
+}
+.home-role-dot { width: 8px; height: 8px; border-radius: 50%; background: #86efac; box-shadow: 0 0 0 3px rgba(134, 239, 172, .16); }
+.home-section { margin-top: 2.25rem; }
+.home-section-heading { display: flex; align-items: end; justify-content: space-between; margin-bottom: 1rem; }
+.home-section-heading h2 { margin: 0; font-size: 1.5rem; }
+.home-section-heading .home-eyebrow { color: var(--clinic-accent); }
+.home-action-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.home-action-card {
+    min-height: 112px;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    color: #1f2937;
+    text-decoration: none;
+    background: #fff;
+    border: 1px solid var(--clinic-border);
+    border-radius: 14px;
+    padding: 1.25rem;
+    transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease;
+}
+.home-action-card:hover { transform: translateY(-3px); color: #1f2937; border-color: #bdd5fa; box-shadow: 0 12px 26px rgba(33, 37, 41, .08); }
+.home-action-primary { border-left: 4px solid var(--clinic-accent); }
+.home-action-icon {
+    flex: 0 0 auto;
+    width: 48px;
+    height: 48px;
+    display: grid;
+    place-items: center;
+    border-radius: 12px;
+    background: #edf4ff;
+    color: var(--clinic-accent);
+    font-size: 1.35rem;
+    font-weight: 700;
+}
+.home-action-content { min-width: 0; display: flex; flex: 1; flex-direction: column; }
+.home-action-content strong { margin-bottom: .25rem; font-size: 1.05rem; }
+.home-action-content small { color: var(--clinic-muted); }
+.home-action-arrow { color: #9aa4b2; font-size: 1.25rem; }
+.home-action-card:hover .home-action-arrow { color: var(--clinic-accent); }
+@media (max-width: 768px) {
+    .home-page { margin-top: 0; }
+    .home-hero { min-height: 250px; padding: 1.75rem; align-items: flex-start; flex-direction: column; }
+    .home-action-grid { grid-template-columns: 1fr; }
+}

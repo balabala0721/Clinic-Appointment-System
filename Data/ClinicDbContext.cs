@@ -2,8 +2,6 @@ using ClinicSystem.Models.Account;
 using ClinicSystem.Models.Entities;
 using ClinicSystem.Models.ViewModels;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.ChangeTracking;
-using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using System.Globalization;
 using System.Linq.Expressions;
 

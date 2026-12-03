@@ -1,0 +1,141 @@
+﻿@model ClinicSystem.Models.ViewModels.PaymentVM.PaymentDetailsViewModel
+
+@{
+    ViewData["Title"] = "Payment Details";
+}
+
+<div class="container">
+
+    <div class="card shadow-sm">
+
+        <div class="card-header">
+            <h4 class="mb-0">Payment Details</h4>
+        </div>
+
+        <div class="card-body">
+
+            <dl class="row">
+
+                <dt class="col-sm-4">
+                    Payment ID
+                </dt>
+
+                <dd class="col-sm-8">
+                    @Model.PaymentId
+                </dd>
+
+
+                <dt class="col-sm-4">
+                    Invoice ID
+                </dt>
+
+                <dd class="col-sm-8">
+                    @Model.InvoiceId
+                </dd>
+
+
+                <dt class="col-sm-4">
+                    Invoice Number
+                </dt>
+
+                <dd class="col-sm-8">
+                    @Model.InvoiceNo
+                </dd>
+
+
+                <dt class="col-sm-4">
+                    Visit ID
+                </dt>
+
+                <dd class="col-sm-8">
+                    @Model.VisitId
+                </dd>
+
+
+                <dt class="col-sm-4">
+                    Amount
+                </dt>
+
+                <dd class="col-sm-8">
+                    RM @Model.Amount.ToString("N2")
+                </dd>
+
+
+                <dt class="col-sm-4">
+                    Payment Method
+                </dt>
+
+                <dd class="col-sm-8">
+                    @Model.PaymentMethod
+                </dd>
+
+
+                <dt class="col-sm-4">
+                    Payment Status
+                </dt>
+
+                <dd class="col-sm-8">
+
+                    @if (Model.Status == PaymentStatus.Successful)
+                    {
+                        <span class="badge bg-success">
+                            Paid
+                        </span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-secondary">
+                            @Model.Status
+                        </span>
+                    }
+
+                </dd>
+
+
+                <dt class="col-sm-4">
+                    Transaction Reference
+                </dt>
+
+                <dd class="col-sm-8">
+                    @Model.TransactionRef
+                </dd>
+
+
+                <dt class="col-sm-4">
+                    Receipt Number
+                </dt>
+
+                <dd class="col-sm-8">
+                    @Model.ReceiptNo
+                </dd>
+
+
+                <dt class="col-sm-4">
+                    Payment Date
+                </dt>
+
+                <dd class="col-sm-8">
+                    @(Model.PaidAt?.ToLocalTime()
+                        .ToString("dd/MM/yyyy HH:mm") ?? "-")
+                </dd>
+
+            </dl>
+
+            <a asp-action="MyPayments"
+               class="btn btn-secondary">
+                Back
+            </a>
+
+            @if (Model.Status == PaymentStatus.Successful)
+            {
+                <a asp-action="RequestCancellation"
+                   asp-route-id="@Model.PaymentId"
+                   class="btn btn-warning">
+                    Request Cancellation
+                </a>
+            }
+
+        </div>
+    </div>
+
+</div>

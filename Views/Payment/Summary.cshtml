@@ -1,0 +1,102 @@
+﻿@model ClinicSystem.Models.ViewModels.PaymentVM.PaymentSummaryViewModel
+
+@{
+    ViewData["Title"] = "Payment Summary";
+}
+
+<div class="container">
+
+    <h2 class="mb-4">
+        Payment Summary
+    </h2>
+
+    <div class="row g-3">
+
+        <div class="col-md-3">
+
+            <div class="card shadow-sm">
+
+                <div class="card-body">
+
+                    <h6>Total Payments Received</h6>
+
+                    <h3>
+                        RM @Model.TotalPaymentsReceived.ToString("N2")
+                    </h3>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <div class="col-md-3">
+
+            <div class="card shadow-sm">
+
+                <div class="card-body">
+
+                    <h6>Paid</h6>
+
+                    <h3>
+                        @Model.SuccessfulPayments
+                    </h3>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <div class="col-md-3">
+
+            <div class="card shadow-sm">
+
+                <div class="card-body">
+
+                    <h6>Pending</h6>
+
+                    <h3>
+                        @Model.PendingPayments
+                    </h3>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <div class="col-md-3">
+
+            <div class="card shadow-sm">
+
+                <div class="card-body">
+
+                    <h6>Failed</h6>
+
+                    <h3>
+                        @Model.FailedPayments
+                    </h3>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <div class="mt-4">
+
+        <a asp-action="Index"
+           class="btn btn-secondary">
+            Back to Payments
+        </a>
+
+    </div>
+
+</div>

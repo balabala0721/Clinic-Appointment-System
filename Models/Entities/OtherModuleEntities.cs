@@ -119,6 +119,7 @@ public class PaymentCancellationRequest
     public string PaymentId { get; set; } = "";
     public string RequestedBy { get; set; } = "";              // UserId
     [MaxLength(500)] public string Reason { get; set; } = "";
+    [MaxLength(500)] public string? RejectionReason { get; set; }
     [MaxLength(20)] public string Status { get; set; } = LeaveStatus.Pending;   // Pending | Approved | Rejected
     public string? ReviewedByUserId { get; set; }
     public DateTime CreatedAt { get; set; }

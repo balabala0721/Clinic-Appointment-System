@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace ClinicSystem.Migrations;
 
 /// <inheritdoc />
-public partial class _20261129143723_createdb : Migration
+public partial class _20261202133046_createdb : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
@@ -179,13 +179,13 @@ public partial class _20261129143723_createdb : Migration
             {
                 PatientId = table.Column<string>(type: "nvarchar(16)", maxLength: 16, nullable: false),
                 UserId = table.Column<string>(type: "nvarchar(16)", maxLength: 16, nullable: false),
-                IdType = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                IdNumber = table.Column<string>(type: "nvarchar(20)", maxLength: 20, nullable: true),
-                Gender = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                IdType = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                IdNumber = table.Column<string>(type: "nvarchar(20)", maxLength: 20, nullable: false),
+                Gender = table.Column<string>(type: "nvarchar(max)", nullable: false),
                 DateOfBirth = table.Column<DateOnly>(type: "date", nullable: true),
                 EmergencyContactName = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true),
                 EmergencyContactPhone = table.Column<string>(type: "nvarchar(20)", maxLength: 20, nullable: true),
-                Nationality = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                Nationality = table.Column<string>(type: "nvarchar(max)", nullable: false),
                 Address = table.Column<string>(type: "nvarchar(max)", nullable: true)
             },
             constraints: table =>
@@ -499,6 +499,7 @@ public partial class _20261129143723_createdb : Migration
                 PaymentId = table.Column<string>(type: "nvarchar(16)", maxLength: 16, nullable: false),
                 RequestedBy = table.Column<string>(type: "nvarchar(16)", maxLength: 16, nullable: false),
                 Reason = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: false),
+                RejectionReason = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: true),
                 Status = table.Column<string>(type: "nvarchar(20)", maxLength: 20, nullable: false),
                 ReviewedByUserId = table.Column<string>(type: "nvarchar(16)", maxLength: 16, nullable: true),
                 CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false, defaultValueSql: "SYSUTCDATETIME()"),
@@ -651,8 +652,7 @@ public partial class _20261129143723_createdb : Migration
             name: "IX_Patients_IdNumber",
             table: "Patients",
             column: "IdNumber",
-            unique: true,
-            filter: "[IdNumber] IS NOT NULL");
+            unique: true);
 
         migrationBuilder.CreateIndex(
             name: "IX_Patients_UserId",

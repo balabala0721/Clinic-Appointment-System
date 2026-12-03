@@ -12,8 +12,8 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace ClinicSystem.Migrations;
 
 [DbContext(typeof(ClinicDbContext))]
-[Migration("20261129143723_createdb")]
-partial class _20261129143723_createdb
+[Migration("20261202133046_createdb")]
+partial class _20261202133046_createdb
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -87,16 +87,20 @@ partial class _20261129143723_createdb
                     .HasColumnType("nvarchar(20)");
 
                 b.Property<string>("Gender")
+                    .IsRequired()
                     .HasColumnType("nvarchar(max)");
 
                 b.Property<string>("IdNumber")
+                    .IsRequired()
                     .HasMaxLength(20)
                     .HasColumnType("nvarchar(20)");
 
                 b.Property<string>("IdType")
+                    .IsRequired()
                     .HasColumnType("nvarchar(max)");
 
                 b.Property<string>("Nationality")
+                    .IsRequired()
                     .HasColumnType("nvarchar(max)");
 
                 b.Property<string>("UserId")
@@ -111,8 +115,7 @@ partial class _20261129143723_createdb
                     .HasFilter("[EmergencyContactPhone] IS NOT NULL");
 
                 b.HasIndex("IdNumber")
-                    .IsUnique()
-                    .HasFilter("[IdNumber] IS NOT NULL");
+                    .IsUnique();
 
                 b.HasIndex("UserId")
                     .IsUnique();
@@ -848,6 +851,10 @@ partial class _20261129143723_createdb
 
                 b.Property<string>("Reason")
                     .IsRequired()
+                    .HasMaxLength(500)
+                    .HasColumnType("nvarchar(500)");
+
+                b.Property<string>("RejectionReason")
                     .HasMaxLength(500)
                     .HasColumnType("nvarchar(500)");
 
