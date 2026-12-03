@@ -5,10 +5,11 @@ namespace ClinicSystem.Controllers
 {
     public class HomeController : Controller
     {
+        // "Home" is each role's dashboard (Patient / Doctor / Admin) - see DashboardController.
         [Authorize]
         public IActionResult Index()
         {
-            return View("~/Views/Home/MainMenu.cshtml");
+            return RedirectToAction("Index", "Dashboard");
         }
     }
 }

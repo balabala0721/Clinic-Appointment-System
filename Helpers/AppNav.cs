@@ -9,11 +9,12 @@ namespace ClinicSystem.Helpers;
 ///   ActiveFor = the actions of that controller that should highlight the item
 ///   (null = every action of the controller, e.g. all Drugs pages).
 /// Icons are Bootstrap Icons names (https://icons.getbootstrap.com).
+///   Group = small heading shown above the first item of each group (null = no heading).
 /// </summary>
 public static class AppNav
 {
     public record NavItem(string Label, string Icon, string Controller, string Action,
-                          string[]? ActiveFor = null, string? CountKey = null);
+                          string[]? ActiveFor = null, string? CountKey = null, string? Group = null);
 
     public static string RoleOf(ClaimsPrincipal user) =>
         user.IsInRole(Roles.Admin) ? Roles.Admin
@@ -32,31 +33,31 @@ public static class AppNav
             new("Home", "bi-house", "Dashboard", "Index"),
             new("Book appointment", "bi-calendar-plus", "Appointments", "Book", new[] { "Book" }),
             new("My appointments", "bi-calendar-check", "Appointments", "My", new[] { "My" }),
-            new("Find a doctor", "bi-search", "DoctorRecommendation", "Index"),
-            new("My reports", "bi-file-earmark-text", "Reports", "Index"),
+            new("Find the right doctor", "bi-search", "DoctorRecommendation", "Index"),
             new("Medical records", "bi-journal-medical", "MedicalVisit", "MyRecords", new[] { "MyRecords", "Details" }),
-            new("Profile", "bi-person", "Profile", "Index"),
+            new("My reports", "bi-file-earmark-text", "Reports", "Index"),
+            new("My profile", "bi-person", "Profile", "Index"),
         },
         Roles.Doctor => new NavItem[]
         {
             new("Today", "bi-house", "Dashboard", "Index"),
             new("Appointments", "bi-list-check", "Appointments", "Doctor", new[] { "Doctor" }),
             new("Schedule & leave", "bi-calendar-week", "DoctorSchedules", "Mine", new[] { "Mine" }),
+            new("Medical records", "bi-journal-medical", "MedicalVisit", "MyRecords", new[] { "MyRecords", "Details" }),
             new("Drugs", "bi-capsule", "Drugs", "Index"),
             new("Reports", "bi-file-earmark-text", "Reports", "Index"),
-            new("Medical records", "bi-journal-medical", "MedicalVisit", "MyRecords", new[] { "MyRecords", "Details" }),
         },
         Roles.Admin => new NavItem[]
         {
             new("Overview", "bi-speedometer2", "Dashboard", "Index"),
-            new("Appointments", "bi-list-check", "Appointments", "Manage", new[] { "Manage" }),
-            new("Doctor schedules", "bi-calendar-week", "DoctorSchedules", "Index", new[] { "Index", "Edit", "Doctor" }),
-            new("Leave requests", "bi-airplane", "DoctorSchedules", "Leaves", new[] { "Leaves" }, CountKey: "pendingLeave"),
-            new("Conflicts", "bi-exclamation-triangle", "DoctorSchedules", "Conflicts", new[] { "Conflicts" }),
-            new("Drugs", "bi-capsule", "Drugs", "Index"),
-            new("Reports", "bi-file-earmark-text", "Reports", "Index"),
-            new("Medical records", "bi-journal-medical", "MedicalVisit", "Index"),
-            new("Users", "bi-people", "UsersManagement", "Index"),
+            new("Appointments", "bi-list-check", "Appointments", "Manage", new[] { "Manage" }, Group: "Daily work"),
+            new("Doctor schedules", "bi-calendar-week", "DoctorSchedules", "Index", new[] { "Index", "Edit", "Doctor" }, Group: "Daily work"),
+            new("Leave requests", "bi-airplane", "DoctorSchedules", "Leaves", new[] { "Leaves" }, CountKey: "pendingLeave", Group: "Daily work"),
+            new("Conflicts", "bi-exclamation-triangle", "DoctorSchedules", "Conflicts", new[] { "Conflicts" }, Group: "Daily work"),
+            new("Medical records", "bi-journal-medical", "MedicalVisit", "Index", Group: "Records"),
+            new("Drugs", "bi-capsule", "Drugs", "Index", Group: "Records"),
+            new("Reports", "bi-file-earmark-text", "Reports", "Index", Group: "Records"),
+            new("Users", "bi-people", "UsersManagement", "Index", Group: "Administration"),
         },
         _ => Array.Empty<NavItem>()
     };

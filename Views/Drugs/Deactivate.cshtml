@@ -1,51 +1,11 @@
-﻿@model ClinicSystem.Models.Entities.Drug
-
+@model ClinicSystem.Models.Entities.Drug
+@* Confirmation page - the drug's Details page asks in a dialog instead. Layout: _DrugConfirm. *@
 @{
-    ViewData["Title"] = "Deactivate Drug";
+    ViewData["Title"] = "Make drug unavailable";
+    ViewData["Action"] = "Deactivate";
+    ViewData["Question"] = "Make this drug unavailable?";
+    ViewData["Message"] = "Doctors will no longer be able to prescribe it. Past prescriptions are kept, and you can make it available again later.";
+    ViewData["Ok"] = "Make unavailable";
+    ViewData["Danger"] = true;
 }
-
-<div class="container mt-4">
-    <h2>Deactivate Drug</h2>
-
-    <div class="card shadow-sm mt-3">
-        <div class="card-body">
-
-            <div class="alert alert-warning">
-                <strong>Warning!</strong>
-                Are you sure you want to deactivate this drug?
-                This drug will no longer be available for use,
-                but its prescription history will be retained.
-            </div>
-
-            <dl class="row">
-                <dt class="col-sm-3">Drug ID</dt>
-                <dd class="col-sm-9">@Model.DrugID</dd>
-
-                <dt class="col-sm-3">Drug Name</dt>
-                <dd class="col-sm-9">@Model.DrugName</dd>
-
-                <dt class="col-sm-3">Category</dt>
-                <dd class="col-sm-9">@Model.DrugCategory</dd>
-
-                <dt class="col-sm-3">Unit Price</dt>
-                <dd class="col-sm-9">RM @Model.UnitPrice.ToString("F2")</dd>
-            </dl>
-
-            <form asp-action="Deactivate"
-                  asp-route-id="@Model.DrugID"
-                  method="post">
-
-                <button type="submit" class="btn btn-danger">
-                    Confirm Deactivate
-                </button>
-
-                <a asp-action="Index"
-                   class="btn btn-secondary ms-2">
-                    Cancel
-                </a>
-
-            </form>
-
-        </div>
-    </div>
-</div>
+<partial name="_DrugConfirm" model="Model" />

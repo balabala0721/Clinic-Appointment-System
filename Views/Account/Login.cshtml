@@ -1,38 +1,41 @@
 ﻿@model ClinicSystem.Models.ViewModels.AccVM.AccLoginVM
-
+@* Log in. Signed-out layout (no sidebar). Posts to AccountController.Login. *@
 @{
-    ViewData["Title"] = "Login";
+    ViewData["Title"] = "Log in";
 }
 
-<div class="container my-5" style="max-width: 700px;">
-    <h2 class="fw-semibold mb-1">Login to Your Account</h2>
-    <p class="text-body-secondary mb-4">Please enter your credentials to access your account.</p>
+<div class="dialog-card">
+    <div class="auth-title">
+        <h1>Welcome back</h1>
+        <p>Log in to book appointments, see your records and manage the clinic.</p>
+    </div>
 
-    <form asp-action="Login" asp-controller="Account" method="post">
-        <div class="card shadow-sm border rounded-3 mb-4">
-            <div class="card-body p-4">
-                <div class="row g-3">
-                    <div class="col-md-12">
-                        <label asp-for="Email" class="form-label"></label>
-                        <input asp-for="Email" class="form-control" />
-                        <span asp-validation-for="Email" class="text-danger small"></span>
-                    </div>
+    <div class="card-clean">
+        <form asp-action="Login" asp-controller="Account" asp-route-returnUrl="@ViewData["ReturnUrl"]" method="post" novalidate>
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
 
-                    <div class="col-md-12">
-                        <label asp-for="Password" class="form-label"></label>
-                        <input asp-for="Password" type="password" class="form-control" />
-                        <span asp-validation-for="Password" class="text-danger small"></span>
-                    </div>
-
-                    <div class="col-12">
-                        <button type="submit" class="btn btn-primary w-100">Login</button>
-                    </div>
-
-                    <p class="text-center mb-0">Don't have an account? <a asp-controller="Account" asp-action="Register">Register now</a></p>
-                </div>
+            <div class="mb-3">
+                <label asp-for="Email" class="form-label">Email</label>
+                <input asp-for="Email" class="form-control" type="email" autocomplete="username" autofocus
+                       value="@(string.IsNullOrWhiteSpace(Model?.Email) ? "" : Model.Email)" placeholder="you@example.com" />
+                <span asp-validation-for="Email" class="small"></span>
             </div>
-        </div>
-    </form>
+
+            <div class="mb-4">
+                <label asp-for="Password" class="form-label">Password</label>
+                <div class="password-field">
+                    <input asp-for="Password" class="form-control" autocomplete="current-password" value="" />
+                    <button type="button" class="password-toggle" data-password-toggle aria-pressed="false"
+                            aria-label="Show or hide password">Show</button>
+                </div>
+                <span asp-validation-for="Password" class="small"></span>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-lg w-100" data-busy-text="Logging in...">Log in</button>
+        </form>
+    </div>
+
+    <p class="auth-switch">New patient? <a asp-controller="Account" asp-action="Register">Create an account</a></p>
 </div>
 
 @section Scripts {

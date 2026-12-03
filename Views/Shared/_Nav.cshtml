@@ -1,4 +1,4 @@
-@* Sidebar menu for the signed-in role. The items are defined in Helpers/AppNav.cs. *@
+@* Sidebar menu for the signed-in role. The items (and their group headings) are defined in Helpers/AppNav.cs. *@
 @inject ScheduleService Schedules
 @{
     var controller = ViewContext.RouteData.Values["controller"]?.ToString();
@@ -11,22 +11,40 @@
     {
         counts["pendingLeave"] = (await Schedules.GetLeavesAsync(LeaveStatus.Pending, null)).Count;
     }
-}
-<ul class="side-nav">
-    @foreach (var item in items)
+
+    // Consecutive items with the same Group become one titled list
+    var groups = new List<(string? Title, List<AppNav.NavItem> Items)>();
+    foreach (var item in items)
     {
-        var active = AppNav.IsActive(item, controller, action);
-        var count = item.CountKey != null && counts.TryGetValue(item.CountKey, out var c) ? c : 0;
-        <li>
-            <a asp-controller="@item.Controller" asp-action="@item.Action"
-               class="@(active ? "active" : "")" aria-current="@(active ? "page" : null)">
-                <i class="bi @item.Icon" aria-hidden="true"></i>
-                <span>@item.Label</span>
-                @if (count > 0)
-                {
-                    <span class="nav-count" aria-label="@count waiting">@count</span>
-                }
-            </a>
-        </li>
+        if (groups.Count == 0 || groups[^1].Title != item.Group) groups.Add((item.Group, new List<AppNav.NavItem>()));
+        groups[^1].Items.Add(item);
     }
-</ul>
+}
+@foreach (var group in groups)
+{
+    var headingId = group.Title == null ? null : "nav-" + group.Title.Replace(' ', '-').ToLowerInvariant();
+    <div class="side-nav-group">
+        @if (group.Title != null)
+        {
+            <div class="side-nav-label" id="@headingId">@group.Title</div>
+        }
+        <ul class="side-nav" aria-labelledby="@headingId">
+            @foreach (var item in group.Items)
+            {
+                var active = AppNav.IsActive(item, controller, action);
+                var count = item.CountKey != null && counts.TryGetValue(item.CountKey, out var c) ? c : 0;
+                <li>
+                    <a asp-controller="@item.Controller" asp-action="@item.Action"
+                       class="@(active ? "active" : "")" aria-current="@(active ? "page" : null)">
+                        <i class="bi @item.Icon" aria-hidden="true"></i>
+                        <span>@item.Label</span>
+                        @if (count > 0)
+                        {
+                            <span class="nav-count" aria-label="@count waiting">@count</span>
+                        }
+                    </a>
+                </li>
+            }
+        </ul>
+    </div>
+}

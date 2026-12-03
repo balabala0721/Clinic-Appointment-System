@@ -1,0 +1,168 @@
+@model ClinicSystem.Models.ViewModels.GenerateReportViewModel
+@* Report settings shared by Reports/Generate and Reports/Edit:
+   1. report type (cards; ?type=X in the URL pre-selects one), 2. period (with quick ranges),
+   3. optional filters that only appear for the report types that use them.
+   Field names are the GenerateReportViewModel properties the controller binds. *@
+@{
+    var types = ((IEnumerable<SelectListItem>?)ViewBag.ReportTypes ?? Enumerable.Empty<SelectListItem>()).ToList();
+    var selected = !string.IsNullOrEmpty(Model.ReportType) ? Model.ReportType : Context.Request.Query["type"].ToString();
+    if (string.IsNullOrEmpty(selected) && types.Count == 1) selected = types[0].Value;
+    var isAdmin = ViewBag.IsAdmin == true;
+    var isDoctor = ViewBag.IsDoctor == true;
+    var isPatient = User.IsInRole(Roles.Patient);
+}
+
+<section class="form-section" aria-labelledby="sec-type">
+    <h2 class="form-section-title" id="sec-type">1. Which report?</h2>
+    <p class="form-section-hint">
+        @(isPatient ? "Reports only ever include your own records." : isDoctor && !isAdmin ? "Reports only include your own patients." : "Choose what you want to see.")
+    </p>
+    <div class="choice-grid" role="radiogroup" aria-labelledby="sec-type">
+        @foreach (var t in types)
+        {
+            var type = Enum.Parse<ReportType>(t.Value);
+            <label class="choice">
+                <input type="radio" name="ReportType" value="@t.Value" checked="@(t.Value == selected)" data-report-type />
+                <i class="bi @ReportInfo.Icon(type) fs-4 text-muted" aria-hidden="true"></i>
+                <span class="min-w-0">
+                    <span class="choice-title d-block">@ReportInfo.Name(type)</span>
+                    <span class="choice-sub d-block">@ReportInfo.Description(type)</span>
+                </span>
+            </label>
+        }
+    </div>
+    <span asp-validation-for="ReportType" class="small d-block mt-2"></span>
+</section>
+
+<section class="form-section" aria-labelledby="sec-period">
+    <h2 class="form-section-title" id="sec-period">2. Which period?</h2>
+    <p class="form-section-hint">Pick a quick range or choose your own dates.</p>
+    <div class="d-flex flex-wrap gap-2 mb-3" role="group" aria-label="Quick ranges">
+        <button type="button" class="btn btn-secondary btn-sm" data-range="today">Today</button>
+        <button type="button" class="btn btn-secondary btn-sm" data-range="7">Last 7 days</button>
+        <button type="button" class="btn btn-secondary btn-sm" data-range="30">Last 30 days</button>
+        <button type="button" class="btn btn-secondary btn-sm" data-range="month">This month</button>
+        <button type="button" class="btn btn-secondary btn-sm" data-range="lastmonth">Last month</button>
+        <button type="button" class="btn btn-secondary btn-sm" data-range="year">This year</button>
+    </div>
+    <div class="row g-3">
+        <div class="col-sm-6 col-md-4">
+            <label asp-for="StartDate" class="form-label">From</label>
+            <input asp-for="StartDate" type="date" class="form-control" />
+            <span asp-validation-for="StartDate" class="small"></span>
+        </div>
+        <div class="col-sm-6 col-md-4">
+            <label asp-for="EndDate" class="form-label">To</label>
+            <input asp-for="EndDate" type="date" class="form-control" />
+            <span asp-validation-for="EndDate" class="small"></span>
+        </div>
+    </div>
+</section>
+
+@if (isAdmin || isDoctor)
+{
+    <section class="form-section" aria-labelledby="sec-appt-filters" data-show-for="AppointmentReport" hidden>
+        <h2 class="form-section-title" id="sec-appt-filters">3. Narrow it down <span class="optional fw-normal text-muted">(optional)</span></h2>
+        <p class="form-section-hint">Leave these on "All" to include everything.</p>
+        <div class="row g-3">
+            @if (isAdmin)
+            {
+                <div class="col-md-4">
+                    <label asp-for="AppointmentDoctorId" class="form-label">Doctor</label>
+                    <select asp-for="AppointmentDoctorId" asp-items="ViewBag.Doctors" class="form-select"><option value="">All doctors</option></select>
+                    <span asp-validation-for="AppointmentDoctorId" class="small"></span>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="AppointmentPatientId" class="form-label">Patient</label>
+                    <select asp-for="AppointmentPatientId" asp-items="ViewBag.Patients" class="form-select"><option value="">All patients</option></select>
+                    <span asp-validation-for="AppointmentPatientId" class="small"></span>
+                </div>
+            }
+            <div class="col-md-4">
+                <label asp-for="AppointmentStatus" class="form-label">Status</label>
+                <select asp-for="AppointmentStatus" class="form-select">
+                    <option value="">All statuses</option>
+                    @foreach (var s in AppointmentStatus.All)
+                    {
+                        <option value="@s">@Ui.StatusLabel(s)</option>
+                    }
+                </select>
+                <span asp-validation-for="AppointmentStatus" class="small"></span>
+            </div>
+        </div>
+    </section>
+}
+
+@if (isAdmin)
+{
+    <section class="form-section" aria-labelledby="sec-drug-filters" data-show-for="DrugInventoryReport" hidden>
+        <h2 class="form-section-title" id="sec-drug-filters">3. Narrow it down <span class="optional fw-normal text-muted">(optional)</span></h2>
+        <p class="form-section-hint">The period applies to the date each drug was added.</p>
+        <div class="row g-3">
+            <div class="col-md-4">
+                <label asp-for="DrugCategory" class="form-label">Category</label>
+                <select asp-for="DrugCategory" class="form-select">
+                    <option value="">All categories</option>
+                    @foreach (var c in Enum.GetNames<DrugCategory>())
+                    {
+                        <option value="@c">@Ui.Humanize(c)</option>
+                    }
+                </select>
+                <span asp-validation-for="DrugCategory" class="small"></span>
+            </div>
+            <div class="col-md-4">
+                <label asp-for="DrugStockAvailability" class="form-label">Stock level</label>
+                <select asp-for="DrugStockAvailability" class="form-select">
+                    <option value="">Any stock level</option>
+                    <option value="InStock">In stock</option>
+                    <option value="LowStock">Low stock</option>
+                    <option value="OutOfStock">Out of stock</option>
+                </select>
+                <span asp-validation-for="DrugStockAvailability" class="small"></span>
+            </div>
+            <div class="col-md-4">
+                <label asp-for="DrugMedicalUses" class="form-label">Used for</label>
+                <input asp-for="DrugMedicalUses" class="form-control" placeholder="e.g. fever" />
+            </div>
+            <div class="col-sm-6 col-md-4">
+                <label asp-for="DrugMinPrice" class="form-label">Price from (RM)</label>
+                <input asp-for="DrugMinPrice" type="number" step="0.01" min="0" class="form-control" inputmode="decimal" />
+                <span asp-validation-for="DrugMinPrice" class="small"></span>
+            </div>
+            <div class="col-sm-6 col-md-4">
+                <label asp-for="DrugMaxPrice" class="form-label">Price to (RM)</label>
+                <input asp-for="DrugMaxPrice" type="number" step="0.01" min="0" class="form-control" inputmode="decimal" />
+                <span asp-validation-for="DrugMaxPrice" class="small"></span>
+            </div>
+        </div>
+    </section>
+}
+
+<script>
+    // Show only the filters for the chosen report; quick date ranges fill From / To.
+    (function () {
+        const radios = document.querySelectorAll('[data-report-type]');
+        function showFilters() {
+            const checked = document.querySelector('[data-report-type]:checked');
+            document.querySelectorAll('[data-show-for]').forEach(function (s) {
+                s.hidden = !checked || s.getAttribute('data-show-for') !== checked.value;
+            });
+        }
+        radios.forEach(function (r) { r.addEventListener('change', showFilters); });
+        showFilters();
+
+        const iso = function (d) { return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+        document.querySelectorAll('[data-range]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                const now = new Date(), r = btn.getAttribute('data-range');
+                let from = new Date(now), to = new Date(now);
+                if (r === '7' || r === '30') from.setDate(now.getDate() - (parseInt(r, 10) - 1));
+                else if (r === 'month') from = new Date(now.getFullYear(), now.getMonth(), 1);
+                else if (r === 'lastmonth') { from = new Date(now.getFullYear(), now.getMonth() - 1, 1); to = new Date(now.getFullYear(), now.getMonth(), 0); }
+                else if (r === 'year') from = new Date(now.getFullYear(), 0, 1);
+                document.getElementById('StartDate').value = iso(from);
+                document.getElementById('EndDate').value = iso(to);
+            });
+        });
+    })();
+</script>

@@ -1,56 +1,63 @@
 @model ClinicSystem.Models.ViewModels.GeneratedReportViewModel
-
+@* A report's results (Reports/ViewReport/{id}). Rows[0] holds the column names. *@
 @{
-    ViewData["Title"] = Model.ReportType.ToString();
+    var name = ReportInfo.Name(Model.ReportType);
+    ViewData["Title"] = name;
+    var headings = Model.Rows.FirstOrDefault() ?? Array.Empty<string>();
+    var rows = Model.Rows.Skip(1).ToList();
 }
 
-<div class="container mt-4">
-    <div class="d-flex justify-content-between align-items-start mb-3">
-        <div>
-            <h2>@Model.ReportType</h2>
-            <p class="text-muted mb-0">
-                Date range: @Model.StartDate.ToString("dd/MM/yyyy") - @Model.EndDate.ToString("dd/MM/yyyy")
-            </p>
-        </div>
-        <div>
-            @if (Model.Rows.Count > 1)
-            {
-                <a asp-action="Download" asp-route-id="@Model.ReportId" class="btn btn-success">Download PDF</a>
-            }
-            <a asp-action="Details" asp-route-id="@Model.ReportId" class="btn btn-secondary">Back to Details</a>
-        </div>
+<a asp-action="History" class="back-link"><i class="bi bi-arrow-left" aria-hidden="true"></i> Report history</a>
+<div class="page-header">
+    <div>
+        <h1>@name</h1>
+        <p class="page-subtitle">@ReportInfo.Period(Model.StartDate, Model.EndDate) · @rows.Count @(rows.Count == 1 ? "row" : "rows")</p>
     </div>
+    <div class="page-actions">
+        <a asp-action="Edit" asp-route-id="@Model.ReportId" class="btn btn-secondary"><i class="bi bi-sliders" aria-hidden="true"></i> Change settings</a>
+        <button type="button" class="btn btn-secondary" onclick="window.print()"><i class="bi bi-printer" aria-hidden="true"></i> Print</button>
+        @if (rows.Count > 0)
+        {
+            <a asp-action="Download" asp-route-id="@Model.ReportId" class="btn btn-primary"><i class="bi bi-download" aria-hidden="true"></i> Download PDF</a>
+        }
+    </div>
+</div>
 
-    <div class="card shadow-sm">
-        <div class="card-body table-responsive">
-            @if (Model.Rows.Count <= 1)
-            {
-                <div class="alert alert-info mb-0">No records found in this date range.</div>
-            }
-            else
-            {
-                <table class="table table-bordered table-hover align-middle">
-                    <thead class="table-dark">
+<div class="card-clean @(rows.Count > 0 ? "card-table" : "")">
+    @if (rows.Count == 0)
+    {
+        <div class="empty-state">
+            <div class="empty-icon" aria-hidden="true"><i class="bi bi-search"></i></div>
+            <div class="empty-title">Nothing found for this period</div>
+            <p class="empty-text">Try a longer period or fewer filters.</p>
+            <a asp-action="Edit" asp-route-id="@Model.ReportId" class="btn btn-primary">Change settings</a>
+        </div>
+    }
+    else
+    {
+        <div class="table-scroll">
+            <table class="table table-stack">
+                <thead>
+                    <tr>@foreach (var h in headings) { <th scope="col">@h</th> }</tr>
+                </thead>
+                <tbody>
+                    @foreach (var row in rows)
+                    {
                         <tr>
-                            @foreach (var heading in Model.Rows[0])
+                            @for (var i = 0; i < row.Count; i++)
                             {
-                                <th>@heading</th>
+                                var label = i < headings.Count ? headings[i] : "";
+                                var value = row[i];
+                                <td data-label="@label">
+                                    @if (label is "Status" && !string.IsNullOrEmpty(value)) { @Ui.StatusBadge(value) }
+                                    else if (string.IsNullOrWhiteSpace(value)) { <span class="text-muted">-</span> }
+                                    else { @value }
+                                </td>
                             }
                         </tr>
-                    </thead>
-                    <tbody>
-                        @foreach (var row in Model.Rows.Skip(1))
-                        {
-                            <tr>
-                                @foreach (var value in row)
-                                {
-                                    <td>@value</td>
-                                }
-                            </tr>
-                        }
-                    </tbody>
-                </table>
-            }
+                    }
+                </tbody>
+            </table>
         </div>
-    </div>
+    }
 </div>

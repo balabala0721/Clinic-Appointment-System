@@ -125,3 +125,43 @@ How they were resolved (revised 2 Dec: teammates' modules left exactly as on `ma
 - Every page per role loaded in headless Chrome at 1280px and 375px: no JS errors, no horizontal page scroll, chat button covers no control.
 - Driven end to end: patient booking (all 5 steps + confirmation), cancel via modal, Upcoming/Past tabs, reschedule panel, chat clear modal; admin Reject-leave modal (Go back sends nothing; Confirm posts `approve=false`).
 - Known limits: bare `/Controller` URLs 404 because the default route is `Account/Login` (unchanged routing; menus link to `/Index`). Native date pickers follow the browser's locale. Demo DB has no drugs, so Drugs Details/Edit/Delete were not opened.
+
+## Phase 7 - whole system (teammates' modules), 3 Dec 2026
+
+Scope: Account (log in, register, log out, access denied), Profile, Medical records, Drugs, Reports, Users. Views restyled; controller changes limited to wiring.
+
+### Verification (scratch DB `ClinicDb_UiCheck`, headless Chrome, 1280px and 375px)
+
+- Patient: registered through the form (empty submit shows every error), logged in, Home, Profile, Medical records, New report -> report opens with toast, Report history, Access denied on admin pages, Log out.
+- Admin: Overview, Users (role filter + search), Add user (role guard, doctor section, extra qualification row) -> doctor created, Edit patient -> saved, Drugs (sort + filter), Drug details -> Make unavailable/available through the confirm dialog, Edit drug, Low stock, Add visit record -> Details, Reports (drug inventory), History bulk select.
+- Doctor: Today, Medical records, Reports, Profile; Users -> Access denied.
+- No JS errors and no horizontal scroll on any page checked.
+
+### Fixed while testing
+
+- Adding a doctor always crashed (no specialisation sent -> foreign key error). Added a Specialisation dropdown and a server check.
+- Saving any seeded patient failed: phones stored as "012-345 6789" fail the digits-only rule. Phone fields now drop spaces and dashes before checking (clinic.js).
+- Qualifications stored with commas showed as one item: now split on `;` and `,`.
+- `/Reports`, `/Profile` etc. returned 404: added a `{controller}/{action=Index}` route.
+
+### Bugs left for the module owners
+
+| Where | Problem |
+|---|---|
+| Program.cs | Crashes on a brand-new database (`HasTablesAsync` before the DB exists). |
+| Seeder | Demo users' `PasswordHash` is "DEV-ONLY-NO-PASSWORD", so seeded admin/doctors cannot log in. |
+| DrugsController | Index and Details have no `[Authorize]`. |
+| PaymentController | Empty. |
+| ReportsController | Consultation, MedicalVisit, Prescription, PatientMedicalHistory, ClinicOverallPerformance return views that do not exist (not linked). |
+| Reports | Drug inventory report filters by AddedDate, not stock at a date. |
+| Enums | `Nationality` spells "Combodian". |
+| AccountController | CS8602 warning. |
+
+### Run check (3 Dec 2026)
+
+- Build: 0 errors, 9 warnings (EF1002 / CS0618 in startup SQL, CS8618 in Doctor.cs; none block running).
+- Fixed: app crashed on a brand-new database (`HasTablesAsync` before the DB exists) - now guarded by `ExistsAsync`.
+- Fixed: logging in as a seeded account threw an exception (placeholder hash is not base64). Demo accounts now get a real hash of `DevDataSeeder.DemoPassword` (`Clinic@123`) in Development; a malformed hash counts as a wrong password.
+- Fixed: startup marked an old-schema database (int IDs) as migrated, then crashed. `Data/SchemaCheck.cs` now compares columns before history is rewritten and stops with a clear message, changing nothing.
+- Verified: brand-new database is created and seeded; admin, doctor and patient demo logins work; all 22 menu links return 200; a matching database with lost history still starts.
+- Known: the startup reconciliation records *all* known migrations whenever every table exists. Fine with one migration; once a second migration is added it could mark it applied without running it. Worth revisiting by the module owner.

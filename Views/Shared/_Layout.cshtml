@@ -12,6 +12,7 @@
     var displayName = User.Identity?.Name ?? "";
     var home = AppNav.Home(User);
     var showChat = User.IsInRole(Roles.Patient);
+    var onProfile = string.Equals(ViewContext.RouteData.Values["controller"]?.ToString(), "Profile", StringComparison.OrdinalIgnoreCase);
 }
 <!DOCTYPE html>
 <html lang="en">
@@ -47,14 +48,17 @@
                     </nav>
 
                     <div class="user-box">
-                        <span class="avatar" aria-hidden="true">@Ui.Initials(displayName)</span>
-                        <div class="min-w-0">
-                            <div class="user-name">@displayName</div>
-                            <div class="user-role">@AppNav.RoleLabel(role)</div>
-                        </div>
+                        <a class="user-link @(onProfile ? "active" : "")" asp-controller="Profile" asp-action="Index"
+                           aria-current="@(onProfile ? "page" : null)" title="My profile">
+                            <span class="avatar" aria-hidden="true">@Ui.Initials(displayName)</span>
+                            <span class="min-w-0">
+                                <span class="user-name d-block">@displayName</span>
+                                <span class="user-role d-block">@AppNav.RoleLabel(role) &middot; My profile</span>
+                            </span>
+                        </a>
                         <form asp-controller="Account" asp-action="Logout" method="post" class="btn-logout m-0">
-                            <button class="btn btn-secondary btn-sm btn-icon" data-no-busy title="Log out" aria-label="Log out">
-                                <i class="bi bi-box-arrow-right" aria-hidden="true"></i>
+                            <button class="btn btn-secondary btn-sm w-100" data-busy-text="Logging out...">
+                                <i class="bi bi-box-arrow-right" aria-hidden="true"></i> Log out
                             </button>
                         </form>
                     </div>
@@ -70,7 +74,8 @@
                     <a class="brand" asp-controller="@home.Controller" asp-action="@home.Action">
                         <span class="brand-mark" aria-hidden="true"><i class="bi bi-heart-pulse"></i></span>@ClinicInfo.Name
                     </a>
-                    <span class="avatar ms-auto" title="@displayName (@AppNav.RoleLabel(role))">@Ui.Initials(displayName)</span>
+                    <a class="avatar ms-auto text-decoration-none" asp-controller="Profile" asp-action="Index"
+                       title="My profile – @displayName (@AppNav.RoleLabel(role))" aria-label="My profile">@Ui.Initials(displayName)</a>
                 </header>
 
                 <main id="main" class="app-content" tabindex="-1">

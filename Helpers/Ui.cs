@@ -46,15 +46,33 @@ public static class Ui
     /// <summary>Morning / Afternoon / Evening - same split as the slot chips in clinic.js.</summary>
     public static string PartOfDay(TimeOnly t) => t.Hour < 12 ? "Morning" : t.Hour < 17 ? "Afternoon" : "Evening";
 
-    /// <summary>Human label for a status value: CheckedIn -> "Checked in", NoShow -> "No-show".</summary>
+    /// <summary>Human label for a status value: CheckedIn -> "Checked in", NoShow -> "No-show", InStock -> "In stock".</summary>
     public static string StatusLabel(string? status) => status switch
     {
         null or "" => "-",
         "CheckedIn" => "Checked in",
         "NoShow" => "No-show",
         "PartiallyPaid" => "Partly paid",
-        _ => status
+        _ => Humanize(status)
     };
+
+    /// <summary>
+    /// Plain words for a code name: "AppointmentReport" -> "Appointment report",
+    /// "PatientMedicalHistoryReport" -> "Patient medical history report", "NRIC" stays "NRIC".
+    /// Use it whenever an enum value is shown to people.
+    /// </summary>
+    public static string Humanize(string? code)
+    {
+        if (string.IsNullOrWhiteSpace(code)) return "-";
+        // Split before an upper-case letter that follows a lower-case one ("tR"),
+        // or that starts a word after an acronym ("NRICNumber" -> "NRIC" + "Number").
+        var words = System.Text.RegularExpressions.Regex
+            .Split(code.Replace('_', ' '), @"(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])|\s+")
+            .Where(w => w.Length > 0)
+            .Select((w, i) => i == 0 || w.All(char.IsUpper) ? w : w.ToLowerInvariant());
+        return string.Join(' ', words);
+    }
+    public static string Humanize(Enum? value) => Humanize(value?.ToString());
 
     /// <summary>One badge style for appointment, leave, invoice and payment statuses.</summary>
     public static IHtmlContent StatusBadge(string? status)

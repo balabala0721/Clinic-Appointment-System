@@ -1,0 +1,21 @@
+@model ClinicSystem.Models.Entities.Drug
+@* Shared body of the Activate / Deactivate / Delete confirmation pages.
+   ViewData: Action (POST action), Question, Message, Ok (button text), Danger (bool). *@
+@{
+    var danger = ViewData["Danger"] as bool? ?? true;
+}
+<div class="card-clean dialog-card">
+    <h1 class="h4">@ViewData["Question"]</h1>
+    <p class="text-muted">@ViewData["Message"]</p>
+    <dl class="summary-list mb-4">
+        <dt>Drug</dt><dd>@Model.DrugName</dd>
+        <dt>Category</dt><dd>@Ui.Humanize(Model.DrugCategory)</dd>
+        <dt>Price</dt><dd>@Ui.Money(Model.UnitPrice)</dd>
+        <dt>In stock</dt><dd>@Model.StockQuantity</dd>
+    </dl>
+    <form asp-action="@(ViewData["Action"] as string)" asp-route-id="@Model.DrugID" method="post" class="d-flex flex-wrap gap-2 m-0">
+        <input type="hidden" name="DrugID" value="@Model.DrugID" />
+        <button type="submit" class="btn @(danger ? "btn-danger" : "btn-primary")">@ViewData["Ok"]</button>
+        <a asp-action="Details" asp-route-id="@Model.DrugID" class="btn btn-secondary">Go back</a>
+    </form>
+</div>

@@ -1,101 +1,95 @@
 ﻿@model ClinicSystem.Models.ViewModels.ReportViewModel
-
+@* Reports home. Admin: clinic totals. Everyone: the reports they can create (one click
+   pre-selects it on the New report page) and their five most recent reports. *@
+@using System.Security.Claims
+@using Microsoft.EntityFrameworkCore
+@inject ClinicSystem.Data.ClinicDbContext Db
 @{
-    ViewData["Title"] = "Reports";
+    var isAdmin = User.IsInRole(Roles.Admin);
+    var isPatient = User.IsInRole(Roles.Patient);
+    ViewData["Title"] = isPatient ? "My reports" : "Reports";
+    var types = ((IEnumerable<SelectListItem>?)ViewBag.ReportTypes ?? Enumerable.Empty<SelectListItem>())
+        .Select(t => Enum.Parse<ReportType>(t.Value)).ToList();
+    var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+    var recent = await Db.GeneratedReportHistories.AsNoTracking()
+        .Where(r => r.UserId == userId)
+        .OrderByDescending(r => r.GeneratedDateTime)
+        .Take(5).ToListAsync();
 }
 
-<div class="container mt-4">
-    @if (User.IsInRole(Roles.Admin))
-    {
-        <h2>Report Management</h2>
-        <p class="text-muted">Clinic-wide statistics and report management.</p>
-
-        <div class="row g-3 mb-4">
-            <div class="col-md-3">
-                <div class="card shadow-sm text-center">
-                    <div class="card-body">
-                        <h6 class="text-muted">Total Patients</h6>
-                        <h3>@Model.TotalPatients</h3>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-3">
-                <div class="card shadow-sm text-center">
-                    <div class="card-body">
-                        <h6 class="text-muted">Total Doctors</h6>
-                        <h3>@Model.TotalDoctors</h3>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-3">
-                <div class="card shadow-sm text-center">
-                    <div class="card-body">
-                        <h6 class="text-muted">Total Appointments</h6>
-                        <h3>@Model.TotalAppointments</h3>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-3">
-                <div class="card shadow-sm text-center">
-                    <div class="card-body">
-                        <h6 class="text-muted">Total Reports</h6>
-                        <h3>@Model.TotalReports</h3>
-                    </div>
-                </div>
-            </div>
-        </div>
-    }
-    else if (User.IsInRole(Roles.Doctor))
-    {
-        <h2>Doctor Reports</h2>
-        <p class="text-muted">View and generate reports related to appointments and patient care.</p>
-    }
-    else if (User.IsInRole(Roles.Patient))
-    {
-        <h2>My Reports</h2>
-        <p class="text-muted">View reports and records associated with your clinic visits.</p>
-    }
-
-    <div class="row g-3">
-        <div class="col-md-6">
-            <div class="card shadow-sm h-100">
-                <div class="card-body">
-                    <h5>Generate a Report</h5>
-                    <p class="text-muted">Choose a report available for your role and set a date range.</p>
-                    <a asp-controller="Reports" asp-action="Generate" class="btn btn-primary">
-                        Generate Report
-                    </a>
-                </div>
-            </div>
-        </div>
-
-        <div class="col-md-6">
-            <div class="card shadow-sm h-100">
-                <div class="card-body">
-                    <h5>Report History</h5>
-                    <p class="text-muted">View, update, or delete your previously generated report records.</p>
-                    <a asp-controller="Reports" asp-action="History" class="btn btn-secondary">
-                        Open History
-                    </a>
-                </div>
-            </div>
-        </div>
-
-        @if (ViewBag.ReportTypes != null)
-        {
-            <div class="col-12">
-                <div class="card shadow-sm">
-                    <div class="card-body">
-                        <h5>Available Reports</h5>
-                        <ul class="mb-0">
-                            @foreach (var reportType in ViewBag.ReportTypes)
-                            {
-                                <li>@reportType.Text</li>
-                            }
-                        </ul>
-                    </div>
-                </div>
-            </div>
-        }
+<div class="page-header">
+    <div>
+        <h1>@ViewData["Title"]</h1>
+        <p class="page-subtitle">
+            @(isPatient ? "Summaries of your appointments, visits and medicines - to keep or share with another doctor."
+              : isAdmin ? "Create clinic reports and download them as PDF."
+              : "Summaries of your appointments and patients, ready to download as PDF.")
+        </p>
+    </div>
+    <div class="page-actions">
+        <a asp-action="History" class="btn btn-secondary"><i class="bi bi-clock-history" aria-hidden="true"></i> Report history</a>
+        <a asp-action="Generate" class="btn btn-primary"><i class="bi bi-plus-lg" aria-hidden="true"></i> New report</a>
     </div>
 </div>
+
+@if (isAdmin)
+{
+    <div class="stat-grid">
+        <div class="stat-card"><div class="stat-label">Patients</div><div class="stat-value">@Model.TotalPatients</div></div>
+        <div class="stat-card"><div class="stat-label">Doctors</div><div class="stat-value">@Model.TotalDoctors</div></div>
+        <div class="stat-card"><div class="stat-label">Appointments (all time)</div><div class="stat-value">@Model.TotalAppointments</div></div>
+        <div class="stat-card"><div class="stat-label">Reports created</div><div class="stat-value">@Model.TotalReports</div></div>
+    </div>
+}
+
+<section class="mb-5" aria-labelledby="sec-types">
+    <h2 class="section-title" id="sec-types">Create a report</h2>
+    <div class="choice-grid">
+        @foreach (var t in types)
+        {
+            <a class="choice text-decoration-none" asp-action="Generate" asp-route-type="@t">
+                <i class="bi @ReportInfo.Icon(t) fs-4 text-muted" aria-hidden="true"></i>
+                <span class="min-w-0">
+                    <span class="choice-title d-block">@ReportInfo.Name(t)</span>
+                    <span class="choice-sub d-block">@ReportInfo.Description(t)</span>
+                </span>
+                <i class="bi bi-chevron-right choice-end" aria-hidden="true"></i>
+            </a>
+        }
+    </div>
+</section>
+
+<section class="card-clean @(recent.Count > 0 ? "card-table" : "")" aria-labelledby="sec-recent">
+    <div class="d-flex justify-content-between align-items-baseline @(recent.Count > 0 ? "px-4 pt-4" : "")">
+        <h2 class="section-title" id="sec-recent">Your recent reports</h2>
+        @if (recent.Count > 0)
+        {
+            <a class="small" asp-action="History">See all</a>
+        }
+    </div>
+    @if (recent.Count == 0)
+    {
+        <div class="empty-state is-compact">
+            <div class="empty-icon" aria-hidden="true"><i class="bi bi-file-earmark-text"></i></div>
+            <div class="empty-title">No reports yet</div>
+            <p class="empty-text mb-0">Choose a report above to create your first one.</p>
+        </div>
+    }
+    else
+    {
+        <table class="table table-stack">
+            <thead><tr><th scope="col">Report</th><th scope="col">Period</th><th scope="col">Created</th><th scope="col" class="actions"><span class="visually-hidden">Actions</span></th></tr></thead>
+            <tbody>
+                @foreach (var r in recent)
+                {
+                    <tr>
+                        <td data-label="Report"><a asp-action="ViewReport" asp-route-id="@r.ReportId" class="row-link">@ReportInfo.Name(r.ReportType)</a></td>
+                        <td data-label="Period">@ReportInfo.Period(r.StartDate, r.EndDate)</td>
+                        <td data-label="Created">@Ui.DateTimeText(r.GeneratedDateTime)</td>
+                        <td class="actions"><a asp-action="ViewReport" asp-route-id="@r.ReportId" class="btn btn-secondary btn-sm">Open</a></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</section>

@@ -69,7 +69,7 @@ namespace ClinicSystem.Controllers.Admin
 
                 if (doctor != null)
                 {
-                    vm.Qualifications = (doctor.Qualifications ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries).ToList();
+                    vm.Qualifications = (doctor.Qualifications ?? "").Split(new[] { ';', ',' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
                     vm.YearsOfExperience = doctor.YearsOfExperience;
                     vm.ConsultationFee = doctor.ConsultationFee;
                     vm.Bio = doctor.Bio;
@@ -197,6 +197,7 @@ namespace ClinicSystem.Controllers.Admin
 
             await context.SaveChangesAsync();
 
+            TempData["Success"] = $"Changes to {vm.FullName} saved.";
             return RedirectToAction("Index");
         }
 
@@ -286,6 +287,14 @@ namespace ClinicSystem.Controllers.Admin
                 }
             }
 
+            // A doctor must belong to an existing specialisation (database foreign key)
+            if (vm.Role == Role.Doctor
+                && (string.IsNullOrWhiteSpace(vm.SpecialisationId)
+                    || !await context.Specialisations.AnyAsync(s => s.SpecialisationId == vm.SpecialisationId)))
+            {
+                ModelState.AddModelError("SpecialisationId", "Choose the doctor's specialisation.");
+            }
+
             // Retrun if invalid info
             if (!ModelState.IsValid)
             {
@@ -372,7 +381,8 @@ namespace ClinicSystem.Controllers.Admin
                                            .Select(q => q.Trim())),
                     YearsOfExperience = vm.YearsOfExperience,
                     ConsultationFee = vm.ConsultationFee,
-                    Bio = vm.Bio ?? string.Empty
+                    Bio = vm.Bio ?? string.Empty,
+                    SpecialisationId = vm.SpecialisationId!
                 };
 
                 await context.Doctors.AddAsync(doctorUser);
@@ -385,6 +395,7 @@ namespace ClinicSystem.Controllers.Admin
 
             await context.SaveChangesAsync();
 
+            TempData["Success"] = $"{vm.FullName} was added as {(vm.Role == Role.Admin ? "an administrator" : "a " + vm.Role.ToString().ToLowerInvariant())}.";
             return RedirectToAction("Index");
         }
     }

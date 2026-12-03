@@ -1,74 +1,55 @@
 ﻿@model IEnumerable<ClinicSystem.Models.ViewModels.DrugInventoryReportView>
-
+@* Admin: full drug inventory with a one-click PDF (Reports/DownloadDrugInventoryPdf). *@
 @{
-    ViewData["Title"] = "Drug Inventory Report";
+    ViewData["Title"] = "Drug inventory";
+    var drugs = Model?.ToList() ?? new();
+    var low = drugs.Count(d => d.StockStatus != StockStatus.InStock);
 }
 
-<h2 class="mb-4">Drug Inventory Report</h2>
-<div class="mb-3">
-    <a asp-controller="Reports"
-       asp-action="DownloadDrugInventoryPdf"
-       class="btn btn-danger">
-        <i class="bi bi-file-pdf"></i> Download PDF
-    </a>
+<a asp-action="Index" class="back-link"><i class="bi bi-arrow-left" aria-hidden="true"></i> Reports</a>
+<div class="page-header">
+    <div>
+        <h1>Drug inventory</h1>
+        <p class="page-subtitle">Every drug with its price and stock level, as of now.</p>
+    </div>
+    <div class="page-actions">
+        <a asp-controller="Reports" asp-action="DownloadDrugInventoryPdf" class="btn btn-primary"><i class="bi bi-download" aria-hidden="true"></i> Download PDF</a>
+    </div>
 </div>
 
-<div class="card shadow-sm">
-    <div class="card-body">
-        <div class="table-responsive">
-            <table class="table table-bordered table-hover align-middle">
-                <thead class="table-dark">
-                    <tr>
-                        <th>Drug ID</th>
-                        <th>Drug Name</th>
-                        <th>Category</th>
-                        <th>Medical Uses</th>
-                        <th>Unit Price (RM)</th>
-                        <th>Stock Quantity</th>
-                        <th>Minimum Stock</th>
-                        <th>Added Date</th>
-                        <th>Stock Status</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @if (Model != null && Model.Any())
-                    {
-                        @foreach (var drug in Model)
-                        {
-                            <tr>
-                                <td>@drug.DrugId</td>
-                                <td>@drug.DrugName</td>
-                                <td>@drug.DrugCategory</td>
-                                <td>@drug.MedicalUses</td>
-                                <td>@drug.UnitPrice.ToString("N2")</td>
-                                <td>@drug.StockQuantity</td>
-                                <td>@drug.MinStockLevel</td>
-                                <td>@drug.AddedDate.ToString("dd/MM/yyyy")</td>
-                                <td>
-                                    @if (drug.StockStatus == ClinicSystem.Models.Entities.StockStatus.OutOfStock)
-                                    {
-                                        <span class="badge bg-danger">Out of Stock</span>
-                                    }
-                                    else if (drug.StockStatus == ClinicSystem.Models.Entities.StockStatus.LowStock)
-                                    {
-                                        <span class="badge bg-warning text-dark">Low Stock</span>
-                                    }
-                                    else
-                                    {
-                                        <span class="badge bg-success">In Stock</span>
-                                    }
-                                </td>
-                            </tr>
-                        }
-                    }
-                    else
-                    {
-                        <tr>
-                            <td colspan="9" class="text-center">No drug inventory records found.</td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
+<div class="stat-grid">
+    <div class="stat-card"><div class="stat-label">Drugs</div><div class="stat-value">@drugs.Count</div></div>
+    <a class="stat-card @(low > 0 ? "is-warn" : "")" asp-controller="Drugs" asp-action="LowStock"><div class="stat-label">Low or out of stock</div><div class="stat-value">@low</div></a>
+    <div class="stat-card"><div class="stat-label">Stock value</div><div class="stat-value">@Ui.Money(drugs.Sum(d => d.UnitPrice * d.StockQuantity))</div></div>
+</div>
+
+<div class="card-clean @(drugs.Count > 0 ? "card-table" : "")">
+    @if (drugs.Count == 0)
+    {
+        <div class="empty-state">
+            <div class="empty-icon" aria-hidden="true"><i class="bi bi-box-seam"></i></div>
+            <div class="empty-title">No drugs in the inventory</div>
+            <a asp-controller="Drugs" asp-action="Create" class="btn btn-primary">Add drug</a>
         </div>
-    </div>
+    }
+    else
+    {
+        <table class="table table-stack">
+            <thead><tr><th scope="col">Drug</th><th scope="col">Category</th><th scope="col">Used for</th><th scope="col">Price</th><th scope="col">In stock</th><th scope="col">Stock level</th><th scope="col">Added</th></tr></thead>
+            <tbody>
+                @foreach (var d in drugs)
+                {
+                    <tr>
+                        <td data-label="Drug"><a asp-controller="Drugs" asp-action="Details" asp-route-id="@d.DrugId" class="row-link">@d.DrugName</a><span class="cell-sub">@d.DrugId</span></td>
+                        <td data-label="Category">@Ui.Humanize(d.DrugCategory)</td>
+                        <td data-label="Used for">@d.MedicalUses</td>
+                        <td data-label="Price">@Ui.Money(d.UnitPrice)</td>
+                        <td data-label="In stock">@d.StockQuantity <span class="cell-sub d-inline">/ min @d.MinStockLevel</span></td>
+                        <td data-label="Stock level">@Ui.StatusBadge(d.StockStatus.ToString())</td>
+                        <td data-label="Added">@Ui.Date(d.AddedDate)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
 </div>

@@ -1,103 +1,115 @@
 ﻿@model ClinicSystem.Models.Entities.MedicalVisit
-
+@* Admin: add a visit record. Pick a recent booking (patient and doctor fill in from it)
+   or choose patient and doctor for a walk-in. Lists are read-only queries for the dropdowns;
+   the form posts the same fields as before (AppointmentId, PatientId, DoctorId + notes). *@
+@using Microsoft.EntityFrameworkCore
+@inject ClinicSystem.Data.ClinicDbContext Db
 @{
-    ViewData["Title"] = "Create Medical Visit Record";
+    ViewData["Title"] = "Add visit record";
+    var today = ClinicClock.Today;
+    var since = today.AddDays(-30);
+
+    // Bookings from the last 30 days that were not cancelled / no-show and have no record yet
+    var bookings = await Db.Appointments.AsNoTracking()
+        .Include(a => a.Patient).Include(a => a.Doctor)
+        .Where(a => a.AppointmentDate >= since && a.AppointmentDate <= today
+                    && !AppointmentStatus.ReleasesSlot.Contains(a.Status)
+                    && !Db.MedicalVisits.Any(v => v.AppointmentId == a.AppointmentId))
+        .OrderByDescending(a => a.AppointmentDate).ThenByDescending(a => a.StartTime)
+        .ToListAsync();
+    var patients = await Db.Patients.AsNoTracking().OrderBy(p => p.User.FullName)
+        .Select(p => new { p.PatientId, Name = p.User.FullName, p.IdNumber }).ToListAsync();
+    var doctors = await Db.Doctors.AsNoTracking().OrderBy(d => d.User.FullName)
+        .Select(d => new { d.DoctorId, Name = d.User.FullName, Spec = d.Specialisation.Name }).ToListAsync();
 }
 
-<h2>Create Medical Visit Record</h2>
-
-<div class="card">
-    <div class="card-body">
-
-        <form asp-action="Create" method="post">
-
-            <div asp-validation-summary="ModelOnly"
-                 class="text-danger"></div>
-
-            <div class="mb-3">
-                <label asp-for="AppointmentId"
-                       class="form-label">Appointment ID (Optional)</label>
-
-                <input asp-for="AppointmentId"
-                       class="form-control" />
-
-                <span asp-validation-for="AppointmentId"
-                      class="text-danger"></span>
-
-                <small class="text-muted">
-                    Leave empty for a walk-in patient.
-                    If an appointment ID is provided, patient and doctor
-                    information will be obtained from that appointment.
-                </small>
-            </div>
-
-            <div class="mb-3">
-                <label asp-for="PatientId"
-                       class="form-label">Patient ID</label>
-
-                <input asp-for="PatientId"
-                       class="form-control" />
-            </div>
-
-            <div class="mb-3">
-                <label asp-for="DoctorId"
-                       class="form-label">Doctor ID</label>
-
-                <input asp-for="DoctorId"
-                       class="form-control" />
-            </div>
-
-            <div class="mb-3">
-                <label asp-for="Symptoms"
-                       class="form-label">Symptoms</label>
-
-                <textarea asp-for="Symptoms"
-                          class="form-control"></textarea>
-            </div>
-
-            <div class="mb-3">
-                <label asp-for="Diagnosis"
-                       class="form-label">Diagnosis</label>
-
-                <textarea asp-for="Diagnosis"
-                          class="form-control"></textarea>
-            </div>
-
-            <div class="mb-3">
-                <label asp-for="Treatment"
-                       class="form-label">Treatment</label>
-
-                <textarea asp-for="Treatment"
-                          class="form-control"></textarea>
-            </div>
-
-            <div class="mb-3">
-                <label asp-for="FollowUpDate"
-                       class="form-label">Follow-up Date</label>
-
-                <input asp-for="FollowUpDate"
-                       class="form-control"
-                       type="date" />
-            </div>
-
-            <div class="mb-3">
-                <label asp-for="Notes"
-                       class="form-label">Additional Notes</label>
-
-                <textarea asp-for="Notes"
-                          class="form-control"></textarea>
-            </div>
-
-            <button type="submit" class="btn btn-primary">
-                Save Record
-            </button>
-
-            <a asp-action="Index"
-               class="btn btn-secondary">
-                Cancel
-            </a>
-
-        </form>
-
+<a asp-action="Index" class="back-link"><i class="bi bi-arrow-left" aria-hidden="true"></i> Medical records</a>
+<div class="page-header">
+    <div>
+        <h1>Add visit record</h1>
+        <p class="page-subtitle">Record what happened when a patient saw the doctor.</p>
     </div>
 </div>
+
+<form asp-action="Create" method="post" class="card-clean" novalidate>
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+    <section class="form-section" aria-labelledby="sec-who">
+        <h2 class="form-section-title" id="sec-who">1. Which visit?</h2>
+        <p class="form-section-hint">Choose the booking if the patient had one. For a walk-in, leave it as "Walk-in" and pick the patient and doctor.</p>
+        <div class="row g-3">
+            <div class="col-12">
+                <label asp-for="AppointmentId" class="form-label">Booking</label>
+                <select asp-for="AppointmentId" class="form-select" data-booking>
+                    <option value="">Walk-in (no booking)</option>
+                    @foreach (var a in bookings)
+                    {
+                        <option value="@a.AppointmentId" data-patient="@a.PatientId" data-doctor="@a.DoctorId">
+                            @Ui.Date(a.AppointmentDate), @Ui.Time(a.StartTime) – @(a.Patient?.User.FullName) with @(a.Doctor?.User.FullName) (@Ui.StatusLabel(a.Status))
+                        </option>
+                    }
+                </select>
+                <div class="form-text">Shows bookings from the last 30 days that don't have a record yet.</div>
+                <span asp-validation-for="AppointmentId" class="small"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="PatientId" class="form-label">Patient</label>
+                <select asp-for="PatientId" class="form-select" data-person="patient">
+                    <option value="">Choose a patient...</option>
+                    @foreach (var p in patients)
+                    {
+                        <option value="@p.PatientId">@p.Name (@p.IdNumber)</option>
+                    }
+                </select>
+                <span asp-validation-for="PatientId" class="small"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="DoctorId" class="form-label">Doctor</label>
+                <select asp-for="DoctorId" class="form-select" data-person="doctor">
+                    <option value="">Choose a doctor...</option>
+                    @foreach (var d in doctors)
+                    {
+                        <option value="@d.DoctorId">@d.Name – @d.Spec</option>
+                    }
+                </select>
+                <span asp-validation-for="DoctorId" class="small"></span>
+            </div>
+            <div class="col-12">
+                <div class="form-text mt-0" data-booking-note hidden><i class="bi bi-link-45deg" aria-hidden="true"></i> Patient and doctor are taken from the booking.</div>
+            </div>
+        </div>
+    </section>
+
+    <section class="form-section" aria-labelledby="sec-notes">
+        <h2 class="form-section-title" id="sec-notes">2. Doctor's notes</h2>
+        <p class="form-section-hint">Patients can read these notes in their medical records.</p>
+        <partial name="_VisitNotesFields" model="Model" />
+    </section>
+
+    <div class="form-actions">
+        <button type="submit" class="btn btn-primary" data-busy-text="Saving...">Save record</button>
+        <a asp-action="Index" class="btn btn-secondary">Cancel</a>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        // Choosing a booking fills in (and locks) patient and doctor; "Walk-in" unlocks them.
+        (function () {
+            const $booking = $('[data-booking]');
+            const $patient = $('[data-person="patient"]'), $doctor = $('[data-person="doctor"]');
+            function sync() {
+                const $opt = $booking.find('option:selected');
+                const linked = !!$booking.val();
+                if (linked) { $patient.val($opt.data('patient')); $doctor.val($opt.data('doctor')); }
+                // Not "disabled" - disabled fields are not sent with the form
+                $patient.add($doctor).toggleClass('pe-none bg-body-tertiary', linked).attr('aria-readonly', linked ? 'true' : null)
+                        .attr('tabindex', linked ? '-1' : null);
+                $('[data-booking-note]').prop('hidden', !linked);
+            }
+            $booking.on('change', sync);
+            sync();
+        })();
+    </script>
+}

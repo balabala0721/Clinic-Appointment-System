@@ -1,65 +1,73 @@
 ﻿@model IEnumerable<ClinicSystem.Models.ViewModels.AppointmentReportView>
-
+@* Quick appointment list (Reports/Appointment?startDate=&endDate=). Patients see only their own. *@
 @{
-    ViewData["Title"] = "Appointment Report";
+    ViewData["Title"] = "Appointment report";
+    var rows = Model?.ToList() ?? new();
+    var isPatient = User.IsInRole(Roles.Patient);
+    var q = Context.Request.Query;
 }
 
-<div class="container mt-4">
-
-    <h2>Appointment Report</h2>
-    <p class="text-muted">
-        View your appointment records.
-    </p>
-
-    <div class="card shadow-sm mt-3">
-        <div class="card-body">
-
-            <h5 class="mb-3">Appointment Records</h5>
-
-            @if (Model == null || !Model.Any())
-            {
-                <div class="alert alert-info">
-                    No appointment records available.
-                </div>
-            }
-            else
-            {
-                <div class="table-responsive">
-                    <table class="table table-bordered table-hover">
-                        <thead class="table-light">
-                            <tr>
-                                <th>Appointment ID</th>
-                                <th>Appointment Date</th>
-                                <th>Start Time</th>
-                                <th>Doctor Name</th>
-                                <th>Specialisation</th>
-                                <th>Status</th>
-                            </tr>
-                        </thead>
-
-                        <tbody>
-                            @foreach (var item in Model)
-                            {
-                                <tr>
-                                    <td>@item.AppointmentId</td>
-                                    <td>@item.AppointmentDate.ToString("dd/MM/yyyy")</td>
-                                    <td>@item.StartTime.ToString("hh:mm tt")</td>
-                                    <td>@item.DoctorName</td>
-                                    <td>@item.Specialisation</td>
-                                    <td>@item.Status</td>
-                                </tr>
-                            }
-                        </tbody>
-                    </table>
-                </div>
-            }
-
-            <a asp-controller="Reports"
-               asp-action="Index"
-               class="btn btn-secondary">
-                Back
-            </a>
-
-        </div>
+<a asp-action="Index" class="back-link"><i class="bi bi-arrow-left" aria-hidden="true"></i> Reports</a>
+<div class="page-header">
+    <div>
+        <h1>Appointment report</h1>
+        <p class="page-subtitle">@(isPatient ? "Your appointments." : "Appointments at the clinic.") @rows.Count @(rows.Count == 1 ? "appointment" : "appointments").</p>
     </div>
+    <div class="page-actions">
+        <a asp-action="Generate" asp-route-type="AppointmentReport" class="btn btn-primary"><i class="bi bi-file-earmark-pdf" aria-hidden="true"></i> Create as PDF report</a>
+    </div>
+</div>
+
+<form asp-action="Appointment" method="get" class="filter-bar">
+    <div class="filter-field">
+        <label class="form-label" for="f-start">From</label>
+        <input id="f-start" type="date" name="startDate" class="form-control" value="@q["startDate"]" />
+    </div>
+    <div class="filter-field">
+        <label class="form-label" for="f-end">To</label>
+        <input id="f-end" type="date" name="endDate" class="form-control" value="@q["endDate"]" />
+    </div>
+    <div class="filter-actions">
+        <button type="submit" class="btn btn-primary" data-no-busy>Show</button>
+        @if (!string.IsNullOrEmpty(q["startDate"]) || !string.IsNullOrEmpty(q["endDate"]))
+        {
+            <a asp-action="Appointment" class="btn btn-secondary">Clear</a>
+        }
+    </div>
+</form>
+
+<div class="card-clean @(rows.Count > 0 ? "card-table" : "")">
+    @if (rows.Count == 0)
+    {
+        <div class="empty-state">
+            <div class="empty-icon" aria-hidden="true"><i class="bi bi-calendar-x"></i></div>
+            <div class="empty-title">No appointments in this period</div>
+            <p class="empty-text mb-0">Try different dates.</p>
+        </div>
+    }
+    else
+    {
+        <table class="table table-stack">
+            <thead>
+                <tr>
+                    <th scope="col">Date</th><th scope="col">Time</th>
+                    @if (!isPatient) { <th scope="col">Patient</th> }
+                    <th scope="col">Doctor</th><th scope="col">Specialisation</th><th scope="col">Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var a in rows)
+                {
+                    <tr>
+                        <td data-label="Date"><strong>@Ui.DayDate(a.AppointmentDate)</strong></td>
+                        <td data-label="Time">@Ui.Time(a.StartTime)</td>
+                        @if (!isPatient) { <td data-label="Patient">@a.PatientName</td> }
+                        <td data-label="Doctor">@a.DoctorName</td>
+                        <td data-label="Specialisation">@a.Specialisation</td>
+                        <td data-label="Status">@Ui.StatusBadge(a.Status)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
 </div>

@@ -1,6 +1,7 @@
 using ClinicSystem.Config;
 using ClinicSystem.Models.Entities;
 using ClinicSystem.Models.Account;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
 namespace ClinicSystem.Data;
@@ -13,6 +14,23 @@ public static class DevDataSeeder
 {
     // Marks development accounts. The temporary login page doesn't check passwords.
     public const string DemoPasswordHash = "DEV-ONLY-NO-PASSWORD";
+
+    // Password for every demo account in development (meets the app's password rules).
+    public const string DemoPassword = "Clinic@123";
+
+    /// <summary>
+    /// Gives demo accounts that still hold the placeholder a real hash of <see cref="DemoPassword"/>,
+    /// so they can log in on the normal login page. Also fixes databases seeded earlier.
+    /// </summary>
+    public static async Task SetDemoPasswordsAsync(ClinicDbContext db)
+    {
+        var users = await db.Users.Where(u => u.PasswordHash == DemoPasswordHash).ToListAsync();
+        if (users.Count == 0) return;
+        var hasher = new PasswordHasher<User>();
+        foreach (var user in users)
+            user.PasswordHash = hasher.HashPassword(user, DemoPassword);
+        await db.SaveChangesAsync();
+    }
 
     public static async Task SeedAsync(ClinicDbContext db)
     {

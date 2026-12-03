@@ -1,98 +1,111 @@
 ﻿@model ClinicSystem.Models.Entities.MedicalVisit
-
+@using Microsoft.AspNetCore.Html
+@* One visit: who/when, the doctor's notes, prescribed medicines. Admin can edit or delete
+   (delete asks in a confirmation dialog and posts to MedicalVisit/Delete). *@
 @{
-    ViewData["Title"] = "Medical Visit Details";
+    var visitAt = ClinicClock.FromUtc(Model.VisitDate);   // stored in UTC
+    ViewData["Title"] = "Visit on " + Ui.Date(visitAt);
+    var isAdmin = User.IsInRole(Roles.Admin);
+    var isPatient = User.IsInRole(Roles.Patient);
+    var patientName = Model.Patient?.User?.FullName ?? Model.PatientId;
+    var doctorName = Model.Doctor?.User?.FullName ?? Model.DoctorId;
+
+    IHtmlContent Text(string? s, string empty = "Not recorded") => string.IsNullOrWhiteSpace(s)
+        ? new HtmlString($"<span class=\"text-placeholder\">{empty}</span>")
+        : new HtmlString(System.Net.WebUtility.HtmlEncode(s));
 }
 
-<h2>Medical Visit Details</h2>
-
-@if (Model == null)
-{
-    <div class="alert alert-warning">
-        Medical visit record not found.
+<a asp-action="@(isAdmin ? "Index" : "MyRecords")" class="back-link"><i class="bi bi-arrow-left" aria-hidden="true"></i> @(isPatient ? "My medical records" : "Medical records")</a>
+<div class="page-header">
+    <div>
+        <h1>Visit on @Ui.DayDate(DateOnly.FromDateTime(visitAt))</h1>
+        <p class="page-subtitle">
+            @(isPatient ? $"Seen by {doctorName}" : $"{patientName} · seen by {doctorName}") at @Ui.Time(visitAt)
+        </p>
     </div>
-}
-else
-{
-    <div class="card">
-        <div class="card-header">
-            <h5>Visit ID: @Model.VisitId</h5>
-        </div>
-
-        <div class="card-body">
-
-            <h5>Patient Information</h5>
-
-            <p><strong>Patient ID:</strong> @Model.PatientId</p>
-            <p><strong>Doctor ID:</strong> @Model.DoctorId</p>
-
-            <p>
-                <strong>Appointment ID:</strong>
-                @(Model.AppointmentId?.ToString() ?? "Walk-in")
-            </p>
-
-            <hr />
-
-            <h5>Visit Information</h5>
-
-            <p>
-                <strong>Visit Date:</strong>
-                @Model.VisitDate.ToString("dd/MM/yyyy HH:mm")
-            </p>
-
-            <p>
-                <strong>Symptoms:</strong>
-                @(Model.Symptoms ?? "Not provided")
-            </p>
-
-            <p>
-                <strong>Diagnosis:</strong>
-                @(Model.Diagnosis ?? "Not provided")
-            </p>
-
-            <p>
-                <strong>Treatment:</strong>
-                @(Model.Treatment ?? "Not provided")
-            </p>
-
-            <p>
-                <strong>Notes:</strong>
-                @(Model.Notes ?? "No notes")
-            </p>
-
-            <p>
-                <strong>Follow-up Date:</strong>
-                @(Model.FollowUpDate?.ToString("dd/MM/yyyy") ?? "None")
-            </p>
-
-        </div>
+    <div class="page-actions">
+        <button type="button" class="btn btn-secondary" onclick="window.print()"><i class="bi bi-printer" aria-hidden="true"></i> Print</button>
+        @if (isAdmin)
+        {
+            <a asp-action="Edit" asp-route-id="@Model.VisitId" class="btn btn-secondary"><i class="bi bi-pencil" aria-hidden="true"></i> Edit</a>
+            <form asp-action="Delete" asp-route-id="@Model.VisitId" method="post" class="m-0"
+                  data-confirm="The visit record for @patientName on @Ui.Date(visitAt) will be deleted. Patients and doctors will no longer see it."
+                  data-confirm-title="Delete this visit record?" data-confirm-ok="Delete record">
+                <button class="btn btn-outline-danger"><i class="bi bi-trash" aria-hidden="true"></i> Delete</button>
+            </form>
+        }
     </div>
+</div>
 
-    @if (User.IsInRole("Admin"))
+<div class="row g-4">
+    <div class="col-lg-8">
+        <section class="card-clean h-100" aria-labelledby="sec-notes">
+            <h2 class="section-title" id="sec-notes">Doctor's notes</h2>
+            <dl class="detail-grid">
+                <div class="is-wide"><dt>Symptoms</dt><dd class="record-text">@Text(Model.Symptoms)</dd></div>
+                <div class="is-wide"><dt>Diagnosis</dt><dd class="record-text">@Text(Model.Diagnosis)</dd></div>
+                <div class="is-wide"><dt>Treatment</dt><dd class="record-text">@Text(Model.Treatment)</dd></div>
+                <div class="is-wide"><dt>Other notes</dt><dd class="record-text">@Text(Model.Notes, "None")</dd></div>
+            </dl>
+        </section>
+    </div>
+    <div class="col-lg-4">
+        <section class="card-clean @(Model.FollowUpDate.HasValue ? "card-feature" : "") mb-4" aria-labelledby="sec-follow">
+            <h2 class="section-title" id="sec-follow">Follow-up</h2>
+            @if (Model.FollowUpDate.HasValue)
+            {
+                <p class="h4 mb-1">@Ui.DayDate(Model.FollowUpDate.Value)</p>
+                @if (isPatient)
+                {
+                    <a class="btn btn-primary btn-sm mt-2" asp-controller="Appointments" asp-action="Book">Book follow-up</a>
+                }
+            }
+            else
+            {
+                <p class="mb-0 text-muted">No follow-up visit needed.</p>
+            }
+        </section>
+        <section class="card-clean" aria-labelledby="sec-visit">
+            <h2 class="section-title" id="sec-visit">Visit details</h2>
+            <dl class="detail-grid">
+                @if (!isPatient)
+                {
+                    <div class="is-wide"><dt>Patient</dt><dd>@patientName <span class="cell-sub">@Model.PatientId</span></dd></div>
+                }
+                <div class="is-wide"><dt>Doctor</dt><dd>@doctorName</dd></div>
+                <div><dt>Booking</dt><dd>@(Model.AppointmentId ?? "Walk-in")</dd></div>
+                <div><dt>Record no.</dt><dd>@Model.VisitId</dd></div>
+            </dl>
+        </section>
+    </div>
+</div>
+
+<section class="card-clean card-table mt-4" aria-labelledby="sec-rx">
+    <h2 class="section-title px-4 pt-4" id="sec-rx">Medicines prescribed</h2>
+    @if (Model.Prescriptions.Count == 0)
     {
-        <a asp-controller="MedicalVisit"
-           asp-action="Edit"
-           asp-route-id="@Model.VisitId"
-           class="btn btn-warning">
-            Edit Record
-        </a>
+        <div class="empty-state is-compact">
+            <div class="empty-icon" aria-hidden="true"><i class="bi bi-capsule"></i></div>
+            <div class="empty-title">No medicines were prescribed</div>
+        </div>
     }
-
-    @if (User.IsInRole("Admin"))
+    else
     {
-        <a asp-controller="MedicalVisit"
-           asp-action="Delete"
-           asp-route-id="@Model.VisitId"
-           class="btn btn-danger">
-            Delete Record
-        </a>
+        <table class="table table-stack">
+            <thead><tr><th scope="col">Medicine</th><th scope="col">Dose</th><th scope="col">How often</th><th scope="col">For</th><th scope="col">Quantity</th><th scope="col">Instructions</th></tr></thead>
+            <tbody>
+                @foreach (var rx in Model.Prescriptions)
+                {
+                    <tr>
+                        <td data-label="Medicine"><strong>@(rx.Drug?.DrugName ?? rx.DrugId)</strong></td>
+                        <td data-label="Dose">@rx.Dosage</td>
+                        <td data-label="How often">@rx.Frequency</td>
+                        <td data-label="For">@(rx.DurationDays.HasValue ? $"{rx.DurationDays} {(rx.DurationDays == 1 ? "day" : "days")}" : "-")</td>
+                        <td data-label="Quantity">@rx.Quantity</td>
+                        <td data-label="Instructions">@(string.IsNullOrWhiteSpace(rx.Instructions) ? "-" : rx.Instructions)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
     }
-
-    <br />
-
-    <a asp-controller="MedicalVisit"
-       asp-action="MyRecords"
-       class="btn btn-secondary">
-        Back to Records
-    </a>
-}
+</section>

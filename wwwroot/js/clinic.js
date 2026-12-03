@@ -12,6 +12,10 @@
 //   Clinic.fmtTime('14:30')             "2:30 PM"  (same format as Ui.Time in C#)
 //   Clinic.statusBadge('NoShow')        <span class="status-badge status-noshow">No-show</span>
 //
+// Markup-only helpers (no page script needed):
+//   [data-password-toggle]   Show / Hide button inside .password-field
+//   [data-list-filter], [data-list-group]   instant search / group tabs over table rows
+//
 // Plain (non-AJAX) forms get two behaviours for free:
 //   data-confirm="message" on a form or submit button  -> confirmation modal first
 //     optional: data-confirm-title, data-confirm-ok (button text), data-confirm-danger="false"
@@ -282,6 +286,41 @@ $(function () {
         });
     });
 
+    // Show / Hide for password inputs:
+    // <div class="password-field"><input type="password"><button data-password-toggle>Show</button></div>
+    $(document).on('click', '[data-password-toggle]', function () {
+        const $input = $(this).closest('.password-field').find('input').first();
+        const show = $input.attr('type') === 'password';
+        $input.attr('type', show ? 'text' : 'password');
+        $(this).text(show ? 'Hide' : 'Show').attr('aria-pressed', show ? 'true' : 'false');
+    });
+
+    // Instant list filter (no page reload):
+    //   <input data-list-filter="#users-table tbody tr">       text search over each row's text
+    //   <button data-list-group="Doctor" data-list-target="#users-table tbody tr">  matches row[data-group]
+    //   rows hidden by either filter stay hidden; [data-list-empty] shows when nothing matches.
+    function applyListFilter(rowsSelector) {
+        const $rows = $(rowsSelector);
+        const text = ($('[data-list-filter="' + rowsSelector + '"]').val() || '').toString().trim().toLowerCase();
+        const group = $('[data-list-target="' + rowsSelector + '"].active').attr('data-list-group') || '';
+        let shown = 0;
+        $rows.each(function () {
+            const okText = !text || $(this).text().toLowerCase().indexOf(text) >= 0;
+            const okGroup = !group || $(this).attr('data-group') === group;
+            $(this).toggle(okText && okGroup);
+            if (okText && okGroup) shown++;
+        });
+        $('[data-list-empty="' + rowsSelector + '"]').prop('hidden', shown > 0);
+        $('[data-list-count="' + rowsSelector + '"]').text(shown);
+    }
+    $(document).on('input', '[data-list-filter]', function () { applyListFilter($(this).attr('data-list-filter')); });
+    $(document).on('click', '[data-list-group]', function () {
+        const target = $(this).attr('data-list-target');
+        $('[data-list-target="' + target + '"]').removeClass('active').attr('aria-pressed', 'false');
+        $(this).addClass('active').attr('aria-pressed', 'true');
+        applyListFilter(target);
+    });
+
     // Coming back with the browser's Back button must not leave buttons spinning
     $(window).on('pageshow', function () {
         $('.btn.is-busy').each(function () { Clinic.busy($(this), false); });
@@ -297,3 +336,16 @@ $(function () {
         Clinic.toast($(this).attr('data-toast'), $(this).attr('data-toast-ok') !== 'false');
     });
 });
+
+// Phone fields: people type "012-345 6789", but the server only accepts digits (and a leading +).
+// Remove spaces and dashes when the field is left and just before the form is checked/sent.
+(function () {
+    function tidy(input) { if (input.value) input.value = input.value.replace(/[\s-]/g, ''); }
+    document.addEventListener('change', function (e) {
+        if (e.target.matches && e.target.matches('input[type="tel"]')) tidy(e.target);
+    }, true);
+    document.addEventListener('submit', function (e) {
+        e.target.querySelectorAll('input[type="tel"]').forEach(tidy);
+    }, true);
+    document.querySelectorAll('form input[type="tel"]').forEach(tidy);   // values from the database
+})();

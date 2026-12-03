@@ -83,6 +83,10 @@ namespace ClinicSystem.Models.ViewModels.AdminVM
         public string? Address { get; set; }
 
         // Doctors
+        // Checked in UsersManagementController.Add (required for doctors only)
+        [Display(Name = "Specialisation*")]
+        public string? SpecialisationId { get; set; }
+
         [Display(Name = "Qualifications*")]
         [Required(ErrorMessage = "Qualifications is required and at least one qualification.")]
         public List<string> Qualifications { get; set; } = new();

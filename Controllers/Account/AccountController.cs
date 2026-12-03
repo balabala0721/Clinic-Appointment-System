@@ -112,21 +112,61 @@ namespace ClinicSystem.Controllers.Account
             await context.SaveChangesAsync();
 
             // Redirect to Login page
+            TempData["Success"] = "Your account is ready. Log in with your email and password.";
             return RedirectToAction("Login");
         }
 
         // GET: /Account/Login Login page
         [HttpGet]
-        public IActionResult Login()
+        public IActionResult Login(string? returnUrl = null)
         {
+            // Already signed in: go straight to the dashboard instead of showing the form again
+            if (User.Identity?.IsAuthenticated == true)
+                return RedirectToAction("Index", "Dashboard");
+
+            ViewData["ReturnUrl"] = returnUrl;
             return View();
+        }
+
+        // POST: /Account/Logout Sign out and go back to the login page
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Logout()
+        {
+            await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+            TempData["Success"] = "You have logged out.";
+            return RedirectToAction("Login");
+        }
+
+        // GET: /Account/AccessDenied Shown when a signed-in user opens a page their role can't use
+        [HttpGet]
+        public IActionResult AccessDenied()
+        {
+            Response.StatusCode = StatusCodes.Status403Forbidden;
+            return View();
+        }
+
+        // A stored value that is not a real hash (e.g. an old demo placeholder) counts as a wrong
+        // password instead of crashing the login page.
+        private static bool PasswordMatches(PasswordHasher<User> hasher, User user, string? password)
+        {
+            if (string.IsNullOrEmpty(password) || string.IsNullOrWhiteSpace(user.PasswordHash)) return false;
+            try
+            {
+                return hasher.VerifyHashedPassword(user, user.PasswordHash, password) != PasswordVerificationResult.Failed;
+            }
+            catch (FormatException)
+            {
+                return false;
+            }
         }
 
         // POST: /Account/Login Authenticate user and sign in
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Login(AccLoginVM vm)
+        public async Task<IActionResult> Login(AccLoginVM vm, string? returnUrl = null)
         {
+            ViewData["ReturnUrl"] = returnUrl;
             // Validate the input model 
             var user =  await context.Users.FirstOrDefaultAsync(u => u.Email == vm.Email);
             var hasher = new PasswordHasher<User>();
@@ -139,12 +179,12 @@ namespace ClinicSystem.Controllers.Account
             {
                 ModelState.AddModelError("Email", "Account is not active");
             }
-            else if (hasher.VerifyHashedPassword(user, user.PasswordHash, vm.Password) == PasswordVerificationResult.Failed)
+            else if (!PasswordMatches(hasher, user, vm.Password))
             {
                 ModelState.AddModelError("Password", "Invalid password");
             }
 
-            if (!ModelState.IsValid)
+            if (!ModelState.IsValid || user == null)
             {
                 return View(vm);
             }
@@ -163,7 +203,10 @@ namespace ClinicSystem.Controllers.Account
 
             await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, principal);
 
-            return RedirectToAction("Index", "Home");
+            // Back to the page the user was trying to open, otherwise their dashboard
+            if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))
+                return LocalRedirect(returnUrl);
+            return RedirectToAction("Index", "Dashboard");
         }
     }
 }

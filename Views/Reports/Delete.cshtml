@@ -1,31 +1,20 @@
 @model ClinicSystem.Models.Entities.GeneratedReportHistory
-
+@* Confirmation page for Reports/Delete/{id} (History asks in a dialog instead). *@
 @{
-    ViewData["Title"] = "Delete Report";
+    ViewData["Title"] = "Delete report";
 }
 
-<div class="container mt-4">
-    <h2>Delete Report History</h2>
-
-    <div class="alert alert-warning">
-        Are you sure you want to delete this report history record?
-    </div>
-
-    <dl class="row">
-        <dt class="col-sm-3">Report ID</dt>
-        <dd class="col-sm-9">@Model.ReportId</dd>
-
-        <dt class="col-sm-3">Report Type</dt>
-        <dd class="col-sm-9">@Model.ReportType</dd>
-
-        <dt class="col-sm-3">Generated Date</dt>
-        <dd class="col-sm-9">@Model.GeneratedDateTime.ToString("dd/MM/yyyy HH:mm")</dd>
+<div class="card-clean dialog-card">
+    <h1 class="h4">Delete this report?</h1>
+    <p class="text-muted">It will be removed from your report history. You can always create it again.</p>
+    <dl class="summary-list mb-4">
+        <dt>Report</dt><dd>@ReportInfo.Name(Model.ReportType)</dd>
+        <dt>Period</dt><dd>@ReportInfo.Period(Model.StartDate, Model.EndDate)</dd>
+        <dt>Created</dt><dd>@Ui.DateTimeText(Model.GeneratedDateTime)</dd>
     </dl>
-
-    <form asp-action="Delete" asp-route-id="@Model.ReportId" method="post">
-        @Html.AntiForgeryToken()
+    <form asp-action="Delete" asp-route-id="@Model.ReportId" method="post" class="d-flex flex-wrap gap-2 m-0">
         <input type="hidden" asp-for="ReportId" />
-        <button type="submit" class="btn btn-danger">Delete</button>
-        <a asp-action="History" class="btn btn-secondary">Cancel</a>
+        <button type="submit" class="btn btn-danger" data-busy-text="Deleting...">Delete report</button>
+        <a asp-action="History" class="btn btn-secondary">Keep it</a>
     </form>
 </div>

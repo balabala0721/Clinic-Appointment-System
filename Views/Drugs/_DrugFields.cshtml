@@ -1,0 +1,55 @@
+@model ClinicSystem.Models.Entities.Drug
+@* Fields shared by Drugs/Create and Drugs/Edit. Names match the Drug entity the controller binds. *@
+<section class="form-section" aria-labelledby="sec-drug">
+    <h2 class="form-section-title" id="sec-drug">About the drug</h2>
+    <p class="form-section-hint">Doctors see this when they look up a medicine.</p>
+    <div class="row g-3">
+        <div class="col-md-7">
+            <label asp-for="DrugName" class="form-label">Drug name</label>
+            <input asp-for="DrugName" class="form-control" placeholder="e.g. Paracetamol 500mg" />
+            <span asp-validation-for="DrugName" class="small"></span>
+        </div>
+        <div class="col-md-5">
+            <label asp-for="DrugCategory" class="form-label">Category</label>
+            <select asp-for="DrugCategory" class="form-select">
+                @foreach (var c in Enum.GetValues<DrugCategory>())
+                {
+                    <option value="@c">@Ui.Humanize(c)</option>
+                }
+            </select>
+            <span asp-validation-for="DrugCategory" class="small"></span>
+        </div>
+        <div class="col-md-6">
+            <label asp-for="MedicalUses" class="form-label">Used for</label>
+            <textarea asp-for="MedicalUses" class="form-control" rows="3" maxlength="255" placeholder="e.g. Fever, mild to moderate pain"></textarea>
+            <span asp-validation-for="MedicalUses" class="small"></span>
+        </div>
+        <div class="col-md-6">
+            <label asp-for="Description" class="form-label">Description</label>
+            <textarea asp-for="Description" class="form-control" rows="3" maxlength="500" placeholder="Form, strength, important warnings"></textarea>
+            <span asp-validation-for="Description" class="small"></span>
+        </div>
+    </div>
+</section>
+
+<section class="form-section" aria-labelledby="sec-stock">
+    <h2 class="form-section-title" id="sec-stock">Price and stock</h2>
+    <p class="form-section-hint">The drug shows as <strong>Low stock</strong> when the amount in stock drops below the minimum.</p>
+    <div class="row g-3">
+        <div class="col-sm-4">
+            <label asp-for="UnitPrice" class="form-label">Price per unit (RM)</label>
+            <input asp-for="UnitPrice" type="number" step="0.01" min="0.01" class="form-control" inputmode="decimal" placeholder="0.00" />
+            <span asp-validation-for="UnitPrice" class="small"></span>
+        </div>
+        <div class="col-sm-4">
+            <label asp-for="StockQuantity" class="form-label">Units in stock</label>
+            <input asp-for="StockQuantity" type="number" min="0" max="9999" class="form-control" inputmode="numeric" />
+            <span asp-validation-for="StockQuantity" class="small"></span>
+        </div>
+        <div class="col-sm-4">
+            <label asp-for="MinStockLevel" class="form-label">Minimum stock</label>
+            <input asp-for="MinStockLevel" type="number" min="0" class="form-control" inputmode="numeric" />
+            <span asp-validation-for="MinStockLevel" class="small"></span>
+        </div>
+    </div>
+</section>

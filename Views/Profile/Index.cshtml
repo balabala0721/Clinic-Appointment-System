@@ -1,36 +1,95 @@
-﻿@model ClinicSystem.Models.Account.Patient
+﻿@model ClinicSystem.Models.ViewModels.AccVM.ProfileVM
+@using Microsoft.AspNetCore.Html
+@* "My profile" - read-only details of the signed-in user (ProfileController). *@
+@{
+    ViewData["Title"] = "My profile";
+    var u = Model.User;
+    var p = Model.Patient;
+    var d = Model.Doctor;
+    var roleLabel = AppNav.RoleLabel(AppNav.RoleOf(User));
 
-<div class="container">
-    <h2 class="fw-semibold mb-1">Profile</h2>
-    <p class="text-body-secondary mb-4">View your profile information below.</p>
-    <div class="card shadow-sm border rounded-3 mb-4">
-        <div class="card-body p-4">
-            <div class="row g-3">
-                <div class="col-md-6">
-                    <label class="form-label fw-semibold">Full Name</label>
-                    <p class="form-control-plaintext">@Model.User.FullName</p>
-                </div>
-                <div class="col-md-6">
-                    <label class="form-label fw-semibold">Email</label>
-                    <p class="form-control-plaintext">@Model.User.Email</p>
-                </div>
-                <div class="col-md-6">
-                    <label class="form-label fw-semibold">ID Type</label>
-                    <p class="form-control-plaintext">@Model.IdType</p>
-                </div>
-                <div class="col-md-6">
-                    <label class="form-label fw-semibold">ID Number</label>
-                    <p class="form-control-plaintext">@Model.IdNumber</p>
-                </div>
-                <div class="col-md-6">
-                    <label class="form-label fw-semibold">Nationality</label>
-                    <p class="form-control-plaintext">@Model.Nationality</p>
-                </div>
-                <div class="col-md-6">
-                    <label class="form-label fw-semibold">Gender</label>
-                    <p class="form-control-plaintext">@Model.Gender</p>
-                </div>
-            </div>
+    // Shows "Not given" in a muted style for empty values
+    IHtmlContent Val(string? s) => string.IsNullOrWhiteSpace(s)
+        ? new HtmlString("<span class=\"text-placeholder\">Not given</span>")
+        : new HtmlString(System.Net.WebUtility.HtmlEncode(s));
+}
+
+<div class="page-header">
+    <div>
+        <h1>My profile</h1>
+        <p class="page-subtitle">The details the clinic has on file for you.</p>
+    </div>
+</div>
+
+<div class="identity">
+    <span class="avatar" aria-hidden="true">@Ui.Initials(u.FullName)</span>
+    <div class="min-w-0">
+        <p class="identity-name">@u.FullName</p>
+        <div class="identity-sub">
+            @roleLabel @if (d?.Specialisation != null) { <text>&middot; @d.Specialisation.Name</text> }
+            &middot; member since @Ui.Date(u.CreatedAt)
         </div>
     </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <section class="card-clean h-100" aria-labelledby="sec-contact">
+            <h2 class="section-title" id="sec-contact">Contact</h2>
+            <dl class="detail-grid">
+                <div><dt>Email</dt><dd>@u.Email</dd></div>
+                <div><dt>Phone</dt><dd>@Val(u.PhoneNo)</dd></div>
+                @if (p != null)
+                {
+                    <div class="is-wide"><dt>Address</dt><dd>@Val(p.Address)</dd></div>
+                    <div><dt>Emergency contact</dt><dd>@Val(p.EmergencyContactName)</dd></div>
+                    <div><dt>Emergency phone</dt><dd>@Val(p.EmergencyContactPhone)</dd></div>
+                }
+            </dl>
+        </section>
+    </div>
+
+    @if (p != null)
+    {
+        <div class="col-lg-6">
+            <section class="card-clean h-100" aria-labelledby="sec-personal">
+                <h2 class="section-title" id="sec-personal">Personal details</h2>
+                <dl class="detail-grid">
+                    <div><dt>@(p.IdType == ClinicSystem.Models.Account.IdType.Passport ? "Passport number" : "IC number")</dt><dd>@p.IdNumber</dd></div>
+                    <div><dt>Date of birth</dt><dd>@Val(p.DateOfBirth.HasValue ? Ui.Date(p.DateOfBirth.Value) : null)</dd></div>
+                    <div><dt>Gender</dt><dd>@Val(p.Gender?.ToString())</dd></div>
+                    <div><dt>Nationality</dt><dd>@Val(p.Nationality?.ToString())</dd></div>
+                    <div><dt>Patient ID</dt><dd>@p.PatientId</dd></div>
+                </dl>
+            </section>
+        </div>
+    }
+
+    @if (d != null)
+    {
+        var qualifications = (d.Qualifications ?? "").Split(new[] { ';', ',' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        <div class="col-lg-6">
+            <section class="card-clean h-100" aria-labelledby="sec-pro">
+                <h2 class="section-title" id="sec-pro">Professional details</h2>
+                <dl class="detail-grid">
+                    <div><dt>Specialisation</dt><dd>@Val(d.Specialisation?.Name)</dd></div>
+                    <div><dt>Experience</dt><dd>@d.YearsOfExperience @(d.YearsOfExperience == 1 ? "year" : "years")</dd></div>
+                    <div><dt>Consultation fee</dt><dd>@Ui.Money(d.ConsultationFee)</dd></div>
+                    <div class="is-wide">
+                        <dt>Qualifications</dt>
+                        <dd>
+                            @if (qualifications.Length == 0) { @Val(null) }
+                            else { <ul class="mb-0 ps-3">@foreach (var q in qualifications) { <li>@q</li> }</ul> }
+                        </dd>
+                    </div>
+                    <div class="is-wide"><dt>About me</dt><dd class="record-text">@Val(d.Bio)</dd></div>
+                </dl>
+            </section>
+        </div>
+    }
+</div>
+
+<div class="alert alert-info mt-4" role="note">
+    <i class="bi bi-info-circle" aria-hidden="true"></i>
+    <div>Something wrong or out of date? @(User.IsInRole(Roles.Admin) ? "Change it under Users." : "Please tell the clinic front desk and they will update it for you.")</div>
 </div>
