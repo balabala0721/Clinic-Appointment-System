@@ -1,75 +1,101 @@
 ﻿@model IEnumerable<ClinicSystem.Models.Entities.GeneratedReportHistory>
-
+@* All reports the user has created. Tick rows to download them together (ZIP) or delete them;
+   the bar with those buttons appears once something is ticked. *@
 @{
-    ViewData["Title"] = "Report History";
+    ViewData["Title"] = "Report history";
+    var reports = Model?.ToList() ?? new();
 }
 
-<div class="container mt-4">
-    <h2>Report History</h2>
+<a asp-action="Index" class="back-link"><i class="bi bi-arrow-left" aria-hidden="true"></i> Reports</a>
+<div class="page-header">
+    <div>
+        <h1>Report history</h1>
+        <p class="page-subtitle">Every report you have created. Open one to see it again or download it.</p>
+    </div>
+    <div class="page-actions">
+        <a asp-action="Generate" class="btn btn-primary"><i class="bi bi-plus-lg" aria-hidden="true"></i> New report</a>
+    </div>
+</div>
 
-    <form asp-action="DownloadSelected" method="post">
-        @Html.AntiForgeryToken()
-
-        @if (Model != null && Model.Any())
-        {
-            <div class="mb-3">
-                <button type="submit" class="btn btn-success">Download Selected as ZIP</button>
-                <button type="submit"
-                        formaction="@Url.Action("DeleteSelected", "Reports")"
-                        class="btn btn-danger ms-2"
-                        onclick="return confirm('Delete the selected report history records?');">
-                    Delete Selected
-                </button>
-            </div>
-        }
-
-        <table class="table table-bordered table-hover">
-            <thead class="table-light">
+@if (reports.Count == 0)
+{
+    <div class="card-clean">
+        <div class="empty-state">
+            <div class="empty-icon" aria-hidden="true"><i class="bi bi-clock-history"></i></div>
+            <div class="empty-title">No reports yet</div>
+            <p class="empty-text">Reports you create are kept here so you can open them again.</p>
+            <a asp-action="Generate" class="btn btn-primary">Create a report</a>
+        </div>
+    </div>
+}
+else
+{
+    <form asp-action="DownloadSelected" method="post" id="history-form" class="card-clean card-table">
+        <div class="bulk-bar" data-bulk-bar hidden>
+            <span class="bulk-count" aria-live="polite"><span data-bulk-count>0</span> selected</span>
+            <button type="submit" class="btn btn-secondary btn-sm" data-no-busy><i class="bi bi-file-zip" aria-hidden="true"></i> Download as ZIP</button>
+            <button type="submit" formaction="@Url.Action("DeleteSelected", "Reports")" class="btn btn-outline-danger btn-sm"
+                    data-confirm="The selected reports will be removed from your history." data-confirm-title="Delete the selected reports?" data-confirm-ok="Delete reports">
+                <i class="bi bi-trash" aria-hidden="true"></i> Delete
+            </button>
+        </div>
+        <table class="table table-stack">
+            <thead>
                 <tr>
-                    <th><input type="checkbox" id="selectAllReports" aria-label="Select all reports" /></th>
-                    <th>Report ID</th>
-                    <th>Report Type</th>
-                    <th>Generated Date</th>
-                    <th>Action</th>
+                    <th scope="col" style="width:1%"><input type="checkbox" class="form-check-input" data-select-all aria-label="Select all reports" /></th>
+                    <th scope="col">Report</th>
+                    <th scope="col">Period</th>
+                    <th scope="col">Created</th>
+                    <th scope="col" class="actions"><span class="visually-hidden">Actions</span></th>
                 </tr>
             </thead>
             <tbody>
-                @if (Model != null && Model.Any())
+                @foreach (var r in reports)
                 {
-                    @foreach (var report in Model)
-                    {
-                        <tr>
-                            <td><input type="checkbox" name="ids" value="@report.ReportId" aria-label="Select report @report.ReportId" /></td>
-                            <td>@report.ReportId</td>
-                            <td>@report.ReportType</td>
-                            <td>@report.GeneratedDateTime.ToString("dd/MM/yyyy HH:mm")</td>
-                            <td>
-                                <a asp-action="ViewReport" asp-route-id="@report.ReportId" class="btn btn-info btn-sm">Details</a>
-                                <a asp-action="Edit" asp-route-id="@report.ReportId" class="btn btn-warning btn-sm ms-1">Update</a>
-                                <a asp-action="Delete" asp-route-id="@report.ReportId" class="btn btn-danger btn-sm ms-1">Delete</a>
-                            </td>
-                        </tr>
-                    }
-                }
-                else
-                {
+                    var name = ReportInfo.Name(r.ReportType);
                     <tr>
-                        <td colspan="5" class="text-center">No report history available.</td>
+                        <td><input type="checkbox" class="form-check-input" name="ids" value="@r.ReportId" aria-label="Select @name from @Ui.DateTimeText(r.GeneratedDateTime)" /></td>
+                        <td data-label="Report"><a asp-action="ViewReport" asp-route-id="@r.ReportId" class="row-link">@name</a><span class="cell-sub">@r.ReportId</span></td>
+                        <td data-label="Period">@ReportInfo.Period(r.StartDate, r.EndDate)</td>
+                        <td data-label="Created">@Ui.DateTimeText(r.GeneratedDateTime)</td>
+                        <td class="actions">
+                            <div class="d-inline-flex gap-2">
+                                <a asp-action="ViewReport" asp-route-id="@r.ReportId" class="btn btn-secondary btn-sm">Open</a>
+                                <a asp-action="Download" asp-route-id="@r.ReportId" class="btn btn-secondary btn-sm btn-icon" title="Download PDF" aria-label="Download @name as PDF"><i class="bi bi-download" aria-hidden="true"></i></a>
+                                <a asp-action="Edit" asp-route-id="@r.ReportId" class="btn btn-secondary btn-sm btn-icon" title="Change settings" aria-label="Change settings of @name"><i class="bi bi-sliders" aria-hidden="true"></i></a>
+                                <button type="submit" formaction="@Url.Action("Delete", "Reports", new { id = r.ReportId })"
+                                        class="btn btn-outline-danger btn-sm btn-icon" title="Delete" aria-label="Delete @name"
+                                        data-confirm="@name (@ReportInfo.Period(r.StartDate, r.EndDate)) will be removed from your history."
+                                        data-confirm-title="Delete this report?" data-confirm-ok="Delete report">
+                                    <i class="bi bi-trash" aria-hidden="true"></i>
+                                </button>
+                            </div>
+                        </td>
                     </tr>
                 }
             </tbody>
         </table>
     </form>
-
-    <a asp-action="Index" class="btn btn-secondary">Back</a>
-</div>
+}
 
 @section Scripts {
     <script>
-        document.getElementById('selectAllReports')?.addEventListener('change', function () {
-            document.querySelectorAll('input[name="ids"]').forEach(checkbox => {
-                checkbox.checked = this.checked;
-            });
-        });
+        // Select-all box and the selection bar
+        (function () {
+            const form = document.getElementById('history-form');
+            if (!form) return;
+            const boxes = () => form.querySelectorAll('input[name="ids"]');
+            const all = form.querySelector('[data-select-all]');
+            const bar = form.querySelector('[data-bulk-bar]');
+            function update() {
+                const n = Array.from(boxes()).filter(b => b.checked).length;
+                bar.hidden = n === 0;
+                form.querySelector('[data-bulk-count]').textContent = n;
+                all.checked = n > 0 && n === boxes().length;
+                all.indeterminate = n > 0 && n < boxes().length;
+            }
+            all.addEventListener('change', function () { boxes().forEach(b => b.checked = all.checked); update(); });
+            form.addEventListener('change', function (e) { if (e.target.name === 'ids') update(); });
+        })();
     </script>
 }

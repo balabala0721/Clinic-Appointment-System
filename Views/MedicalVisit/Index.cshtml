@@ -1,103 +1,103 @@
 ﻿@model List<ClinicSystem.Models.Entities.MedicalVisit>
-
+@* Medical visit records. Same view for MedicalVisit/Index (admin, all records) and
+   MedicalVisit/MyRecords (doctor: their patients, patient: their own visits). *@
 @{
-    ViewData["Title"] = "Medical Visit Records";
+    var isAdmin = User.IsInRole(Roles.Admin);
+    var isDoctor = User.IsInRole(Roles.Doctor);
+    var isPatient = User.IsInRole(Roles.Patient);
+    ViewData["Title"] = isPatient ? "My medical records" : "Medical records";
+    var records = (Model ?? new()).OrderByDescending(r => r.VisitDate).ToList();
+    const string rows = "#records-table tbody tr";
 }
 
-<h2>Medical Visit Records</h2>
+<div class="page-header">
+    <div>
+        <h1>@ViewData["Title"]</h1>
+        <p class="page-subtitle">
+            @(isPatient ? "Your visits to the clinic - what the doctor found and advised."
+              : isDoctor ? "Visits you have seen, newest first."
+              : "Every visit recorded at the clinic, newest first.")
+        </p>
+    </div>
+    @if (isAdmin)
+    {
+        <div class="page-actions">
+            <a asp-action="Create" class="btn btn-primary"><i class="bi bi-plus-lg" aria-hidden="true"></i> Add visit record</a>
+        </div>
+    }
+</div>
 
-@if (User.IsInRole("Admin"))
+@if (records.Count == 0)
 {
-    <p>View and manage all medical visit records in the system.</p>
-}
-else if (User.IsInRole("Doctor"))
-{
-    <p>Review appointment records and fill in each patient's visit information.</p>
-}
-else if (User.IsInRole("Patient"))
-{
-    <p>View your own medical visit history.</p>
-}
-
-@if (Model == null || !Model.Any())
-{
-    <div class="alert alert-info">
-        No medical visit records found.
+    <div class="card-clean">
+        <div class="empty-state">
+            <div class="empty-icon" aria-hidden="true"><i class="bi bi-journal-medical"></i></div>
+            <div class="empty-title">No visit records yet</div>
+            <p class="empty-text">
+                @(isPatient ? "After you see a doctor, the visit notes will appear here."
+                  : isDoctor ? "Records of patients you have seen will appear here."
+                  : "Add a record after a patient has been seen.")
+            </p>
+            @if (isPatient)
+            {
+                <a class="btn btn-primary" asp-controller="Appointments" asp-action="Book">Book an appointment</a>
+            }
+            else if (isAdmin)
+            {
+                <a class="btn btn-primary" asp-action="Create">Add visit record</a>
+            }
+        </div>
     </div>
 }
 else
 {
-    <table class="table table-bordered table-striped">
-        <thead>
-            <tr>
-                <th>Visit ID</th>
-                <th>Patient ID</th>
-                <th>Doctor ID</th>
-                <th>Appointment Status</th>
-                <th>Visit Date</th>
-                <th>Diagnosis</th>
-                <th>Follow-up Date</th>
-                <th>Action</th>
-            </tr>
-        </thead>
+    @if (!isPatient)
+    {
+        <div class="filter-bar">
+            <div class="filter-field is-wide">
+                <label class="form-label" for="record-search">Search</label>
+                <input id="record-search" type="search" class="form-control" data-list-filter="@rows"
+                       placeholder="Patient, doctor or diagnosis" autocomplete="off" />
+            </div>
+        </div>
+    }
 
-        <tbody>
-            @foreach (var record in Model)
-            {
+    <div class="card-clean card-table">
+        <table class="table table-stack" id="records-table">
+            <thead>
                 <tr>
-                    <td>@record.VisitId</td>
-                    <td>@record.PatientId</td>
-                    <td>@record.DoctorId</td>
-                    <td>@(record.Appointment?.Status ?? "Walk-in")</td>
-                    <td>@record.VisitDate.ToString("dd/MM/yyyy")</td>
-                    <td>@(record.Diagnosis ?? "Not provided")</td>
-                    <td>
-                        @(record.FollowUpDate?.ToString("dd/MM/yyyy") ?? "None")
-                    </td>
-                    <td>
-                        <a asp-controller="MedicalVisit"
-                           asp-action="Details"
-                           asp-route-id="@record.VisitId"
-                           class="btn btn-primary btn-sm">
-                            Details
-                        </a>
-                        @if (User.IsInRole("Doctor"))
-                        {
-                            @if (record.Appointment == null ||
-                                record.Appointment.Status == AppointmentStatus.Confirmed ||
-                                record.Appointment.Status == AppointmentStatus.CheckedIn ||
-                                record.Appointment.Status == AppointmentStatus.Completed)
-                            {
-                                <a asp-controller="MedicalVisit"
-                                   asp-action="Fill"
-                                   asp-route-id="@record.VisitId"
-                                   class="btn btn-success btn-sm">
-                                    Fill / Update
-                                </a>
-                            }
-                            else
-                            {
-                                <span class="text-muted">Waiting for appointment confirmation</span>
-                            }
-                        }
-                        @if (User.IsInRole("Admin"))
-                        {
-                            <a asp-controller="MedicalVisit"
-                               asp-action="Edit"
-                               asp-route-id="@record.VisitId"
-                               class="btn btn-warning btn-sm">
-                                Edit
-                            </a>
-                            <a asp-controller="MedicalVisit"
-                               asp-action="Delete"
-                               asp-route-id="@record.VisitId"
-                               class="btn btn-danger btn-sm">
-                                Delete
-                            </a>
-                        }
-                    </td>
+                    <th scope="col">Visit date</th>
+                    @if (!isPatient) { <th scope="col">Patient</th> }
+                    @if (!isDoctor) { <th scope="col">Doctor</th> }
+                    <th scope="col">Diagnosis</th>
+                    <th scope="col">Follow-up</th>
+                    <th scope="col" class="actions"><span class="visually-hidden">Actions</span></th>
                 </tr>
-            }
-        </tbody>
-    </table>
+            </thead>
+            <tbody>
+                @foreach (var r in records)
+                {
+                    <tr>
+                        <td data-label="Visit date"><strong>@Ui.Date(ClinicClock.FromUtc(r.VisitDate))</strong><span class="cell-sub">@Ui.Time(ClinicClock.FromUtc(r.VisitDate))</span></td>
+                        @if (!isPatient)
+                        {
+                            <td data-label="Patient">@(r.Patient?.User?.FullName ?? r.PatientId)<span class="cell-sub">@r.PatientId</span></td>
+                        }
+                        @if (!isDoctor)
+                        {
+                            <td data-label="Doctor">@(r.Doctor?.User?.FullName ?? r.DoctorId)</td>
+                        }
+                        <td data-label="Diagnosis">@(string.IsNullOrWhiteSpace(r.Diagnosis) ? "Not recorded" : r.Diagnosis)</td>
+                        <td data-label="Follow-up">@(r.FollowUpDate.HasValue ? Ui.Date(r.FollowUpDate.Value) : "None")</td>
+                        <td class="actions">
+                            <a asp-action="Details" asp-route-id="@r.VisitId" class="btn btn-secondary btn-sm">Open</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        <div class="empty-state is-compact" data-list-empty="@rows" hidden>
+            <div class="empty-title">No records match your search</div>
+        </div>
+    </div>
 }

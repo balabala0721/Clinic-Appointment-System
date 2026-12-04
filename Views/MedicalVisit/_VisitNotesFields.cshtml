@@ -1,0 +1,30 @@
+@model ClinicSystem.Models.Entities.MedicalVisit
+@* The doctor's notes - shared by Create and Edit. Field names match the controllers' [Bind] lists. *@
+<div class="row g-3">
+    <div class="col-md-6">
+        <label asp-for="Symptoms" class="form-label">Symptoms</label>
+        <textarea asp-for="Symptoms" class="form-control" rows="4" placeholder="What the patient reported"></textarea>
+        <span asp-validation-for="Symptoms" class="small"></span>
+    </div>
+    <div class="col-md-6">
+        <label asp-for="Diagnosis" class="form-label">Diagnosis</label>
+        <textarea asp-for="Diagnosis" class="form-control" rows="4" placeholder="What the doctor found"></textarea>
+        <span asp-validation-for="Diagnosis" class="small"></span>
+    </div>
+    <div class="col-md-6">
+        <label asp-for="Treatment" class="form-label">Treatment</label>
+        <textarea asp-for="Treatment" class="form-control" rows="4" placeholder="Treatment given or advised"></textarea>
+        <span asp-validation-for="Treatment" class="small"></span>
+    </div>
+    <div class="col-md-6">
+        <label asp-for="Notes" class="form-label">Other notes <span class="optional">(optional)</span></label>
+        <textarea asp-for="Notes" class="form-control" rows="4"></textarea>
+        <span asp-validation-for="Notes" class="small"></span>
+    </div>
+    <div class="col-md-6">
+        <label asp-for="FollowUpDate" class="form-label">Follow-up visit <span class="optional">(optional)</span></label>
+        <input asp-for="FollowUpDate" type="date" class="form-control field-narrow" min="@ClinicClock.Today.ToString("yyyy-MM-dd")" aria-describedby="followup-hint" />
+        <div class="form-text" id="followup-hint">Leave empty if the patient does not need to come back.</div>
+        <span asp-validation-for="FollowUpDate" class="small"></span>
+    </div>
+</div>

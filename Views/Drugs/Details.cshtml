@@ -1,104 +1,74 @@
 ﻿@model ClinicSystem.Models.Entities.Drug
-
+@* One drug. Admin actions post straight from here after a confirmation dialog
+   (same POST endpoints the separate Activate / Deactivate / Delete pages use). *@
 @{
-    ViewData["Title"] = "Drug Details";
+    ViewData["Title"] = Model.DrugName;
+    var isAdmin = User.IsInRole(Roles.Admin);
+    var stockLabel = Model.StockStatus switch
+    {
+        StockStatus.OutOfStock => "None left",
+        StockStatus.LowStock => "Running low",
+        _ => "Enough in stock"
+    };
 }
 
-<div class="container mt-4">
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <h2>Drug Details</h2>
-
-        <a asp-action="Index" class="btn btn-secondary">
-            Back to Drug List
-        </a>
+<a asp-action="Index" class="back-link"><i class="bi bi-arrow-left" aria-hidden="true"></i> Drugs</a>
+<div class="page-header">
+    <div>
+        <h1>@Model.DrugName</h1>
+        <p class="page-subtitle">
+            @Ui.Humanize(Model.DrugCategory) · @Model.DrugID
+            @if (isAdmin && !Model.IsActive) { <text>· </text>@Ui.StatusBadge("Inactive") }
+        </p>
     </div>
-
-    <div class="card shadow-sm">
-        <div class="card-header bg-primary text-white">
-            <h5 class="mb-0">@Model.DrugName</h5>
-        </div>
-
-        <div class="card-body">
-            <dl class="row">
-                <dt class="col-sm-3">Drug ID</dt>
-                <dd class="col-sm-9">@Model.DrugID</dd>
-
-                <dt class="col-sm-3">Drug Name</dt>
-                <dd class="col-sm-9">@Model.DrugName</dd>
-
-                <dt class="col-sm-3">Category</dt>
-                <dd class="col-sm-9">@Model.DrugCategory</dd>
-
-                <dt class="col-sm-3">Description</dt>
-                <dd class="col-sm-9">@Model.Description</dd>
-
-                <dt class="col-sm-3">Medical Uses</dt>
-                <dd class="col-sm-9">@Model.MedicalUses</dd>
-
-                <dt class="col-sm-3">Unit Price</dt>
-                <dd class="col-sm-9">RM @Model.UnitPrice.ToString("F2")</dd>
-
-                <dt class="col-sm-3">Stock Quantity</dt>
-                <dd class="col-sm-9">@Model.StockQuantity</dd>
-
-                <dt class="col-sm-3">Minimum Stock Level</dt>
-                <dd class="col-sm-9">@Model.MinStockLevel</dd>
-
-                <dt class="col-sm-3">Stock Status</dt>
-                <dd class="col-sm-9">
-                    @if (Model.StockStatus == ClinicSystem.Models.Entities.StockStatus.InStock)
-                    {
-                        <span class="badge bg-success">In Stock</span>
-                    }
-                    else if (Model.StockStatus == ClinicSystem.Models.Entities.StockStatus.LowStock)
-                    {
-                        <span class="badge bg-warning text-dark">Low Stock</span>
-                    }
-                    else
-                    {
-                        <span class="badge bg-danger">Out of Stock</span>
-                    }
-                </dd>
-            </dl>
-            <hr />
-
-            @if (User.IsInRole("Admin"))
+    @if (isAdmin)
+    {
+        <div class="page-actions">
+            @if (Model.IsActive)
             {
-                <div class="d-flex gap-2">
-
-                    <a asp-action="Edit"
-                       asp-route-id="@Model.DrugID"
-                       class="btn btn-warning">
-                        <i class="bi bi-pencil-square"></i>
-                        Edit
-                    </a>
-
-                    @if (Model.IsActive)
-                    {
-                        <a asp-action="Deactivate"
-                           asp-route-id="@Model.DrugID"
-                           class="btn btn-danger">
-                            Deactivate
-                        </a>
-                    }
-                    else
-                    {
-                        <a asp-action="Activate"
-                           asp-route-id="@Model.DrugID"
-                           class="btn btn-success">
-                            Activate
-                        </a>
-                    }
-
-                    <a asp-action="Delete"
-                       asp-route-id="@Model.DrugID"
-                       class="btn btn-outline-danger">
-                        <i class="bi bi-trash"></i>
-                        Delete
-                    </a>
-
-                </div>
+                <form asp-action="Deactivate" asp-route-id="@Model.DrugID" method="post" class="m-0"
+                      data-confirm="Doctors will no longer be able to prescribe @Model.DrugName. Past prescriptions are kept, and you can make it available again later."
+                      data-confirm-title="Make this drug unavailable?" data-confirm-ok="Make unavailable">
+                    <button class="btn btn-secondary"><i class="bi bi-pause-circle" aria-hidden="true"></i> Make unavailable</button>
+                </form>
             }
+            else
+            {
+                <form asp-action="Activate" asp-route-id="@Model.DrugID" method="post" class="m-0"
+                      data-confirm="Doctors will be able to prescribe @Model.DrugName again."
+                      data-confirm-title="Make this drug available?" data-confirm-ok="Make available" data-confirm-danger="false">
+                    <button class="btn btn-secondary"><i class="bi bi-play-circle" aria-hidden="true"></i> Make available</button>
+                </form>
+            }
+            <form asp-action="Delete" asp-route-id="@Model.DrugID" method="post" class="m-0"
+                  data-confirm="@Model.DrugName will be removed for good. Drugs that were already prescribed can't be deleted - make them unavailable instead."
+                  data-confirm-title="Delete this drug?" data-confirm-ok="Delete drug">
+                <input type="hidden" name="DrugID" value="@Model.DrugID" />
+                <button class="btn btn-outline-danger"><i class="bi bi-trash" aria-hidden="true"></i> Delete</button>
+            </form>
+            <a asp-action="Edit" asp-route-id="@Model.DrugID" class="btn btn-primary"><i class="bi bi-pencil" aria-hidden="true"></i> Edit</a>
         </div>
-    </div>
+    }
 </div>
+
+<div class="stat-grid">
+    <div class="stat-card"><div class="stat-label">Price per unit</div><div class="stat-value">@Ui.Money(Model.UnitPrice)</div></div>
+    <div class="stat-card @(Model.StockStatus == StockStatus.OutOfStock ? "is-alert" : Model.StockStatus == StockStatus.LowStock ? "is-warn" : "")">
+        <div class="stat-label">Units in stock · @stockLabel</div><div class="stat-value">@Model.StockQuantity</div>
+    </div>
+    <div class="stat-card"><div class="stat-label">Minimum stock</div><div class="stat-value">@Model.MinStockLevel</div></div>
+</div>
+
+<section class="card-clean" aria-labelledby="sec-info">
+    <h2 class="section-title" id="sec-info">About this drug</h2>
+    <dl class="detail-grid">
+        <div class="is-wide"><dt>Used for</dt><dd class="record-text">@Model.MedicalUses</dd></div>
+        <div class="is-wide"><dt>Description</dt><dd class="record-text">@Model.Description</dd></div>
+        <div><dt>Category</dt><dd>@Ui.Humanize(Model.DrugCategory)</dd></div>
+        <div><dt>Stock level</dt><dd>@Ui.StatusBadge(Model.StockStatus.ToString())</dd></div>
+        @if (isAdmin)
+        {
+            <div><dt>Available to prescribe</dt><dd>@(Model.IsActive ? "Yes" : "No")</dd></div>
+        }
+    </dl>
+</section>

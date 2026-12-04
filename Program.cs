@@ -1,4 +1,4 @@
-using System.Security.Claims;
+﻿using System.Security.Claims;
 using System.Threading.RateLimiting;
 using ClinicSystem.Config;
 using ClinicSystem.Data;
@@ -64,10 +64,14 @@ var app = builder.Build();
 
 if (!app.Environment.IsDevelopment())
 {
-    app.UseExceptionHandler("/Home/Error");
+    app.UseExceptionHandler("/Status/500");
     app.UseHsts();
 }
 
+// Friendly pages for 404 and other error codes (StatusController + Views/Status/Index.cshtml)
+app.UseStatusCodePagesWithReExecute("/Status/{0}");
+
+app.UseHttpsRedirection();
 app.UseStaticFiles();
 app.UseRouting();
 app.UseAuthentication();
@@ -75,6 +79,8 @@ app.UseAuthorization();
 app.UseRateLimiter();
 
 app.MapControllerRoute(name: "default", pattern: "{controller=Account}/{action=Login}/{id?}");
+// Short links such as /Reports or /Profile open that section's Index page (instead of 404)
+app.MapControllerRoute(name: "section", pattern: "{controller}/{action=Index}/{id?}");
 
 // Development only: apply pending migrations without deleting existing database data, then add demo data.
 // In production, run Update-Database (or a migration script) deliberately instead.
@@ -89,8 +95,24 @@ if (app.Environment.IsDevelopment())
                 "No migrations found. In Package Manager Console run: Add-Migration InitialCreate");
 
         var known = db.Database.GetMigrations().ToHashSet();
+        // A brand-new database does not exist yet: HasTablesAsync would throw. MigrateAsync creates it below.
+        var databaseExists = await db.Database.GetService<IRelationalDatabaseCreator>().ExistsAsync();
         var applied = await db.Database.GetAppliedMigrationsAsync();
         var stale = applied.Where(m => !known.Contains(m)).ToList();
+
+        // The steps below record migrations as applied without running them. Only safe if the existing
+        // tables really match the current model - an older database (e.g. int IDs) must be rebuilt instead.
+        if (databaseExists && (stale.Count > 0 || !applied.Any())
+            && await db.Database.GetService<IRelationalDatabaseCreator>().HasTablesAsync())
+        {
+            var mismatches = await SchemaCheck.FindMismatchesAsync(db);
+            if (mismatches.Count > 0)
+                throw new InvalidOperationException(
+                    "The database was created by an older version of the app and its tables do not match the current code " +
+                    $"({mismatches.Count} differences, e.g. {string.Join("; ", mismatches.Take(5))}). Nothing was changed. " +
+                    "In development, delete the database and restart the app to recreate it with demo data " +
+                    "(Package Manager Console: Drop-Database, or SQL Server Object Explorer > Delete).");
+        }
 
         if (stale.Count > 0)
         {
@@ -162,7 +184,7 @@ if (app.Environment.IsDevelopment())
         if (!applied.Any())
         {
             var creator = db.Database.GetService<IRelationalDatabaseCreator>();
-            if (await creator.HasTablesAsync())
+            if (databaseExists && await creator.HasTablesAsync())
             {
                 var expectedTables = db.Model.GetEntityTypes()
                     .Where(entityType => entityType.GetViewName() is null)
@@ -227,7 +249,7 @@ if (app.Environment.IsDevelopment())
         // Some databases already contain the complete schema but have empty or partial migration history.
         // Treat that existing schema as migrated rather than replaying CREATE TABLE migrations.
         var reconciliationCreator = db.Database.GetService<IRelationalDatabaseCreator>();
-        if (await reconciliationCreator.HasTablesAsync())
+        if (databaseExists && await reconciliationCreator.HasTablesAsync())
         {
             var knownMigrations = db.Database.GetMigrations().ToArray();
             var existingTables = db.Model.GetEntityTypes()
@@ -280,7 +302,7 @@ if (app.Environment.IsDevelopment())
 
         await db.Database.MigrateAsync();
         await ReportViews.EnsureReportViewsAsync(db);
-        await DevDataSeeder.SeedAsync(db);      // TEMPORARY - remove with the test login
+        await DevDataSeeder.SeedAsync(db);      // TEMPORARY - remove with the test login (also gives demo accounts DevDataSeeder.DemoPassword)
     }
     catch (Exception ex)
     {

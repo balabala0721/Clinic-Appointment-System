@@ -223,7 +223,9 @@ public class ReportsController : Controller
         db.GeneratedReportHistories.Add(history);
         db.SaveChanges();
 
-        return RedirectToAction(nameof(History));
+        // Show the new report right away; it is also kept in History
+        TempData["Success"] = "Report created. It is also saved in your report history.";
+        return RedirectToAction(nameof(ViewReport), new { id = history.ReportId });
     }
 
     public IActionResult Download()

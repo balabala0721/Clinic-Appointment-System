@@ -1,65 +1,39 @@
 ﻿@model ClinicSystem.Models.Entities.GeneratedReportHistory
-
+@* A saved report's settings (Reports/Details/{id}). *@
 @{
-    ViewData["Title"] = "Report Details";
+    var name = ReportInfo.Name(Model.ReportType);
+    ViewData["Title"] = name;
+    var filters = new List<(string Label, string Value)>();
+    if (!string.IsNullOrEmpty(Model.AppointmentStatus)) filters.Add(("Status", Ui.StatusLabel(Model.AppointmentStatus)));
+    if (!string.IsNullOrEmpty(Model.AppointmentDoctorId)) filters.Add(("Doctor", Model.AppointmentDoctorId));
+    if (!string.IsNullOrEmpty(Model.AppointmentPatientId)) filters.Add(("Patient", Model.AppointmentPatientId));
+    if (!string.IsNullOrEmpty(Model.DrugCategory)) filters.Add(("Category", Ui.Humanize(Model.DrugCategory)));
+    if (!string.IsNullOrEmpty(Model.DrugStockAvailability)) filters.Add(("Stock level", Ui.Humanize(Model.DrugStockAvailability)));
+    if (!string.IsNullOrEmpty(Model.DrugMedicalUses)) filters.Add(("Used for", Model.DrugMedicalUses));
+    if (Model.DrugMinPrice.HasValue) filters.Add(("Price from", Ui.Money(Model.DrugMinPrice.Value)));
+    if (Model.DrugMaxPrice.HasValue) filters.Add(("Price to", Ui.Money(Model.DrugMaxPrice.Value)));
 }
 
-<div class="container mt-4">
-    <h2>Report Details</h2>
-
-    <div class="card shadow-sm mt-3">
-        <div class="card-body">
-            <p>
-                <strong>Report ID:</strong>
-                @Model.ReportId
-            </p>
-
-            <p>
-                <strong>Report Type:</strong>
-                @Model.ReportType
-            </p>
-
-            <p>
-                <strong>Generated Date:</strong>
-                @Model.GeneratedDateTime.ToString("dd/MM/yyyy HH:mm")
-            </p>
-
-            <p>
-                <strong>User ID:</strong>
-                @Model.UserId
-            </p>
-
-            <p>
-                <strong>Start Date:</strong>
-                @Model.StartDate.ToString("dd/MM/yyyy")
-            </p>
-
-            <p>
-                <strong>End Date:</strong>
-                @Model.EndDate.ToString("dd/MM/yyyy")
-            </p>
-
-            <a asp-action="ViewReport"
-               asp-route-id="@Model.ReportId"
-               class="btn btn-info">
-                View Report
-            </a>
-
-            <a asp-action="Edit"
-               asp-route-id="@Model.ReportId"
-               class="btn btn-warning ms-1">
-                Update
-            </a>
-
-            <a asp-action="Delete"
-               asp-route-id="@Model.ReportId"
-               class="btn btn-danger ms-1">
-                Delete
-            </a>
-
-            <a asp-action="History" class="btn btn-secondary ms-1">
-                Back to History
-            </a>
-        </div>
+<a asp-action="History" class="back-link"><i class="bi bi-arrow-left" aria-hidden="true"></i> Report history</a>
+<div class="page-header">
+    <div>
+        <h1>@name</h1>
+        <p class="page-subtitle">@ReportInfo.Description(Model.ReportType)</p>
+    </div>
+    <div class="page-actions">
+        <a asp-action="Edit" asp-route-id="@Model.ReportId" class="btn btn-secondary"><i class="bi bi-sliders" aria-hidden="true"></i> Change settings</a>
+        <a asp-action="ViewReport" asp-route-id="@Model.ReportId" class="btn btn-primary">Open report</a>
     </div>
 </div>
+
+<section class="card-clean">
+    <dl class="detail-grid">
+        <div><dt>Period</dt><dd>@ReportInfo.Period(Model.StartDate, Model.EndDate)</dd></div>
+        <div><dt>Created</dt><dd>@Ui.DateTimeText(Model.GeneratedDateTime)</dd></div>
+        <div><dt>Report no.</dt><dd>@Model.ReportId</dd></div>
+        <div class="is-wide">
+            <dt>Filters</dt>
+            <dd>@(filters.Count == 0 ? "None - everything in the period" : string.Join(" · ", filters.Select(f => $"{f.Label}: {f.Value}")))</dd>
+        </div>
+    </dl>
+</section>

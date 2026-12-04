@@ -1,111 +1,83 @@
 ﻿@model List<ClinicSystem.Models.Account.User>
-
+@* Admin: every account. Search and the role tabs filter instantly in the browser
+   (clinic.js data-list-filter / data-list-group). *@
+@using ClinicSystem.Models.Account
 @{
-    ViewData["Title"] = "Users List";
+    ViewData["Title"] = "Users";
+    var users = Model.OrderBy(u => u.Role).ThenBy(u => u.FullName).ToList();
+    const string rows = "#users-table tbody tr";
+    string RoleName(Role r) => r == Role.Admin ? "Administrator" : r.ToString();
 }
 
-<style>
-    .user-table {
-        table-layout: fixed;
-        min-width: 1100px;
-    }
-
-    .user-table td, .user-table th {
-        white-space: nowrap;
-    }
-
-    .user-table td.cell-truncate {
-        overflow: hidden;
-        text-overflow: ellipsis;
-    }
-</style>
-
-<div class="container-fluid my-4 px-4">
-    <div class="mb-3">
-        <a asp-action="Index" asp-controller="Home" class="text-decoration-none text-secondary fs-6 fw-medium d-inline-block mb-1 ms-0">﹤Back to Home Page</a>
-    </div>
-
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <div>
-            <h2 class="fw-semibold mb-0">Users Management</h2>
-            @if (Model.Count == 0)
-            {
-                <p class="text-body-secondary mb-0">@Model.Count user in total</p>
-            }
-            else
-            {
-                <p class="text-body-secondary mb-0">@Model.Count users in total</p>
-            }
-        </div>
-    </div>
-
+<div class="page-header">
     <div>
-        <div>
-            <a asp-action="Add" asp-controller="UsersManagement" class="btn btn-primary mb-3">+ Add User</a>
-        </div>
+        <h1>Users</h1>
+        <p class="page-subtitle">Patients, doctors and administrators who can log in.</p>
     </div>
-
-    <div class="card shadow-sm border rounded-3">
-        <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0 user-table">
-                <colgroup>
-                    <col style="width: 80px;" />
-                    <col style="width: 150px;" />
-                    <col style="width: 150px;" />
-                    <col style="width: 140px;" />
-                    <col style="width: 100px;" />
-                    <col style="width: 100px;" />
-                    <col style="width: 170px;" />
-                    <col style="width: 80px;" />
-                </colgroup>
-
-                <thead class="table-dark">
-                    <tr>
-                        <th>User Id</th>
-                        <th>Full Name</th>
-                        <th>Email</th>
-                        <th>Phone</th>
-                        <th>Role</th>
-                        <th>Status</th>
-                        <th>Created DateTime</th>
-                        <th>Actions</th>
-                    </tr>
-                </thead>
-
-                <tbody>
-                    @if (Model.Count == 0)
-                    {
-                        <tr>
-                            <td colspan="8" class="text-center">No users found.</td>
-                        </tr>
-                    }
-
-                    @foreach (var user in Model)
-                    {
-                        var status = user.AccountStatus.ToString();
-                        var statusClass = status switch
-                        {
-                            "Active" => "text-success",
-                            "Blocked" => "text-warning",
-                            "Deactivated" => "text-danger",
-                            _ => "text-secondary"
-                        };
-
-                        <tr>
-                            <td>@user.UserId</td>
-                            <td class="text-truncate fw-bold">@user.PhotoUrl @user.FullName</td>
-                            <td class="text-truncate">@user.Email</td>
-                            <td class="text-truncate">@user.PhoneNo</td>
-                            <td class="fw-bold">@user.Role</td>
-                            <td class="fw-bold @statusClass">@user.AccountStatus</td>
-                            <td>@user.CreatedAt</td>
-                            <td>
-                                <a asp-action="Edit" asp-route-id="@user.UserId" asp-controller="UsersManagement" class="btn btn-outline-primary btn-sm">Edit</a>
-                            </td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
-        </div>
+    <div class="page-actions">
+        <a asp-action="Add" class="btn btn-primary"><i class="bi bi-person-plus" aria-hidden="true"></i> Add user</a>
     </div>
 </div>
+
+@if (users.Count == 0)
+{
+    <div class="card-clean">
+        <div class="empty-state">
+            <div class="empty-icon" aria-hidden="true"><i class="bi bi-people"></i></div>
+            <div class="empty-title">No users yet</div>
+            <a asp-action="Add" class="btn btn-primary">Add user</a>
+        </div>
+    </div>
+}
+else
+{
+    <div class="filter-bar">
+        <div class="filter-field is-wide">
+            <label class="form-label" for="user-search">Search</label>
+            <input id="user-search" type="search" class="form-control" data-list-filter="@rows" placeholder="Name, email or phone" autocomplete="off" />
+        </div>
+        <div class="filter-actions">
+            <div class="btn-group" role="group" aria-label="Show">
+                <button type="button" class="btn btn-secondary active" aria-pressed="true" data-list-group="" data-list-target="@rows">All <span class="tab-count">@users.Count</span></button>
+                @foreach (var r in Enum.GetValues<Role>())
+                {
+                    var n = users.Count(u => u.Role == r);
+                    <button type="button" class="btn btn-secondary" aria-pressed="false" data-list-group="@r" data-list-target="@rows">@(RoleName(r))s <span class="tab-count">@n</span></button>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="card-clean card-table">
+        <table class="table table-stack" id="users-table">
+            <thead>
+                <tr><th scope="col">Name</th><th scope="col">Role</th><th scope="col">Phone</th><th scope="col">Status</th><th scope="col">Joined</th><th scope="col" class="actions"><span class="visually-hidden">Actions</span></th></tr>
+            </thead>
+            <tbody>
+                @foreach (var u in users)
+                {
+                    <tr data-group="@u.Role">
+                        <td data-label="Name">
+                            <div class="person-cell">
+                                @if (Ui.PhotoOrNull(u.PhotoUrl) is string photo) { <img src="@photo" alt="" class="avatar" style="object-fit: cover;" /> } else { <span class="avatar" aria-hidden="true">@Ui.Initials(u.FullName)</span> }
+                                <div class="min-w-0">
+                                    <a asp-action="Edit" asp-route-id="@u.UserId" class="row-link">@u.FullName</a>
+                                    <div class="person-sub text-truncate">@u.Email</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td data-label="Role">@RoleName(u.Role)</td>
+                        <td data-label="Phone">@(string.IsNullOrWhiteSpace(u.PhoneNo) ? "-" : u.PhoneNo)</td>
+                        <td data-label="Status">@Ui.StatusBadge(u.AccountStatus.ToString())</td>
+                        <td data-label="Joined">@Ui.Date(u.CreatedAt)</td>
+                        <td class="actions"><a asp-action="Edit" asp-route-id="@u.UserId" class="btn btn-secondary btn-sm">Edit</a></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        <div class="empty-state is-compact" data-list-empty="@rows" hidden>
+            <div class="empty-title">No users match</div>
+            <p class="empty-text mb-0">Try another name, or choose "All".</p>
+        </div>
+    </div>
+}

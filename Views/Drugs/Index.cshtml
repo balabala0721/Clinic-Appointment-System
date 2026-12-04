@@ -1,317 +1,157 @@
-﻿@using ClinicSystem.Models.Entities
-@model IEnumerable<ClinicSystem.Models.Entities.Drug>
-
+﻿@model IEnumerable<ClinicSystem.Models.Entities.Drug>
+@using Microsoft.AspNetCore.Html
+@* Drug list (DrugsController.Index). Filters and sorting are GET parameters, so the URL can be
+   bookmarked. Admins see inactive drugs too and get Add / Low stock; rarer actions
+   (activate, deactivate, delete) are on each drug's page to keep rows simple. *@
 @{
-    ViewData["Title"] = "Drug List";
+    ViewData["Title"] = "Drugs";
+    var isAdmin = User.IsInRole(Roles.Admin);
+    var drugs = Model?.ToList() ?? new();
+    var q = Context.Request.Query;
+    var sort = ViewBag.SortOrder as string ?? "";
+    var filtered = new[] { "category", "minPrice", "maxPrice", "medicalUses", "stockAvailability" }.Any(k => !string.IsNullOrEmpty(q[k]));
+    var lowCount = drugs.Count(d => d.IsActive && d.StockStatus != StockStatus.InStock);
+
+    // Column header that sorts by `key`; clicking again flips the order. Keeps the filters.
+    IHtmlContent SortHeader(string label, string key)
+    {
+        var isAsc = sort == key + "_asc";
+        var isDesc = sort == key + "_desc";
+        var url = Url.Action("Index", new
+        {
+            sortOrder = isAsc ? key + "_desc" : key + "_asc",
+            category = q["category"].ToString(), minPrice = q["minPrice"].ToString(), maxPrice = q["maxPrice"].ToString(),
+            medicalUses = q["medicalUses"].ToString(), stockAvailability = q["stockAvailability"].ToString()
+        });
+        var icon = isAsc ? "bi-sort-up" : isDesc ? "bi-sort-down" : "bi-arrow-down-up";
+        var state = isAsc ? " (sorted A to Z / low to high)" : isDesc ? " (sorted Z to A / high to low)" : "";
+        return new HtmlString($"<a class=\"sort-link{(isAsc || isDesc ? " is-sorted" : "")}\" href=\"{url}\">{System.Net.WebUtility.HtmlEncode(label)}<span class=\"visually-hidden\">{state}</span><i class=\"bi {icon}\" aria-hidden=\"true\"></i></a>");
+    }
+    string? AriaSort(string key) => sort == key + "_asc" ? "ascending" : sort == key + "_desc" ? "descending" : null;
 }
 
-<div class="container mt-4">
-
-
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <h2>Drug Management</h2>
-
-        @if (User.IsInRole("Admin"))
-        {
-            <div>
-                <a asp-action="LowStock" class="btn btn-warning me-2">
-                    <i class="bi bi-exclamation-triangle"></i>
-                    Low Stock Alert
-                </a>
-
-                <a asp-action="Create" class="btn btn-primary">
-                    <i class="bi bi-plus-circle"></i>
-                    Add New Drug
-                </a>
-            </div>
-        }
+<div class="page-header">
+    <div>
+        <h1>Drugs</h1>
+        <p class="page-subtitle">@(isAdmin ? "Medicines the clinic stocks, their prices and stock levels." : "Medicines available at the clinic.")</p>
     </div>
-
-    
-    @if (User.IsInRole("Admin") || User.IsInRole("Doctor"))
+    @if (isAdmin)
     {
-        <div class="card shadow-sm mb-4">
-            <div class="card-header">
-                <strong>Filter Drugs</strong>
-            </div>
-
-            <div class="card-body">
-                <form asp-action="Index" method="get">
-                    <div class="row">
-
-                        <div class="col-md-3 mb-3">
-                            <label class="form-label">Drug Category</label>
-                            <select name="category"
-                                    class="form-select"
-                                    asp-items="ViewBag.DrugCategories">
-                                <option value="">All Categories</option>
-                            </select>
-                        </div>
-
-                        <div class="col-md-2 mb-3">
-                            <label class="form-label">Minimum Price (RM)</label>
-                            <input type="number"
-                                   name="minPrice"
-                                   class="form-control"
-                                   value="@ViewBag.MinPrice"
-                                   min="0"
-                                   step="0.01" />
-                        </div>
-
-                        <div class="col-md-2 mb-3">
-                            <label class="form-label">Maximum Price (RM)</label>
-                            <input type="number"
-                                   name="maxPrice"
-                                   class="form-control"
-                                   value="@ViewBag.MaxPrice"
-                                   min="0"
-                                   step="0.01" />
-                        </div>
-
-                        <div class="col-md-3 mb-3">
-                            <label class="form-label">Medical Uses</label>
-                            <input type="text"
-                                   name="medicalUses"
-                                   class="form-control"
-                                   value="@ViewBag.MedicalUses"
-                                   placeholder="Search medical uses..." />
-                        </div>
-
-                        <div class="col-md-2 mb-3">
-                            <label class="form-label">Stock Availability</label>
-                            <select name="stockAvailability" class="form-select">
-                                <option value="">All</option>
-                                <option value="InStock"
-                                        selected="@(ViewBag.StockAvailability == "InStock")">
-                                    In Stock
-                                </option>
-                                <option value="LowStock"
-                                        selected="@(ViewBag.StockAvailability == "LowStock")">
-                                    Low Stock
-                                </option>
-                                <option value="OutOfStock"
-                                        selected="@(ViewBag.StockAvailability == "OutOfStock")">
-                                    Out of Stock
-                                </option>
-                            </select>
-                        </div>
-
-                    </div>
-
-                    <button type="submit" class="btn btn-primary">
-                        Apply Filters
-                    </button>
-
-                    <a asp-action="Index" class="btn btn-secondary">
-                        Clear Filters
-                    </a>
-
-
-
-                </form>
-            </div>
+        <div class="page-actions">
+            <a asp-action="LowStock" class="btn btn-secondary">
+                <i class="bi bi-exclamation-triangle" aria-hidden="true"></i> Low stock
+                @if (lowCount > 0 && !filtered) { <span class="status-badge status-lowstock">@lowCount</span> }
+            </a>
+            <a asp-action="Create" class="btn btn-primary"><i class="bi bi-plus-lg" aria-hidden="true"></i> Add drug</a>
         </div>
     }
+</div>
 
-
-    <table class="table table-bordered table-striped">
-
-        <thead>
-            <tr>
-                <th>
-                    <a asp-action="Index"
-                       asp-route-sortOrder="@(ViewBag.SortOrder == "id_asc" ? "id_desc" : "id_asc")"
-                       asp-route-category="@Context.Request.Query["category"]"
-                       asp-route-minPrice="@Context.Request.Query["minPrice"]"
-                       asp-route-maxPrice="@Context.Request.Query["maxPrice"]"
-                       asp-route-medicalUses="@Context.Request.Query["medicalUses"]"
-                       asp-route-stockAvailability="@Context.Request.Query["stockAvailability"]">
-                        Drug ID
-                        @(ViewBag.SortOrder == "id_asc" ? "▲" :
-                          ViewBag.SortOrder == "id_desc" ? "▼" : "▲")
-                    </a>
-                </th>
-
-                <th>
-                    <a asp-action="Index"
-                       asp-route-sortOrder="@(ViewBag.SortOrder == "name_asc" ? "name_desc" : "name_asc")"
-                       asp-route-category="@Context.Request.Query["category"]"
-                       asp-route-minPrice="@Context.Request.Query["minPrice"]"
-                       asp-route-maxPrice="@Context.Request.Query["maxPrice"]"
-                       asp-route-medicalUses="@Context.Request.Query["medicalUses"]"
-                       asp-route-stockAvailability="@Context.Request.Query["stockAvailability"]">
-                        Drug Name
-                        @(ViewBag.SortOrder == "name_asc" ? "▲" :
-                          ViewBag.SortOrder == "name_desc" ? "▼" : "▲")
-                    </a>
-                </th>
-
-                <th>
-                    <a asp-action="Index"
-                       asp-route-sortOrder="@(ViewBag.SortOrder == "category_asc" ? "category_desc" : "category_asc")"
-                       asp-route-category="@Context.Request.Query["category"]"
-                       asp-route-minPrice="@Context.Request.Query["minPrice"]"
-                       asp-route-maxPrice="@Context.Request.Query["maxPrice"]"
-                       asp-route-medicalUses="@Context.Request.Query["medicalUses"]"
-                       asp-route-stockAvailability="@Context.Request.Query["stockAvailability"]">
-                        Category
-                        @(ViewBag.SortOrder == "category_asc" ? "▲" :
-                          ViewBag.SortOrder == "category_desc" ? "▼" : "▲")
-                    </a>
-                </th>
-
-                <th>
-                    <a asp-action="Index"
-                       asp-route-sortOrder="@(ViewBag.SortOrder == "price_asc" ? "price_desc" : "price_asc")"
-                       asp-route-category="@Context.Request.Query["category"]"
-                       asp-route-minPrice="@Context.Request.Query["minPrice"]"
-                       asp-route-maxPrice="@Context.Request.Query["maxPrice"]"
-                       asp-route-medicalUses="@Context.Request.Query["medicalUses"]"
-                       asp-route-stockAvailability="@Context.Request.Query["stockAvailability"]">
-                        Unit Price
-                        @(ViewBag.SortOrder == "price_asc" ? "▲" :
-                          ViewBag.SortOrder == "price_desc" ? "▼" : "▲")
-                    </a>
-                </th>
-
-                <th>
-                    <a asp-action="Index"
-                       asp-route-sortOrder="@(ViewBag.SortOrder == "stock_asc" ? "stock_desc" : "stock_asc")"
-                       asp-route-category="@Context.Request.Query["category"]"
-                       asp-route-minPrice="@Context.Request.Query["minPrice"]"
-                       asp-route-maxPrice="@Context.Request.Query["maxPrice"]"
-                       asp-route-medicalUses="@Context.Request.Query["medicalUses"]"
-                       asp-route-stockAvailability="@Context.Request.Query["stockAvailability"]">
-                        Stock Quantity
-                        @(ViewBag.SortOrder == "stock_asc" ? "▲" :
-                          ViewBag.SortOrder == "stock_desc" ? "▼" : "▲")
-
-                    </a>
-                </th>
-
-                <th>
-                    <a asp-action="Index"
-                       asp-route-sortOrder="@(ViewBag.SortOrder == "status_asc" ? "status_desc" : "status_asc")"
-                       asp-route-category="@Context.Request.Query["category"]"
-                       asp-route-minPrice="@Context.Request.Query["minPrice"]"
-                       asp-route-maxPrice="@Context.Request.Query["maxPrice"]"
-                       asp-route-medicalUses="@Context.Request.Query["medicalUses"]"
-                       asp-route-stockAvailability="@Context.Request.Query["stockAvailability"]">
-                        Stock Status
-                        @(ViewBag.SortOrder == "status_asc" ? "▲" :
-                          ViewBag.SortOrder == "status_desc" ? "▼" : "▲")
-                    </a>
-                </th>
-
-                <th>
-                    <a asp-action="Index"
-                       asp-route-sortOrder="@(ViewBag.SortOrder == "availability_asc" ? "availability_desc" : "availability_asc")"
-                       asp-route-category="@Context.Request.Query["category"]"
-                       asp-route-minPrice="@Context.Request.Query["minPrice"]"
-                       asp-route-maxPrice="@Context.Request.Query["maxPrice"]"
-                       asp-route-medicalUses="@Context.Request.Query["medicalUses"]"
-                       asp-route-stockAvailability="@Context.Request.Query["stockAvailability"]">
-                        Availability
-                        @(ViewBag.SortOrder == "availability_asc" ? "▲" :
-                          ViewBag.SortOrder == "availability_desc" ? "▼" : "▲")
-
-
-                    </a>
-                </th>
-                <th>Action</th>
-            </tr>
-        </thead>
-
-
-        <tbody>
-            @if (Model != null && Model.Any())
+<form asp-action="Index" method="get" class="filter-bar" role="search" aria-label="Filter drugs">
+    <input type="hidden" name="sortOrder" value="@sort" />
+    <div class="filter-field is-wide">
+        <label class="form-label" for="f-uses">Used for</label>
+        <input id="f-uses" type="search" name="medicalUses" class="form-control" value="@ViewBag.MedicalUses" placeholder="e.g. fever, cough" />
+    </div>
+    <div class="filter-field">
+        <label class="form-label" for="f-cat">Category</label>
+        <select id="f-cat" name="category" class="form-select">
+            <option value="">All categories</option>
+            @foreach (SelectListItem c in ViewBag.DrugCategories)
             {
-                @foreach (var drug in Model)
+                <option value="@c.Value" selected="@(c.Value == q["category"].ToString())">@Ui.Humanize(c.Text)</option>
+            }
+        </select>
+    </div>
+    <div class="filter-field">
+        <label class="form-label" for="f-stock">Stock</label>
+        <select id="f-stock" name="stockAvailability" class="form-select">
+            <option value="">Any stock level</option>
+            <option value="InStock" selected="@(ViewBag.StockAvailability == "InStock")">In stock</option>
+            <option value="LowStock" selected="@(ViewBag.StockAvailability == "LowStock")">Low stock</option>
+            <option value="OutOfStock" selected="@(ViewBag.StockAvailability == "OutOfStock")">Out of stock</option>
+        </select>
+    </div>
+    <div class="filter-field">
+        <label class="form-label" for="f-min">Price from (RM)</label>
+        <input id="f-min" type="number" name="minPrice" class="form-control" value="@ViewBag.MinPrice" min="0" step="0.01" inputmode="decimal" />
+    </div>
+    <div class="filter-field">
+        <label class="form-label" for="f-max">Price to (RM)</label>
+        <input id="f-max" type="number" name="maxPrice" class="form-control" value="@ViewBag.MaxPrice" min="0" step="0.01" inputmode="decimal" />
+    </div>
+    <div class="filter-actions">
+        <button type="submit" class="btn btn-primary" data-no-busy>Search</button>
+        @if (filtered)
+        {
+            <a asp-action="Index" asp-route-sortOrder="@sort" class="btn btn-secondary">Clear</a>
+        }
+    </div>
+</form>
+
+<div class="card-clean @(drugs.Count > 0 ? "card-table" : "")">
+    @if (drugs.Count == 0)
+    {
+        <div class="empty-state">
+            <div class="empty-icon" aria-hidden="true"><i class="bi bi-capsule"></i></div>
+            <div class="empty-title">@(filtered ? "No drugs match these filters" : "No drugs yet")</div>
+            <p class="empty-text">@(filtered ? "Try fewer filters or a different word." : isAdmin ? "Add the medicines the clinic stocks." : "The clinic hasn't added any medicines yet.")</p>
+            @if (filtered)
+            {
+                <a asp-action="Index" class="btn btn-secondary">Clear filters</a>
+            }
+            else if (isAdmin)
+            {
+                <a asp-action="Create" class="btn btn-primary">Add drug</a>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="card-table-footer border-top-0 border-bottom small text-muted">
+            Showing @drugs.Count @(drugs.Count == 1 ? "drug" : "drugs")@(filtered ? " matching your filters" : "")
+        </div>
+        <table class="table table-stack">
+            <thead>
+                <tr>
+                    <th scope="col" aria-sort="@AriaSort("name")">@SortHeader("Drug", "name")</th>
+                    <th scope="col" aria-sort="@AriaSort("category")">@SortHeader("Category", "category")</th>
+                    <th scope="col" aria-sort="@AriaSort("price")">@SortHeader("Price", "price")</th>
+                    <th scope="col" aria-sort="@AriaSort("stock")">@SortHeader("In stock", "stock")</th>
+                    <th scope="col" aria-sort="@AriaSort("status")">@SortHeader("Stock level", "status")</th>
+                    @if (isAdmin)
+                    {
+                        <th scope="col" aria-sort="@AriaSort("availability")">@SortHeader("Available", "availability")</th>
+                    }
+                    <th scope="col" class="actions"><span class="visually-hidden">Actions</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var drug in drugs)
                 {
                     <tr>
-                        <td>@drug.DrugID</td>
-                        <td>@drug.DrugName</td>
-                        <td>@drug.DrugCategory</td>
-                        <td>@drug.UnitPrice.ToString("F2")</td>
-                        <td>@drug.StockQuantity</td>
-                        <td>
-                            @if (drug.StockStatus == StockStatus.InStock)
-                            {
-                                <span class="badge bg-success">In Stock</span>
-                            }
-                            else if (drug.StockStatus == StockStatus.LowStock)
-                            {
-                                <span class="badge bg-warning text-dark">Low Stock</span>
-                            }
-                            else
-                            {
-                                <span class="badge bg-danger">Out of Stock</span>
-                            }
+                        <td data-label="Drug">
+                            <a asp-action="Details" asp-route-id="@drug.DrugID" class="row-link">@drug.DrugName</a>
+                            <span class="cell-sub">@drug.DrugID</span>
                         </td>
-                        <td>
-                            @if (drug.IsActive)
+                        <td data-label="Category">@Ui.Humanize(drug.DrugCategory)</td>
+                        <td data-label="Price">@Ui.Money(drug.UnitPrice)</td>
+                        <td data-label="In stock">@drug.StockQuantity <span class="cell-sub d-inline">/ min @drug.MinStockLevel</span></td>
+                        <td data-label="Stock level">@Ui.StatusBadge(drug.StockStatus.ToString())</td>
+                        @if (isAdmin)
+                        {
+                            <td data-label="Available">@Ui.StatusBadge(drug.IsActive ? "Active" : "Inactive")</td>
+                        }
+                        <td class="actions">
+                            @if (isAdmin)
                             {
-                                <span class="badge bg-success">Active</span>
+                                <a asp-action="Edit" asp-route-id="@drug.DrugID" class="btn btn-secondary btn-sm">Edit</a>
                             }
-                            else
-                            {
-                                <span class="badge bg-secondary">Inactive</span>
-                            }
+                            <a asp-action="Details" asp-route-id="@drug.DrugID" class="btn btn-secondary btn-sm">View</a>
                         </td>
-                        
-                        <td>
-                            <a asp-action="Details"
-                               asp-route-id="@drug.DrugID"
-                               class="btn btn-sm btn-info">
-                                Details
-                            </a>
-
-                            @if (User.IsInRole("Admin"))
-                            {
-                                <a asp-action="Edit"
-                                   asp-route-id="@drug.DrugID"
-                                   class="btn btn-sm btn-warning">
-                                    Edit
-                                </a>
-
-                                @if (drug.IsActive)
-                                {
-                                    <a asp-action="Deactivate"
-                                       asp-route-id="@drug.DrugID"
-                                       class="btn btn-sm btn-danger">
-                                        Deactivate
-                                    </a>
-                                }
-                                else
-                                {
-                                    <a asp-action="Activate"
-                                       asp-route-id="@drug.DrugID"
-                                       class="btn btn-sm btn-success">
-                                        Activate
-                                    </a>
-
-                                }
-
-                                <a asp-action="Delete"
-                                   asp-route-id="@drug.DrugID"
-                                   class="btn btn-sm btn-danger">
-                                    Delete
-                                </a>
-                            }
-                        </td>
-
                     </tr>
                 }
-            }
-            else
-            {
-                <tr>
-                    <td colspan="8" class="text-center">
-                        No drug records available.
-                    </td>
-                </tr>
-            }
-        </tbody>
-    </table>
-
+            </tbody>
+        </table>
+    }
 </div>

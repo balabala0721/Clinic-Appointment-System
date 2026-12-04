@@ -1,77 +1,45 @@
 ﻿@model IEnumerable<ClinicSystem.Models.Entities.Drug>
-
+@* Admin: drugs below their minimum stock, emptiest first, each with a Restock (Edit) button. *@
 @{
-    ViewData["Title"] = "Low Stock Alert";
+    ViewData["Title"] = "Low stock";
+    var drugs = (Model ?? Enumerable.Empty<ClinicSystem.Models.Entities.Drug>())
+        .OrderBy(d => d.MinStockLevel == 0 ? 1 : (double)d.StockQuantity / d.MinStockLevel).ToList();
 }
 
-<div class="container mt-4">
-
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <h2>Low Stock Alert</h2>
-
-        <a asp-action="Index" class="btn btn-secondary">
-            Back to Drug List
-        </a>
+<a asp-action="Index" class="back-link"><i class="bi bi-arrow-left" aria-hidden="true"></i> Drugs</a>
+<div class="page-header">
+    <div>
+        <h1>Low stock</h1>
+        <p class="page-subtitle">Drugs with fewer units than their minimum. The emptiest are at the top.</p>
     </div>
+</div>
 
-    @if (Model != null && Model.Any())
+<div class="card-clean @(drugs.Count > 0 ? "card-table" : "")">
+    @if (drugs.Count == 0)
     {
-        <div class="alert alert-warning">
-            <strong>Warning!</strong>
-            The following drugs have stock quantities below their minimum stock levels.
+        <div class="empty-state">
+            <div class="empty-icon" aria-hidden="true"><i class="bi bi-check2-all"></i></div>
+            <div class="empty-title">Stock levels are fine</div>
+            <p class="empty-text mb-0">Every drug has at least its minimum stock.</p>
         </div>
-
-        <table class="table table-bordered table-striped">
-            <thead class="table-dark">
-                <tr>
-                    <th>Drug ID</th>
-                    <th>Drug Name</th>
-                    <th>Category</th>
-                    <th>Current Stock</th>
-                    <th>Minimum Stock Level</th>
-                    <th>Stock Status</th>
-                    <th>Action</th>
-                </tr>
-            </thead>
-
+    }
+    else
+    {
+        <table class="table table-stack">
+            <thead><tr><th scope="col">Drug</th><th scope="col">Category</th><th scope="col">In stock</th><th scope="col">Minimum</th><th scope="col">Short by</th><th scope="col" class="actions"><span class="visually-hidden">Actions</span></th></tr></thead>
             <tbody>
-                @foreach (var drug in Model)
+                @foreach (var d in drugs)
                 {
                     <tr>
-                        <td>@drug.DrugID</td>
-                        <td>@drug.DrugName</td>
-                        <td>@drug.DrugCategory</td>
-                        <td>@drug.StockQuantity</td>
-                        <td>@drug.MinStockLevel</td>
-                        <td>
-                            <span class="badge bg-warning text-dark">
-                                Low Stock
-                            </span>
-                        </td>
-                        <td>
-                            <a asp-action="Details"
-                               asp-route-id="@drug.DrugID"
-                               class="btn btn-sm btn-info">
-                                Details
-                            </a>
-
-                            <a asp-action="Edit"
-                               asp-route-id="@drug.DrugID"
-                               class="btn btn-sm btn-warning">
-                                Update Stock
-                            </a>
-                        </td>
+                        <td data-label="Drug"><a asp-action="Details" asp-route-id="@d.DrugID" class="row-link">@d.DrugName</a><span class="cell-sub">@d.DrugID</span></td>
+                        <td data-label="Category">@Ui.Humanize(d.DrugCategory)</td>
+                        <td data-label="In stock">@d.StockQuantity @Ui.StatusBadge(d.StockStatus.ToString())</td>
+                        <td data-label="Minimum">@d.MinStockLevel</td>
+                        <td data-label="Short by"><strong>@Math.Max(0, d.MinStockLevel - d.StockQuantity)</strong> units</td>
+                        <td class="actions"><a asp-action="Edit" asp-route-id="@d.DrugID" class="btn btn-primary btn-sm">Restock</a></td>
                     </tr>
                 }
             </tbody>
         </table>
     }
-    else
-    {
-        <div class="alert alert-success">
-            <strong>Good news!</strong>
-            There are currently no low-stock drugs.
-        </div>
-    }
-
 </div>

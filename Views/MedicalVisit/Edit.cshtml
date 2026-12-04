@@ -1,91 +1,33 @@
 ﻿@model ClinicSystem.Models.Entities.MedicalVisit
-
+@* Admin: change the notes of a visit. Patient, doctor and date can't change here. *@
 @{
-    ViewData["Title"] = "Edit Medical Visit Record";
+    ViewData["Title"] = "Edit visit record";
+    // After a failed save the model only carries the notes, so fall back to the id in the URL
+    var id = string.IsNullOrEmpty(Model.VisitId) ? ViewContext.RouteData.Values["id"]?.ToString() : Model.VisitId;
+    var patientName = Model.Patient?.User?.FullName ?? Model.PatientId;
+    var doctorName = Model.Doctor?.User?.FullName ?? Model.DoctorId;
 }
 
-<h2>Edit Medical Visit Record</h2>
-
-<div class="card">
-    <div class="card-body">
-
-        <p><strong>Visit ID:</strong> @Model.VisitId</p>
-        <p><strong>Patient ID:</strong> @Model.PatientId</p>
-        <p><strong>Doctor ID:</strong> @Model.DoctorId</p>
-
-        <hr />
-
-        <form asp-action="Edit"
-              asp-route-id="@Model.VisitId"
-              method="post">
-
-            <div asp-validation-summary="ModelOnly"
-                 class="text-danger"></div>
-
-            <div class="mb-3">
-                <label asp-for="Symptoms"
-                       class="form-label">Symptoms</label>
-
-                <textarea asp-for="Symptoms"
-                          class="form-control"></textarea>
-
-                <span asp-validation-for="Symptoms"
-                      class="text-danger"></span>
-            </div>
-
-            <div class="mb-3">
-                <label asp-for="Diagnosis"
-                       class="form-label">Diagnosis</label>
-
-                <textarea asp-for="Diagnosis"
-                          class="form-control"></textarea>
-
-                <span asp-validation-for="Diagnosis"
-                      class="text-danger"></span>
-            </div>
-
-            <div class="mb-3">
-                <label asp-for="Treatment"
-                       class="form-label">Treatment</label>
-
-                <textarea asp-for="Treatment"
-                          class="form-control"></textarea>
-
-                <span asp-validation-for="Treatment"
-                      class="text-danger"></span>
-            </div>
-
-            <div class="mb-3">
-                <label asp-for="FollowUpDate"
-                       class="form-label">Follow-up Date</label>
-
-                <input asp-for="FollowUpDate"
-                       type="date"
-                       class="form-control" />
-
-                <span asp-validation-for="FollowUpDate"
-                      class="text-danger"></span>
-            </div>
-
-            <div class="mb-3">
-                <label asp-for="Notes"
-                       class="form-label">Additional Notes</label>
-
-                <textarea asp-for="Notes"
-                          class="form-control"></textarea>
-            </div>
-
-            <button type="submit" class="btn btn-primary">
-                Save Changes
-            </button>
-
-            <a asp-action="Details"
-               asp-route-id="@Model.VisitId"
-               class="btn btn-secondary">
-                Cancel
-            </a>
-
-        </form>
-
+<a asp-action="Details" asp-route-id="@id" class="back-link"><i class="bi bi-arrow-left" aria-hidden="true"></i> Back to the record</a>
+<div class="page-header">
+    <div>
+        <h1>Edit visit record</h1>
+        @if (!string.IsNullOrEmpty(Model.PatientId))
+        {
+            <p class="page-subtitle">@patientName · seen by @doctorName on @Ui.Date(ClinicClock.FromUtc(Model.VisitDate))</p>
+        }
     </div>
 </div>
+
+<form asp-action="Edit" asp-route-id="@id" method="post" class="card-clean" novalidate>
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+    <partial name="_VisitNotesFields" model="Model" />
+    <div class="form-actions">
+        <button type="submit" class="btn btn-primary" data-busy-text="Saving...">Save changes</button>
+        <a asp-action="Details" asp-route-id="@id" class="btn btn-secondary">Cancel</a>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

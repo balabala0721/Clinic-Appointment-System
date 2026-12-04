@@ -1,40 +1,21 @@
 ﻿@model ClinicSystem.Models.Entities.MedicalVisit
-
+@* Confirmation page for MedicalVisit/Delete/{id} (the Details page asks in a dialog instead). *@
 @{
-    ViewData["Title"] = "Delete Medical Visit Record";
+    ViewData["Title"] = "Delete visit record";
+    var visitAt = ClinicClock.FromUtc(Model.VisitDate);
 }
 
-<h2>Delete Medical Visit Record</h2>
-
-<div class="alert alert-warning">
-    <strong>Warning!</strong>
-    Are you sure you want to delete this medical visit record?
-</div>
-
-<div class="card">
-    <div class="card-body">
-
-        <p><strong>Visit ID:</strong> @Model.VisitId</p>
-        <p><strong>Patient ID:</strong> @Model.PatientId</p>
-        <p><strong>Doctor ID:</strong> @Model.DoctorId</p>
-        <p><strong>Visit Date:</strong> @Model.VisitDate.ToString("dd/MM/yyyy")</p>
-        <p><strong>Diagnosis:</strong> @(Model.Diagnosis ?? "Not provided")</p>
-
-        <form asp-action="Delete"
-              asp-route-id="@Model.VisitId"
-              method="post">
-
-            <button type="submit" class="btn btn-danger">
-                Confirm Delete
-            </button>
-
-            <a asp-action="Details"
-               asp-route-id="@Model.VisitId"
-               class="btn btn-secondary">
-                Cancel
-            </a>
-
-        </form>
-
-    </div>
+<div class="card-clean dialog-card">
+    <h1 class="h4">Delete this visit record?</h1>
+    <p class="text-muted">Patients and doctors will no longer see it. This can't be undone from the app.</p>
+    <dl class="summary-list mb-4">
+        <dt>Patient</dt><dd>@(Model.Patient?.User?.FullName ?? Model.PatientId)</dd>
+        <dt>Doctor</dt><dd>@(Model.Doctor?.User?.FullName ?? Model.DoctorId)</dd>
+        <dt>Visit date</dt><dd>@Ui.Date(visitAt)</dd>
+        <dt>Diagnosis</dt><dd>@(string.IsNullOrWhiteSpace(Model.Diagnosis) ? "Not recorded" : Model.Diagnosis)</dd>
+    </dl>
+    <form asp-action="Delete" asp-route-id="@Model.VisitId" method="post" class="d-flex flex-wrap gap-2 m-0">
+        <button type="submit" class="btn btn-danger" data-busy-text="Deleting...">Delete record</button>
+        <a asp-action="Details" asp-route-id="@Model.VisitId" class="btn btn-secondary">Keep it</a>
+    </form>
 </div>
