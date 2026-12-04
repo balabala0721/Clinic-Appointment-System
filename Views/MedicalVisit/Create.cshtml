@@ -1,103 +1,253 @@
-﻿@model ClinicSystem.Models.Entities.MedicalVisit
+﻿@model ClinicSystem.Models.ViewModels.MedicalVisitCreateViewModel
 
 @{
-    ViewData["Title"] = "Create Medical Visit Record";
+    ViewData["Title"] = "Fill Medical Visit Record";
 }
 
-<h2>Create Medical Visit Record</h2>
+<h2>Fill Medical Visit Record</h2>
 
 <div class="card">
     <div class="card-body">
 
-        <form asp-action="Create" method="post">
+        <div class="alert alert-info">
+            This medical visit record was created with the appointment. Enter the consultation information below.
+        </div>
 
-            <div asp-validation-summary="ModelOnly"
-                 class="text-danger"></div>
+        <form asp-action="Fill" asp-route-id="@ViewBag.VisitId" method="post">
 
+            @Html.AntiForgeryToken()
+
+            <div asp-validation-summary="All"
+                 class="text-danger mb-3"></div>
+
+
+            <input asp-for="AppointmentId" type="hidden" />
             <div class="mb-3">
-                <label asp-for="AppointmentId"
-                       class="form-label">Appointment ID (Optional)</label>
-
-                <input asp-for="AppointmentId"
-                       class="form-control" />
-
-                <span asp-validation-for="AppointmentId"
-                      class="text-danger"></span>
-
-                <small class="text-muted">
-                    Leave empty for a walk-in patient.
-                    If an appointment ID is provided, patient and doctor
-                    information will be obtained from that appointment.
-                </small>
+                <strong>Appointment:</strong> @ViewBag.AppointmentText
             </div>
 
+            @if (ViewBag.HasPrescriptions == true)
+            {
+                <div class="mb-3">
+                    <h5>Prescriptions</h5>
+                    <p class="text-muted">Prescriptions have already been saved for this visit.</p>
+                    <ul>
+                        @foreach (var prescription in (IEnumerable<ClinicSystem.Models.Entities.Prescription>)ViewBag.ExistingPrescriptions)
+                        {
+                            <li>@(prescription.Drug?.DrugName ?? prescription.DrugId) — @prescription.Dosage, @prescription.Frequency, quantity @prescription.Quantity</li>
+                        }
+                    </ul>
+                </div>
+            }
+            else
+            {
             <div class="mb-3">
-                <label asp-for="PatientId"
-                       class="form-label">Patient ID</label>
-
-                <input asp-for="PatientId"
-                       class="form-control" />
+                <h5>Prescription (optional)</h5>
+                <p class="text-muted">Select active medicines from the drug inventory. Add one or more items if needed.</p>
+                <div id="prescription-rows">
+                    @for (var index = 0; index < Model.Prescriptions.Count; index++)
+                    {
+                        <div class="border rounded p-3 mb-3 prescription-row">
+                            <div class="row g-2">
+                                <div class="col-md-4">
+                                    <label class="form-label">Drug</label>
+                                    <select name="Prescriptions[@index].DrugId" class="form-select">
+                                        <option value="">-- Select drug --</option>
+                                        @foreach (var drug in (IEnumerable<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>)ViewBag.Drugs)
+                                        {
+                                            <option value="@drug.Value" selected="@(drug.Value == Model.Prescriptions[index].DrugId)">@drug.Text</option>
+                                        }
+                                    </select>
+                                </div>
+                                <div class="col-md-2">
+                                    <label class="form-label">Dosage</label>
+                                    <input name="Prescriptions[@index].Dosage" value="@Model.Prescriptions[index].Dosage" class="form-control" maxlength="50" />
+                                </div>
+                                <div class="col-md-2">
+                                    <label class="form-label">Frequency</label>
+                                    <input name="Prescriptions[@index].Frequency" value="@Model.Prescriptions[index].Frequency" class="form-control" maxlength="50" />
+                                </div>
+                                <div class="col-md-2">
+                                    <label class="form-label">Duration (days)</label>
+                                    <input name="Prescriptions[@index].DurationDays" value="@Model.Prescriptions[index].DurationDays" type="number" min="1" class="form-control" />
+                                </div>
+                                <div class="col-md-2">
+                                    <label class="form-label">Quantity</label>
+                                    <input name="Prescriptions[@index].Quantity" value="@Model.Prescriptions[index].Quantity" type="number" min="1" class="form-control" />
+                                </div>
+                                <div class="col-md-10">
+                                    <label class="form-label">Instructions</label>
+                                    <input name="Prescriptions[@index].Instructions" value="@Model.Prescriptions[index].Instructions" class="form-control" maxlength="300" />
+                                </div>
+                                <div class="col-md-2 d-flex align-items-end">
+                                    <button type="button" class="btn btn-outline-danger remove-prescription">Remove</button>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+                <button type="button" id="add-prescription" class="btn btn-outline-primary">Add prescription</button>
             </div>
+            }
 
+            <!-- Symptoms -->
             <div class="mb-3">
-                <label asp-for="DoctorId"
-                       class="form-label">Doctor ID</label>
 
-                <input asp-for="DoctorId"
-                       class="form-control" />
-            </div>
-
-            <div class="mb-3">
                 <label asp-for="Symptoms"
-                       class="form-label">Symptoms</label>
+                       class="form-label">
+                    Symptoms
+                </label>
 
                 <textarea asp-for="Symptoms"
-                          class="form-control"></textarea>
+                          class="form-control"
+                          rows="4"
+                          placeholder="Enter patient's symptoms"></textarea>
+
+                <span asp-validation-for="Symptoms"
+                      class="text-danger"></span>
+
             </div>
 
+
+            <!-- Diagnosis -->
             <div class="mb-3">
+
                 <label asp-for="Diagnosis"
-                       class="form-label">Diagnosis</label>
+                       class="form-label">
+                    Diagnosis
+                </label>
 
                 <textarea asp-for="Diagnosis"
-                          class="form-control"></textarea>
+                          class="form-control"
+                          rows="4"
+                          placeholder="Enter diagnosis"></textarea>
+
+                <span asp-validation-for="Diagnosis"
+                      class="text-danger"></span>
+
             </div>
 
+
+            <!-- Treatment -->
             <div class="mb-3">
+
                 <label asp-for="Treatment"
-                       class="form-label">Treatment</label>
+                       class="form-label">
+                    Treatment Provided
+                </label>
 
                 <textarea asp-for="Treatment"
-                          class="form-control"></textarea>
+                          class="form-control"
+                          rows="4"
+                          placeholder="Enter treatment provided"></textarea>
+
+                <span asp-validation-for="Treatment"
+                      class="text-danger"></span>
+
             </div>
 
-            <div class="mb-3">
-                <label asp-for="FollowUpDate"
-                       class="form-label">Follow-up Date</label>
 
-                <input asp-for="FollowUpDate"
-                       class="form-control"
-                       type="date" />
-            </div>
-
+            <!-- Doctor Notes -->
             <div class="mb-3">
+
                 <label asp-for="Notes"
-                       class="form-label">Additional Notes</label>
+                       class="form-label">
+                    Doctor Notes
+                </label>
 
                 <textarea asp-for="Notes"
-                          class="form-control"></textarea>
+                          class="form-control"
+                          rows="4"
+                          placeholder="Enter doctor's notes"></textarea>
+
+                <span asp-validation-for="Notes"
+                      class="text-danger"></span>
+
             </div>
 
-            <button type="submit" class="btn btn-primary">
-                Save Record
+
+            <!-- Follow-up -->
+            <div class="mb-3">
+
+                <label asp-for="FollowUpDate"
+                       class="form-label">
+                    Recommended Follow-up Date
+                </label>
+
+                <input asp-for="FollowUpDate"
+                       type="date"
+                       class="form-control" />
+
+                <span asp-validation-for="FollowUpDate"
+                      class="text-danger"></span>
+
+            </div>
+
+
+            <button type="submit"
+                    class="btn btn-primary">
+
+                Save Medical Visit Record
+
             </button>
 
-            <a asp-action="Index"
+            <a asp-action="MyRecords"
                class="btn btn-secondary">
+
                 Cancel
+
             </a>
 
         </form>
 
+        @if (ViewBag.HasPrescriptions != true)
+        {
+        <template id="prescription-template">
+            <div class="border rounded p-3 mb-3 prescription-row">
+                <div class="row g-2">
+                    <div class="col-md-4">
+                        <label class="form-label">Drug</label>
+                        <select name="Prescriptions[__index__].DrugId" class="form-select">
+                            <option value="">-- Select drug --</option>
+                            @foreach (var drug in (IEnumerable<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>)ViewBag.Drugs)
+                            {
+                                <option value="@drug.Value">@drug.Text</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-2"><label class="form-label">Dosage</label><input name="Prescriptions[__index__].Dosage" class="form-control" maxlength="50" /></div>
+                    <div class="col-md-2"><label class="form-label">Frequency</label><input name="Prescriptions[__index__].Frequency" class="form-control" maxlength="50" /></div>
+                    <div class="col-md-2"><label class="form-label">Duration (days)</label><input name="Prescriptions[__index__].DurationDays" type="number" min="1" class="form-control" /></div>
+                    <div class="col-md-2"><label class="form-label">Quantity</label><input name="Prescriptions[__index__].Quantity" type="number" min="1" class="form-control" /></div>
+                    <div class="col-md-10"><label class="form-label">Instructions</label><input name="Prescriptions[__index__].Instructions" class="form-control" maxlength="300" /></div>
+                    <div class="col-md-2 d-flex align-items-end"><button type="button" class="btn btn-outline-danger remove-prescription">Remove</button></div>
+                </div>
+            </div>
+        </template>
+
+        <script>
+            (() => {
+                const rows = document.getElementById("prescription-rows");
+                const template = document.getElementById("prescription-template");
+                let nextIndex = @Model.Prescriptions.Count;
+
+                document.getElementById("add-prescription").addEventListener("click", () => {
+                    rows.insertAdjacentHTML("beforeend", template.innerHTML.replaceAll("__index__", nextIndex++));
+                });
+
+                rows.addEventListener("click", event => {
+                    if (event.target.closest(".remove-prescription")) {
+                        event.target.closest(".prescription-row").remove();
+                        Array.from(rows.children).forEach((row, index) => {
+                            row.querySelectorAll("[name]").forEach(input => {
+                                input.name = input.name.replace(/Prescriptions\[\d+\]/, `Prescriptions[${index}]`);
+                            });
+                        });
+                        nextIndex = rows.children.length;
+                    }
+                });
+            })();
+        </script>
+        }
     </div>
 </div>

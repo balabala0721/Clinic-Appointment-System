@@ -1,4 +1,4 @@
-﻿@model ClinicSystem.Models.Entities.MedicalVisit
+@model ClinicSystem.Models.Entities.MedicalVisit
 
 @{
     ViewData["Title"] = "Medical Visit Details";
@@ -6,68 +6,72 @@
 
 <h2>Medical Visit Details</h2>
 
-@if (Model == null)
-{
-    <div class="alert alert-warning">
-        Medical visit record not found.
+<div class="card">
+    <div class="card-header">
+        <h5>Visit ID: @Model.VisitId</h5>
     </div>
-}
-else
-{
-    <div class="card">
-        <div class="card-header">
-            <h5>Visit ID: @Model.VisitId</h5>
-        </div>
+    <div class="card-body">
+        <h5>Patient Information</h5>
+        <p><strong>Patient ID:</strong> @Model.PatientId</p>
+        <p><strong>Doctor ID:</strong> @Model.DoctorId</p>
+        <p><strong>Appointment ID:</strong> @(Model.AppointmentId ?? "Walk-in")</p>
 
-        <div class="card-body">
+        <hr />
+        <h5>Visit Information</h5>
+        <p><strong>Visit Date:</strong> @Model.VisitDate.ToString("dd/MM/yyyy HH:mm")</p>
+        <p><strong>Symptoms:</strong> @(Model.Symptoms ?? "Not provided")</p>
+        <p><strong>Diagnosis:</strong> @(Model.Diagnosis ?? "Not provided")</p>
+        <p><strong>Treatment:</strong> @(Model.Treatment ?? "Not provided")</p>
+        <p><strong>Notes:</strong> @(Model.Notes ?? "No notes")</p>
+        <p><strong>Follow-up Date:</strong> @(Model.FollowUpDate?.ToString("dd/MM/yyyy") ?? "None")</p>
 
-            <h5>Patient Information</h5>
-
-            <p><strong>Patient ID:</strong> @Model.PatientId</p>
-            <p><strong>Doctor ID:</strong> @Model.DoctorId</p>
-
-            <p>
-                <strong>Appointment ID:</strong>
-                @(Model.AppointmentId?.ToString() ?? "Walk-in")
-            </p>
-
-            <hr />
-
-            <h5>Visit Information</h5>
-
-            <p>
-                <strong>Visit Date:</strong>
-                @Model.VisitDate.ToString("dd/MM/yyyy HH:mm")
-            </p>
-
-            <p>
-                <strong>Symptoms:</strong>
-                @(Model.Symptoms ?? "Not provided")
-            </p>
-
-            <p>
-                <strong>Diagnosis:</strong>
-                @(Model.Diagnosis ?? "Not provided")
-            </p>
-
-            <p>
-                <strong>Treatment:</strong>
-                @(Model.Treatment ?? "Not provided")
-            </p>
-
-            <p>
-                <strong>Notes:</strong>
-                @(Model.Notes ?? "No notes")
-            </p>
-
-            <p>
-                <strong>Follow-up Date:</strong>
-                @(Model.FollowUpDate?.ToString("dd/MM/yyyy") ?? "None")
-            </p>
-
-        </div>
+        <hr />
+        <h5>Prescriptions</h5>
+        @if (Model.Prescriptions != null && Model.Prescriptions.Any())
+        {
+            <table class="table table-bordered">
+                <thead>
+                    <tr>
+                        <th>Drug</th>
+                        <th>Dosage</th>
+                        <th>Frequency</th>
+                        <th>Duration</th>
+                        <th>Quantity</th>
+                        <th>Instructions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var prescription in Model.Prescriptions)
+                    {
+                        <tr>
+                            <td>@(prescription.Drug?.DrugName ?? prescription.DrugId)</td>
+                            <td>@prescription.Dosage</td>
+                            <td>@prescription.Frequency</td>
+                            <td>@(prescription.DurationDays.HasValue ? prescription.DurationDays + " days" : "-")</td>
+                            <td>@prescription.Quantity</td>
+                            <td>@(prescription.Instructions ?? "-")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+        else
+        {
+            <p class="text-muted">No prescription was issued for this visit.</p>
+        }
     </div>
+</div>
 
+<div class="mt-3 d-flex gap-2">
+    @if (User.IsInRole("Doctor"))
+    {
+        <a asp-controller="MedicalVisit"
+           asp-action="Fill"
+           asp-route-id="@Model.VisitId"
+           class="btn btn-success">
+            Edit Visit Record
+        </a>
+    }
     @if (User.IsInRole("Admin"))
     {
         <a asp-controller="MedicalVisit"
@@ -76,10 +80,6 @@ else
            class="btn btn-warning">
             Edit Record
         </a>
-    }
-
-    @if (User.IsInRole("Admin"))
-    {
         <a asp-controller="MedicalVisit"
            asp-action="Delete"
            asp-route-id="@Model.VisitId"
@@ -87,12 +87,9 @@ else
             Delete Record
         </a>
     }
-
-    <br />
-
     <a asp-controller="MedicalVisit"
        asp-action="MyRecords"
        class="btn btn-secondary">
         Back to Records
     </a>
-}
+</div>

@@ -11,7 +11,7 @@
     @* Placeholder layout - merge these nav links into the team's shared layout. *@
     <nav class="navbar navbar-expand-sm navbar-light bg-white border-bottom mb-4">
         <div class="container d-flex justify-content-between">
-            <a class="navbar-brand" asp-controller="Appointments" asp-action="Book">Clinic</a>
+            <a class="navbar-brand" asp-controller="Home" asp-action="Index">Clinic</a>
             <ul class="navbar-nav">
                 @if (User.IsInRole(Roles.Patient))
                 {

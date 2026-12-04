@@ -12,7 +12,7 @@
 }
 else if (User.IsInRole("Doctor"))
 {
-    <p>View medical visit records associated with your patients.</p>
+    <p>Review appointment records and fill in each patient's visit information.</p>
 }
 else if (User.IsInRole("Patient"))
 {
@@ -33,6 +33,7 @@ else
                 <th>Visit ID</th>
                 <th>Patient ID</th>
                 <th>Doctor ID</th>
+                <th>Appointment Status</th>
                 <th>Visit Date</th>
                 <th>Diagnosis</th>
                 <th>Follow-up Date</th>
@@ -47,6 +48,7 @@ else
                     <td>@record.VisitId</td>
                     <td>@record.PatientId</td>
                     <td>@record.DoctorId</td>
+                    <td>@(record.Appointment?.Status ?? "Walk-in")</td>
                     <td>@record.VisitDate.ToString("dd/MM/yyyy")</td>
                     <td>@(record.Diagnosis ?? "Not provided")</td>
                     <td>
@@ -59,6 +61,40 @@ else
                            class="btn btn-primary btn-sm">
                             Details
                         </a>
+                        @if (User.IsInRole("Doctor"))
+                        {
+                            @if (record.Appointment == null ||
+                                record.Appointment.Status == AppointmentStatus.Confirmed ||
+                                record.Appointment.Status == AppointmentStatus.CheckedIn ||
+                                record.Appointment.Status == AppointmentStatus.Completed)
+                            {
+                                <a asp-controller="MedicalVisit"
+                                   asp-action="Fill"
+                                   asp-route-id="@record.VisitId"
+                                   class="btn btn-success btn-sm">
+                                    Fill / Update
+                                </a>
+                            }
+                            else
+                            {
+                                <span class="text-muted">Waiting for appointment confirmation</span>
+                            }
+                        }
+                        @if (User.IsInRole("Admin"))
+                        {
+                            <a asp-controller="MedicalVisit"
+                               asp-action="Edit"
+                               asp-route-id="@record.VisitId"
+                               class="btn btn-warning btn-sm">
+                                Edit
+                            </a>
+                            <a asp-controller="MedicalVisit"
+                               asp-action="Delete"
+                               asp-route-id="@record.VisitId"
+                               class="btn btn-danger btn-sm">
+                                Delete
+                            </a>
+                        }
                     </td>
                 </tr>
             }
