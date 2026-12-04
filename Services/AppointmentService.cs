@@ -38,6 +38,7 @@ public class AppointmentService
         if (await PatientHasClashAsync(patientId, date, slot.Start, slot.End, ignoreAppointmentId: null))
             return ServiceResult<Appointment>.Fail("You already have another appointment at that time.");
 
+        await using var tx = await _db.Database.BeginTransactionAsync();
         var appointment = new Appointment
         {
             PatientId = patientId,
@@ -54,6 +55,10 @@ public class AppointmentService
 
         if (!await TrySaveAsync())
             return ServiceResult<Appointment>.Fail("Sorry, someone just booked that slot. Please choose another.");
+
+        AddMedicalVisitForAppointment(appointment, bookedByUserId);
+        await _db.SaveChangesAsync();
+        await tx.CommitAsync();
 
         return ServiceResult<Appointment>.Ok(appointment, "Appointment booked.");
     }
@@ -103,6 +108,8 @@ public class AppointmentService
         if (!await TrySaveAsync())
             return ServiceResult<Appointment>.Fail("Sorry, someone just booked that slot. Please choose another.");
 
+        AddMedicalVisitForAppointment(replacement, actingUserId);
+        await _db.SaveChangesAsync();
         await tx.CommitAsync();
         return ServiceResult<Appointment>.Ok(replacement, "Appointment rescheduled.");
     }
@@ -185,6 +192,18 @@ public class AppointmentService
     }
 
     // ---------------------------------------------------------------- helpers
+
+    private void AddMedicalVisitForAppointment(Appointment appointment, string createdByUserId)
+    {
+        _db.MedicalVisits.Add(new MedicalVisit
+        {
+            AppointmentId = appointment.AppointmentId,
+            PatientId = appointment.PatientId,
+            DoctorId = appointment.DoctorId,
+            VisitDate = appointment.AppointmentDate.ToDateTime(appointment.StartTime),
+            CreatedByUserId = createdByUserId
+        });
+    }
 
     /// <summary>
     /// ownerPatientId = the logged-in patient (enforces "only your own" + the cancel window).
