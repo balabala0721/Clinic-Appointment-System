@@ -1,11 +1,8 @@
 ﻿@using ClinicSystem.Models.Account
 @model ClinicSystem.Models.ViewModels.AccVM.AccRegisterVM
-@* Patient self-registration. Three short sections; the ID hint follows the chosen ID type.
-   Posts to AccountController.Register (validation rules live in AccRegisterVM). *@
+
 @{
     ViewData["Title"] = "Create an account";
-    // The view model starts text fields with " " - show them empty instead of a stray space
-    string V(string? s) => string.IsNullOrWhiteSpace(s) ? "" : s;
 }
 
 <div class="auth-title">
@@ -14,99 +11,98 @@
 </div>
 
 <div class="card-clean">
-    <form asp-action="Register" asp-controller="Account" method="post" novalidate>
-        <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
-
-        <section class="form-section" aria-labelledby="sec-about">
+    <form asp-action="Register" asp-controller="Account" method="post">
+        <section class="form-section">
             <h2 class="form-section-title" id="sec-about">About you</h2>
-            <p class="form-section-hint">Use your name as it appears on your IC or passport.</p>
+            <p class="form-section-hint">Use your name as it appears on your NRIC or passport.</p>
             <div class="row g-3">
                 <div class="col-12">
-                    <label asp-for="FullName" class="form-label">Full name</label>
-                    <input asp-for="FullName" class="form-control" autocomplete="name" value="@V(Model?.FullName)" />
-                    <span asp-validation-for="FullName" class="small"></span>
+                    <label asp-for="FullName" class="form-label"></label>
+                    <input asp-for="FullName" class="form-control" autocomplete="name" />
+                    <span asp-validation-for="FullName" class="fst-italic"></span>
                 </div>
+
                 <div class="col-sm-4">
-                    <label asp-for="Gender" class="form-label">Gender</label>
+                    <label asp-for="Gender" class="form-label"></label>
                     <select asp-for="Gender" class="form-select">
-                        @foreach (var g in Enum.GetValues<Gender>())
+                        <option value="">--- Choose Gender ---</option>
+                        @foreach (var gender in Enum.GetValues<Gender>())
                         {
-                            <option value="@g">@Ui.Humanize(g)</option>
+                            <option value="@gender">@gender.ToString()</option>
                         }
                     </select>
-                    <span asp-validation-for="Gender" class="small"></span>
+                    <span asp-validation-for="Gender" class="fst-italic"></span>
                 </div>
+
                 <div class="col-sm-4">
                     <label asp-for="DateOfBirth" class="form-label">Date of birth <span class="optional">(optional)</span></label>
-                    <input asp-for="DateOfBirth" type="date" class="form-control" max="@DateTime.Today.ToString("yyyy-MM-dd")" />
-                    <span asp-validation-for="DateOfBirth" class="small"></span>
+                    <input asp-for="DateOfBirth" class="form-control" max="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                    <span asp-validation-for="DateOfBirth" class="fst-italic"></span>
                 </div>
+
                 <div class="col-sm-4">
-                    <label asp-for="Nationality" class="form-label">Nationality</label>
+                    <label asp-for="Nationality" class="form-label"></label>
                     <select asp-for="Nationality" class="form-select">
+                        <option value="">--- Choose Nationality ---</option>
                         @foreach (var n in Enum.GetValues<Nationality>())
                         {
                             <option value="@n">@Ui.Humanize(n)</option>
                         }
                     </select>
-                    <span asp-validation-for="Nationality" class="small"></span>
+                    <span asp-validation-for="Nationality" class="fst-italic"></span>
                 </div>
-            </div>
-        </section>
 
-        <section class="form-section" aria-labelledby="sec-id">
-            <h2 class="form-section-title" id="sec-id">Identity document</h2>
-            <p class="form-section-hint">We use this to find your records. Each IC or passport can only be registered once.</p>
-            <div class="row g-3">
                 <div class="col-sm-4">
-                    <label asp-for="IdType" class="form-label">Document</label>
-                    <select asp-for="IdType" class="form-select" data-id-type>
-                        <option value="">Choose...</option>
-                        <option value="@IdType.NRIC">Malaysian IC (NRIC)</option>
-                        <option value="@IdType.Passport">Passport</option>
+                    <label asp-for="IdType" class="form-label"></label>
+                    <select asp-for="IdType" class="form-select">
+                        <option value="">--- Choose ID Type ---</option>    
+                        <option value="">--- Choose ID Type ---</option>
+                        @foreach (var id in Enum.GetValues<IdType>())
+                        {
+                            <option value="@id">@id.ToString()</option>
+                        }
                     </select>
-                    <span asp-validation-for="IdType" class="small"></span>
+                    <span asp-validation-for="IdType" class="fst-italic"></span>
                 </div>
+
                 <div class="col-sm-8">
-                    <label asp-for="IdNumber" class="form-label">Document number</label>
-                    <input asp-for="IdNumber" class="form-control" value="@V(Model?.IdNumber)" autocomplete="off"
-                           aria-describedby="id-hint" data-id-number />
-                    <div class="form-text" id="id-hint" data-id-hint>Choose the document first.</div>
-                    <span asp-validation-for="IdNumber" class="small"></span>
+                    <label asp-for="IdNumber" class="form-label"></label>
+                    <input asp-for="IdNumber" class="form-control" placeholder="Choose the ID type first." />
+                    <span asp-validation-for="IdNumber" class="fst-italic"></span>
                 </div>
             </div>
         </section>
 
         <section class="form-section" aria-labelledby="sec-login">
-            <h2 class="form-section-title" id="sec-login">Log-in details</h2>
+            <h2 class="form-section-title" id="sec-login">Log in details</h2>
             <p class="form-section-hint">You will log in with this email. We also send appointment reminders to it.</p>
             <div class="row g-3">
                 <div class="col-12">
-                    <label asp-for="Email" class="form-label">Email</label>
-                    <input asp-for="Email" type="email" class="form-control" autocomplete="email" value="@V(Model?.Email)" placeholder="you@example.com" />
-                    <span asp-validation-for="Email" class="small"></span>
+                    <label asp-for="Email" class="form-label"></label>
+                    <input asp-for="Email" type="email" class="form-control" autocomplete="email" placeholder="name@example.com" />
+                    <span asp-validation-for="Email" class="fst-italic"></span>
                 </div>
-                <div class="col-sm-6">
-                    <label asp-for="Password" class="form-label">Password</label>
+
+                <div class="col-sm-12">
+                    <label asp-for="Password" class="form-label"></label>
                     <div class="password-field">
-                        <input asp-for="Password" class="form-control" autocomplete="new-password" value="" aria-describedby="pw-hint" />
-                        <button type="button" class="password-toggle" data-password-toggle aria-pressed="false" aria-label="Show or hide password">Show</button>
+                        <input asp-for="Password" class="form-control" id="passwordInput" autocomplete="new-password" />
+                        <button class="btn btn-link text-secondary position-absolute end-0 top-50 translate-middle-y text-decoration-none px-3" type="button" id="togglePassword">
+                            <i class="bi bi-eye" id="toggleIcon"></i>
+                        </button>
                     </div>
-                    <span asp-validation-for="Password" class="small"></span>
+                    <span asp-validation-for="Password" class="fst-italic"></span>
                 </div>
-                <div class="col-sm-6">
-                    <label asp-for="ConfirmPassword" class="form-label">Type the password again</label>
+
+                <div class="col-sm-12">
+                    <label asp-for="ConfirmPassword" class="form-label"></label>
                     <div class="password-field">
-                        <input asp-for="ConfirmPassword" class="form-control" autocomplete="new-password" value="" />
-                        <button type="button" class="password-toggle" data-password-toggle aria-pressed="false" aria-label="Show or hide password">Show</button>
+                        <input asp-for="ConfirmPassword" class="form-control" id="confirmPasswordInput" autocomplete="new-password" />
+                        <button class="btn btn-link text-secondary position-absolute end-0 top-50 translate-middle-y text-decoration-none px-3" type="button" id="toggleConfirmPassword">
+                            <i class="bi bi-eye" id="toggleConfirmIcon"></i>
+                        </button>
                     </div>
-                    <span asp-validation-for="ConfirmPassword" class="small"></span>
-                </div>
-                <div class="col-12">
-                    <div class="form-text mt-0" id="pw-hint">
-                        8 to 20 characters, with an upper-case letter, a lower-case letter, a number and one of
-                        <strong>@@ $ ! % * ? &amp;</strong>
-                    </div>
+                    <span asp-validation-for="ConfirmPassword" class="fst-italic"></span>
                 </div>
             </div>
         </section>
@@ -121,21 +117,70 @@
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+
     <script>
-        // The hint and placeholder under "Document number" follow the chosen document
-        (function () {
-            const hints = {
-                NRIC: { text: '12 digits, with or without dashes - e.g. 900101-14-5678', placeholder: '900101-14-5678' },
-                Passport: { text: '2 capital letters then 5 digits - e.g. AB12345', placeholder: 'AB12345' }
+        document.addEventListener("DOMContentLoaded", function () {
+            const idTypeSelect = document.getElementById("IdType");
+            const idNumberInput = document.getElementById("IdNumber");
+            const placeholders = {
+                NRIC: "e.g. 012345-06-0789 / 012345060789",
+                Passport: "e.g. AB12345",
             };
-            const $type = $('[data-id-type]'), $num = $('[data-id-number]'), $hint = $('[data-id-hint]');
-            function update() {
-                const h = hints[$type.val()];
-                $hint.text(h ? h.text : 'Choose the document first.');
-                $num.attr('placeholder', h ? h.placeholder : '');
+
+            if (!idTypeSelect || !idNumberInput || !placeholders) {
+                return;
             }
-            $type.on('change', update);
-            update();
-        })();
+
+            function updatePlaceholder() {
+                if (!(idTypeSelect instanceof HTMLSelectElement) || !(idNumberInput instanceof HTMLInputElement) || !(placeholders instanceof Object)) {
+                    return;
+                }
+
+                const selected = idTypeSelect.value;
+
+                if (placeholders[selected]) {
+                    idNumberInput.placeholder = placeholders[selected];
+                } else {
+                    idNumberInput.placeholder = "Choose the ID type first.";
+                }
+            }
+
+            if (idTypeSelect && idNumberInput) {
+                idTypeSelect.addEventListener("change", updatePlaceholder);
+                updatePlaceholder(); 
+            }
+
+            // Toggle password visibility for password fields
+            const passwordInput = document.getElementById("passwordInput");
+            const togglePassword = document.getElementById("togglePassword");
+            const toggleIcon = document.getElementById("toggleIcon");
+
+            if (!passwordInput || !togglePassword || !toggleIcon) {
+                return;
+            }
+
+            togglePassword.addEventListener("click", function () {
+                const type = passwordInput.getAttribute("type") === "password" ? "text" : "password";
+                passwordInput.setAttribute("type", type);
+                toggleIcon.classList.toggle("bi-eye", type === "password");
+                toggleIcon.classList.toggle("bi-eye-slash", type === "text");
+            });
+
+            // Toggle password visibility for confirm password field
+            const confirmPasswordInput = document.getElementById("confirmPasswordInput");
+            const toggleConfirmPassword = document.getElementById("toggleConfirmPassword");
+            const toggleConfirmIcon = document.getElementById("toggleConfirmIcon");
+
+            if (!confirmPasswordInput || !toggleConfirmPassword || !toggleConfirmIcon) {
+                return;
+            }
+
+            toggleConfirmPassword.addEventListener("click", function () {
+                const type = confirmPasswordInput.getAttribute("type") === "password" ? "text" : "password";
+                confirmPasswordInput.setAttribute("type", type);
+                toggleConfirmIcon.classList.toggle("bi-eye", type === "password");
+                toggleConfirmIcon.classList.toggle("bi-eye-slash", type === "text");
+            });
+        });
     </script>
 }

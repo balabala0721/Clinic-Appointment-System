@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using System.Security.Claims;
 using System.Text.RegularExpressions;
 
 namespace ClinicSystem.Controllers.Admin
@@ -279,6 +280,7 @@ namespace ClinicSystem.Controllers.Admin
                 Role = user.Role,
                 CreatedAt = user.CreatedAt,
                 PhotoUrl = user.PhotoUrl,
+                AccountStatus = user.AccountStatus
             };
 
             if (user.Role == Role.Patient)
@@ -325,6 +327,7 @@ namespace ClinicSystem.Controllers.Admin
             }
 
             vm.Role = user.Role;
+            vm.PhotoUrl = user.PhotoUrl;
 
             //// Basic Information Validation ////
             // Check if the email is already registered
@@ -349,6 +352,22 @@ namespace ClinicSystem.Controllers.Admin
                 }
             }
 
+            // Validate the uploaded photo file
+            if (vm.PhotoFile != null && vm.PhotoFile.Length > 0)
+            {
+                var allowedExtensions = new[] { ".jpg", ".jpeg", ".png" };
+                var extension = Path.GetExtension(vm.PhotoFile.FileName).ToLowerInvariant();
+
+                if (!allowedExtensions.Contains(extension))
+                {
+                    ModelState.AddModelError("PhotoFile", "Only JPG, JPEG and PNG images are allowed.");
+                }
+                else if (vm.PhotoFile.Length > 2 * 1024 * 1024)
+                {
+                    ModelState.AddModelError("PhotoFile", "Image size must not exceed 2MB.");
+                }
+            }
+
             // If role != patient, remove validation of patient
             if (vm.Role != Role.Patient)
             {
@@ -356,6 +375,10 @@ namespace ClinicSystem.Controllers.Admin
                 ModelState.Remove("IdNumber");
                 ModelState.Remove("Gender");
                 ModelState.Remove("Nationality");
+                ModelState.Remove("DateOfBirth");
+                ModelState.Remove("EmergencyContactName");
+                ModelState.Remove("EmergencyContactPhone");
+                ModelState.Remove("Address");
             }
 
             // If role != doctor, remove validation of doctor
@@ -367,7 +390,6 @@ namespace ClinicSystem.Controllers.Admin
             }
 
             //// Patient Inforamtion Validation ////
-            // Check if Id number match to Id type
             if (vm.Role == Role.Patient)
             {
                 // Check if emergency contact number is already existed 
@@ -392,6 +414,22 @@ namespace ClinicSystem.Controllers.Admin
             user.FullName = vm.FullName;
             user.Email = vm.Email.Trim();
             user.PhoneNo = string.IsNullOrWhiteSpace(vm.PhoneNo) ? null : vm.PhoneNo.Trim();
+
+            if (vm.PhotoFile != null && vm.PhotoFile.Length > 0)
+            {
+                string uploadsFolder = Path.Combine(en.WebRootPath, "images");
+                Directory.CreateDirectory(uploadsFolder);
+
+                string uniqueFileName = Guid.NewGuid().ToString() + "_" + Path.GetFileName(vm.PhotoFile.FileName);
+                string filePath = Path.Combine(uploadsFolder, uniqueFileName);
+
+                await using (var fileStream = new FileStream(filePath, FileMode.Create))
+                {
+                    await vm.PhotoFile.CopyToAsync(fileStream);
+                }
+
+                user.PhotoUrl = $"/images/{uniqueFileName}";
+            }
 
             // Update Patient Data
             if (vm.Role == Role.Patient)
@@ -435,6 +473,117 @@ namespace ClinicSystem.Controllers.Admin
             return RedirectToAction("Index");
         }
 
-        
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Delete(string id)
+        {
+            if (string.IsNullOrEmpty(id))
+            {
+                return NotFound();
+            }
+
+            var user = await context.Users.FirstOrDefaultAsync(u => u.UserId == id);
+
+            if (user == null)
+            {
+                return NotFound();
+            }
+
+            var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (currentUserId == user.UserId)
+            {
+                TempData["Error"] = "You cannot delete your own account.";
+                return RedirectToAction("Edit", new { id = user.UserId });
+            }
+
+            user.AccountStatus = AccountStatus.Deleted;
+            await context.SaveChangesAsync();
+
+
+            TempData["Success"] = $"{user.FullName} has been deleted.";
+            return RedirectToAction("Index");
+        }
+
+        // Block or Unblock a user account
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Block(string id)
+        {
+            if (string.IsNullOrEmpty(id))
+            {
+                return NotFound();
+            }
+
+            var user = await context.Users.FirstOrDefaultAsync(u => u.UserId == id);
+
+            if (user == null)
+            {
+                return NotFound();
+            }
+
+            var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (currentUserId == user.UserId)
+            {
+                TempData["Error"] = "You cannot block/unblock your own account.";
+                return RedirectToAction("Edit", new { id = user.UserId });
+            }
+
+            if (user.AccountStatus == AccountStatus.Blocked)
+            {
+                user.AccountStatus = AccountStatus.Active;
+
+                TempData["Success"] = $"{user.FullName} has been unblocked.";
+            }
+            else if (user.AccountStatus == AccountStatus.Active)
+            {
+                user.AccountStatus = AccountStatus.Blocked;
+
+                TempData["Success"] = $"{user.FullName} has been blocked.";
+            }
+            await context.SaveChangesAsync();
+
+            return RedirectToAction("Index");
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Deactivate(string id)
+        {
+            if (string.IsNullOrEmpty(id))
+            {
+                return NotFound();
+            }
+
+            var user = await context.Users.FirstOrDefaultAsync(u => u.UserId == id);
+
+            if (user == null)
+            {
+                return NotFound();
+            }
+
+            var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+            if (currentUserId == user.UserId)
+            {
+                TempData["Error"] = "You cannot deactivate/reactivate your own account.";
+                return RedirectToAction("Edit", new { id = user.UserId });
+            }
+            else
+            {
+                if (user.AccountStatus == AccountStatus.Deactivated)
+                {
+                    user.AccountStatus = AccountStatus.Active;
+                    TempData["Success"] = $"{user.FullName} has been reactivated.";
+                }
+                else if (user.AccountStatus == AccountStatus.Active)
+                {
+                    user.AccountStatus = AccountStatus.Deactivated;
+                    TempData["Success"] = $"{user.FullName} has been deactivated.";
+                }
+
+                await context.SaveChangesAsync();
+                return RedirectToAction("Index");
+            }
+        }
     }
 }

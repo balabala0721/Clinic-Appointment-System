@@ -1,12 +1,13 @@
-﻿using Microsoft.AspNetCore.Mvc;
-using System.Security.Claims;
+﻿using ClinicSystem.Data;
+using ClinicSystem.Models.Account;
+using ClinicSystem.Models.ViewModels.AccVM;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using ClinicSystem.Models.ViewModels.AccVM;
-using ClinicSystem.Models.Account;
-using ClinicSystem.Data;
+using System.Security.Claims;
+using System.Security.Principal;
 using System.Text.RegularExpressions;
 
 namespace ClinicSystem.Controllers.Account
@@ -118,14 +119,58 @@ namespace ClinicSystem.Controllers.Account
 
         // GET: /Account/Login Login page
         [HttpGet]
-        public IActionResult Login(string? returnUrl = null)
+        public IActionResult Login()
         {
-            // Already signed in: go straight to the dashboard instead of showing the form again
-            if (User.Identity?.IsAuthenticated == true)
-                return RedirectToAction("Index", "Dashboard");
-
-            ViewData["ReturnUrl"] = returnUrl;
             return View();
+        }
+
+        // POST: /Account/Login Authenticate user and sign in
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Login(AccLoginVM vm)
+        {
+            // Check if the email is registered and the password is correct
+            var user = await context.Users.FirstOrDefaultAsync(u => u.Email == vm.Email);
+            var hasher = new PasswordHasher<User>();
+
+            if (user == null || user.AccountStatus == AccountStatus.Deleted)
+            {
+                ModelState.AddModelError("Email", "Invalid email or password");
+            }
+            else if (user.AccountStatus == AccountStatus.Blocked)
+            {
+                ModelState.AddModelError("Email", "Your account has been blocked. Please contact the clinic administrator.");
+            }
+            else if (user.AccountStatus == AccountStatus.Deactivated)
+            {
+                ModelState.AddModelError("Email", "Your account is deactivated. Please contact the clinic administrator to reactivate it.");
+            }
+            else if (hasher.VerifyHashedPassword(user, user.PasswordHash, vm.Password) == PasswordVerificationResult.Failed)
+            {
+                ModelState.AddModelError("Password", "Invalid email or password");
+            }
+
+            if (!ModelState.IsValid)
+            {
+                return View(vm);
+            }
+
+
+            var claims = new List<Claim>
+            {
+                new Claim(ClaimTypes.NameIdentifier, user?.UserId ?? ""),
+                new Claim(ClaimTypes.Name, user?.FullName ?? ""),
+                new Claim(ClaimTypes.Email, user?.Email ?? ""),
+                new Claim(ClaimTypes.Role, user?.Role.ToString() ?? "")
+            };
+
+            var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
+            var principal = new ClaimsPrincipal(identity);
+
+            await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, principal);
+
+            TempData["Success"] = "You have successfully logged in.";
+            return RedirectToAction("Index", "Dashboard");
         }
 
         // POST: /Account/Logout Sign out and go back to the login page
@@ -144,69 +189,6 @@ namespace ClinicSystem.Controllers.Account
         {
             Response.StatusCode = StatusCodes.Status403Forbidden;
             return View();
-        }
-
-        // A stored value that is not a real hash (e.g. an old demo placeholder) counts as a wrong
-        // password instead of crashing the login page.
-        private static bool PasswordMatches(PasswordHasher<User> hasher, User user, string? password)
-        {
-            if (string.IsNullOrEmpty(password) || string.IsNullOrWhiteSpace(user.PasswordHash)) return false;
-            try
-            {
-                return hasher.VerifyHashedPassword(user, user.PasswordHash, password) != PasswordVerificationResult.Failed;
-            }
-            catch (FormatException)
-            {
-                return false;
-            }
-        }
-
-        // POST: /Account/Login Authenticate user and sign in
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Login(AccLoginVM vm, string? returnUrl = null)
-        {
-            ViewData["ReturnUrl"] = returnUrl;
-            // Validate the input model 
-            var user =  await context.Users.FirstOrDefaultAsync(u => u.Email == vm.Email);
-            var hasher = new PasswordHasher<User>();
-
-            if (user == null)
-            {
-                ModelState.AddModelError("Email", "Invalid email");
-            }
-            else if (user.AccountStatus != AccountStatus.Active)
-            {
-                ModelState.AddModelError("Email", "Account is not active");
-            }
-            else if (!PasswordMatches(hasher, user, vm.Password))
-            {
-                ModelState.AddModelError("Password", "Invalid password");
-            }
-
-            if (!ModelState.IsValid || user == null)
-            {
-                return View(vm);
-            }
-                
-
-            var claims = new List<Claim>
-            {
-                new Claim(ClaimTypes.NameIdentifier, user?.UserId ?? ""),
-                new Claim(ClaimTypes.Name, user?.FullName ?? ""),
-                new Claim(ClaimTypes.Email, user?.Email ?? ""),
-                new Claim(ClaimTypes.Role, user?.Role.ToString() ?? "")
-            };
-
-            var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
-            var principal = new ClaimsPrincipal(identity);
-
-            await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, principal);
-
-            // Back to the page the user was trying to open, otherwise their dashboard
-            if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))
-                return LocalRedirect(returnUrl);
-            return RedirectToAction("Index", "Dashboard");
         }
     }
 }

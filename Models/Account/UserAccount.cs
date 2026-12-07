@@ -14,7 +14,7 @@ namespace ClinicSystem.Models.Account
     {
         Active,
         Blocked,
-        Inactive,
+        Deactivated,
         Deleted,
         Pending
     }

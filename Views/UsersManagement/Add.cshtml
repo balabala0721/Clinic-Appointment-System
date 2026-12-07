@@ -63,6 +63,7 @@
                 <input asp-for="PhoneNo" type="tel" class="form-control" autocomplete="off" placeholder="e.g. 0123456789" />
                 <span asp-validation-for="PhoneNo" class="small"></span>
             </div>
+
             <div class="col-12">
                 <label asp-for="PhotoUrl" class="form-label">Profile photo <span class="optional">(optional, JPG or PNG, up to 2 MB)</span></label>
                 <div class="d-flex align-items-center gap-3">
@@ -71,6 +72,7 @@
                 </div>
                 <span asp-validation-for="PhotoUrl" class="small"></span>
             </div>
+
             <div class="col-12">
                 <label asp-for="Email" class="form-label">Email <span class="optional">(used to log in)</span></label>
                 <input asp-for="Email" type="email" class="form-control" value="@V(Model?.Email)" autocomplete="off" />
@@ -206,18 +208,4 @@
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
     <script src="~/js/user-form.js" asp-append-version="true"></script>
-    <script>
-        // Preview the chosen profile photo; reject wrong type or size before upload
-        document.querySelector("[data-photo-input]")?.addEventListener("change", e => {
-            const input = e.target, preview = document.getElementById("photoPreview");
-            const file = input.files && input.files[0];
-            if (preview.src) URL.revokeObjectURL(preview.src);
-            preview.hidden = true;
-            if (!file) return;
-            if (!["image/jpeg", "image/png"].includes(file.type)) { alert("Only JPG and PNG images are allowed."); input.value = ""; return; }
-            if (file.size > 2 * 1024 * 1024) { alert("Image size must be less than 2MB."); input.value = ""; return; }
-            preview.src = URL.createObjectURL(file);
-            preview.hidden = false;
-        });
-    </script>
 }
