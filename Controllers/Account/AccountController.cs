@@ -8,9 +8,6 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Newtonsoft.Json;
 using System.Security.Claims;
-using System.Security.Policy;
-using System.Security.Principal;
-using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 
 namespace ClinicSystem.Controllers.Account
@@ -178,6 +175,19 @@ namespace ClinicSystem.Controllers.Account
                 return RedirectToAction("Index", "Dashboard");
             }
 
+            // Validate reCAPTCHA
+            var recaptchaSecretKey = GetRecaptchaSecretKey();
+            if (ModelState.IsValid && recaptchaSecretKey is not null && !(await ValidateRecaptchaAsync(recaptchaSecretKey)).Success)
+            {
+                ModelState.AddModelError("recaptchaerror", "reCAPTCHA validation failed. Please try again.");
+            }
+
+            if (!ModelState.IsValid)
+            {
+                PopulateRecaptchaSiteKey(vm);
+                return View(vm);
+            }
+
             // Check if the email is registered and the password is correct
             var user = await context.Users.FirstOrDefaultAsync(u => u.Email == vm.Email);
             var hasher = new PasswordHasher<User>();
@@ -212,19 +222,6 @@ namespace ClinicSystem.Controllers.Account
                 PopulateRecaptchaSiteKey(vm);
                 return View(vm);
             }
-
-            var recaptchaSecretKey = GetRecaptchaSecretKey();
-            if (recaptchaSecretKey is not null)
-            {
-                var captchaResponse = await ValidateRecaptchaAsync(recaptchaSecretKey);
-                if (!captchaResponse.Success)
-                {
-                    ModelState.AddModelError("recaptchaerror", "reCAPTCHA validation failed. Please try again.");
-                    PopulateRecaptchaSiteKey(vm);
-                    return View(vm);
-                }
-            }
-
 
             var claims = new List<Claim>
             {

@@ -61,7 +61,6 @@ builder.Services.AddRateLimiter(o =>
 });
 
 var app = builder.Build();
-
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Status/500");
