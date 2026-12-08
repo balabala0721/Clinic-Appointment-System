@@ -1,23 +1,43 @@
-﻿using Microsoft.AspNetCore.Mvc;
-using System.Security.Claims;
+﻿using ClinicSystem.Data;
+using ClinicSystem.Models.Account;
+using ClinicSystem.Models.ViewModels.AccVM;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using ClinicSystem.Models.ViewModels.AccVM;
-using ClinicSystem.Models.Account;
-using ClinicSystem.Data;
+using Newtonsoft.Json;
+using System.Security.Claims;
+using System.Security.Policy;
+using System.Security.Principal;
+using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 
 namespace ClinicSystem.Controllers.Account
 {
-    public class AccountController(ClinicDbContext context) : Controller
+    public class AccountController(ClinicDbContext context, IConfiguration configuration, IHttpClientFactory httpClientFactory) : Controller
     {
+        private sealed class RecaptchaResponse
+        {
+            [JsonProperty("success")]
+            public bool Success { get; set; }
+
+            [JsonProperty("error-codes")]
+            public List<string>? ErrorCodes { get; set; }
+        }
+
         // GET: /Account/Register Register page
         [HttpGet]
         public IActionResult Register()
         {
-            return View();
+            if (User.Identity?.IsAuthenticated == true)
+            {
+                return RedirectToAction("Index", "Dashboard");
+            }
+
+            var vm = new AccRegisterVM();
+            PopulateRecaptchaSiteKey(vm);
+            return View(vm);
         }
 
         // POST: /Account/Register Register a new account
@@ -25,6 +45,11 @@ namespace ClinicSystem.Controllers.Account
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Register(AccRegisterVM vm)
         {
+            if (User.Identity?.IsAuthenticated == true)
+            {
+                return RedirectToAction("Index", "Dashboard");
+            }
+
             // Check if ID number format is correct and match to ID type
             if (vm.IdType == IdType.NRIC && !Regex.IsMatch(vm.IdNumber, @"^(\d{12}|\d{6}-\d{2}-\d{4})$"))
             {
@@ -57,10 +82,23 @@ namespace ClinicSystem.Controllers.Account
                 }
             }
 
-            // Retrun if invalid info
+            // Return if invalid info
             if (!ModelState.IsValid)
             {
+                PopulateRecaptchaSiteKey(vm);
                 return View(vm);
+            }
+
+            var recaptchaSecretKey = GetRecaptchaSecretKey();
+            if (recaptchaSecretKey is not null)
+            {
+                var captchaResponse = await ValidateRecaptchaAsync(recaptchaSecretKey);
+                if (!captchaResponse.Success)
+                {
+                    ModelState.AddModelError("recaptchaerror", "reCAPTCHA validation failed. Please try again.");
+                    PopulateRecaptchaSiteKey(vm);
+                    return View(vm);
+                }
             }
 
             // Generate formatted UserId (USER)
@@ -118,77 +156,75 @@ namespace ClinicSystem.Controllers.Account
 
         // GET: /Account/Login Login page
         [HttpGet]
-        public IActionResult Login(string? returnUrl = null)
+        public IActionResult Login()
         {
-            // Already signed in: go straight to the dashboard instead of showing the form again
             if (User.Identity?.IsAuthenticated == true)
+            {
                 return RedirectToAction("Index", "Dashboard");
-
-            ViewData["ReturnUrl"] = returnUrl;
-            return View();
-        }
-
-        // POST: /Account/Logout Sign out and go back to the login page
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Logout()
-        {
-            await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
-            TempData["Success"] = "You have logged out.";
-            return RedirectToAction("Login");
-        }
-
-        // GET: /Account/AccessDenied Shown when a signed-in user opens a page their role can't use
-        [HttpGet]
-        public IActionResult AccessDenied()
-        {
-            Response.StatusCode = StatusCodes.Status403Forbidden;
-            return View();
-        }
-
-        // A stored value that is not a real hash (e.g. an old demo placeholder) counts as a wrong
-        // password instead of crashing the login page.
-        private static bool PasswordMatches(PasswordHasher<User> hasher, User user, string? password)
-        {
-            if (string.IsNullOrEmpty(password) || string.IsNullOrWhiteSpace(user.PasswordHash)) return false;
-            try
-            {
-                return hasher.VerifyHashedPassword(user, user.PasswordHash, password) != PasswordVerificationResult.Failed;
             }
-            catch (FormatException)
-            {
-                return false;
-            }
+
+            var vm = new AccLoginVM();
+            PopulateRecaptchaSiteKey(vm);
+            return View(vm);
         }
 
         // POST: /Account/Login Authenticate user and sign in
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Login(AccLoginVM vm, string? returnUrl = null)
+        public async Task<IActionResult> Login(AccLoginVM vm)
         {
-            ViewData["ReturnUrl"] = returnUrl;
-            // Validate the input model 
-            var user =  await context.Users.FirstOrDefaultAsync(u => u.Email == vm.Email);
+            if (User.Identity?.IsAuthenticated == true)
+            {
+                return RedirectToAction("Index", "Dashboard");
+            }
+
+            // Check if the email is registered and the password is correct
+            var user = await context.Users.FirstOrDefaultAsync(u => u.Email == vm.Email);
             var hasher = new PasswordHasher<User>();
 
             if (user == null)
             {
-                ModelState.AddModelError("Email", "Invalid email");
+                ModelState.AddModelError("Email", "Invalid email or password");
             }
-            else if (user.AccountStatus != AccountStatus.Active)
+            else if (user.AccountStatus == AccountStatus.Blocked)
             {
-                ModelState.AddModelError("Email", "Account is not active");
+                ModelState.AddModelError("Email", "Your account has been blocked. Please contact the clinic administrator.");
             }
-            else if (!PasswordMatches(hasher, user, vm.Password))
+            else if (user.AccountStatus == AccountStatus.Deactivated)
             {
-                ModelState.AddModelError("Password", "Invalid password");
+                ModelState.AddModelError("Email", "Your account is deactivated. Please contact the clinic administrator to reactivate it.");
+            }
+            else if (user.AccountStatus == AccountStatus.Deleted)
+            {
+                ModelState.AddModelError("Email", "Your account has been deleted. Please contact the clinic administrator for further assistance.");
+            }
+            else if (user.AccountStatus == AccountStatus.Pending)
+            {
+                ModelState.AddModelError("Email", "Your account is pending for deletion. Please contact the clinic administrator for further assistance.");
+            }
+            else if (hasher.VerifyHashedPassword(user, user.PasswordHash, vm.Password) == PasswordVerificationResult.Failed)
+            {
+                ModelState.AddModelError("Password", "Invalid email or password");
             }
 
-            if (!ModelState.IsValid || user == null)
+            if (!ModelState.IsValid)
             {
+                PopulateRecaptchaSiteKey(vm);
                 return View(vm);
             }
-                
+
+            var recaptchaSecretKey = GetRecaptchaSecretKey();
+            if (recaptchaSecretKey is not null)
+            {
+                var captchaResponse = await ValidateRecaptchaAsync(recaptchaSecretKey);
+                if (!captchaResponse.Success)
+                {
+                    ModelState.AddModelError("recaptchaerror", "reCAPTCHA validation failed. Please try again.");
+                    PopulateRecaptchaSiteKey(vm);
+                    return View(vm);
+                }
+            }
+
 
             var claims = new List<Claim>
             {
@@ -203,10 +239,86 @@ namespace ClinicSystem.Controllers.Account
 
             await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, principal);
 
-            // Back to the page the user was trying to open, otherwise their dashboard
-            if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))
-                return LocalRedirect(returnUrl);
+            TempData["Success"] = "You have successfully logged in.";
             return RedirectToAction("Index", "Dashboard");
+        }
+
+        // POST: /Account/Logout Sign out and go back to the login page
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Logout()
+        {
+            return await PerformLogoutAsync();
+        }
+
+        // GET: /Account/AccountDeletionLogout Sign out after account deletion and go back to the login page
+        [HttpGet]
+        public async Task<IActionResult> AccountDeletionLogout()
+        {
+            return await PerformLogoutAsync();
+        }
+
+        // POST: /Account/Logout Sign out and go back to the login page
+        private async Task<IActionResult> PerformLogoutAsync()
+        {
+            await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+            TempData["Success"] = "You have logged out.";
+            return RedirectToAction("Login");
+        }
+
+        // GET: /Account/AccessDenied Shown when a signed-in user opens a page their role can't use
+        [HttpGet]
+        public IActionResult AccessDenied()
+        {
+            Response.StatusCode = StatusCodes.Status403Forbidden;
+            return View();
+        }
+
+        private string? GetRecaptchaSecretKey()
+        {
+            var siteKey = configuration["Recaptcha:SiteKey"];
+            var secretKey = configuration["Recaptcha:SecretKey"];
+            return !string.IsNullOrWhiteSpace(siteKey) && !string.IsNullOrWhiteSpace(secretKey)
+                ? secretKey
+                : null;
+        }
+
+        private void PopulateRecaptchaSiteKey(AccLoginVM vm)
+        {
+            vm.RecaptchaSiteKey = GetRecaptchaSecretKey() is null
+                ? ""
+                : configuration["Recaptcha:SiteKey"] ?? "";
+        }
+
+        private void PopulateRecaptchaSiteKey(AccRegisterVM vm)
+        {
+            vm.RecaptchaSiteKey = GetRecaptchaSecretKey() is null
+                ? ""
+                : configuration["Recaptcha:SiteKey"] ?? "";
+        }
+
+        private async Task<RecaptchaResponse> ValidateRecaptchaAsync(string secretKey)
+        {
+            var response = Request.Form["g-recaptcha-response"].ToString();
+            if (string.IsNullOrWhiteSpace(response))
+            {
+                return new RecaptchaResponse { Success = false };
+            }
+
+            using var content = new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["secret"] = secretKey,
+                ["response"] = response,
+                ["remoteip"] = HttpContext.Connection.RemoteIpAddress?.ToString() ?? ""
+            });
+
+            var client = httpClientFactory.CreateClient();
+            using var result = await client.PostAsync("https://www.google.com/recaptcha/api/siteverify", content);
+            result.EnsureSuccessStatusCode();
+
+            var json = await result.Content.ReadAsStringAsync();
+            return JsonConvert.DeserializeObject<RecaptchaResponse>(json)
+                ?? new RecaptchaResponse { Success = false };
         }
     }
 }

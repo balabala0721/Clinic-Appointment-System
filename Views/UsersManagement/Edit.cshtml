@@ -1,148 +1,353 @@
 ﻿@using ClinicSystem.Models.Account
 @model ClinicSystem.Models.ViewModels.AdminVM.AccEditVM
-@* Admin: change an account. The account type and the patient's ID document can't be changed
-   (they are sent back as hidden fields, as before). Doctor fields are disabled for non-doctors. *@
+@using Microsoft.EntityFrameworkCore
+@inject ClinicSystem.Data.ClinicDbContext Db
+
 @{
     ViewData["Title"] = "Edit " + Model.FullName;
-    var roleName = Model.Role == Role.Admin ? "Administrator" : Model.Role.ToString();
-    var qualifications = Model.Qualifications?.Where(q => !string.IsNullOrWhiteSpace(q)).ToList() ?? new();
-    if (qualifications.Count == 0) qualifications.Add("");
+    var qualifications = Model?.Qualifications?.Where(q => !string.IsNullOrWhiteSpace(q)).ToList() ?? new();
+    if (qualifications.Count == 0)
+    {
+        qualifications.Add("");
+    }
+    var specialisations = await Db.Specialisations.AsNoTracking().OrderBy(s => s.Name).ToListAsync();
 }
 
-<a asp-action="Index" class="back-link"><i class="bi bi-arrow-left" aria-hidden="true"></i> Users</a>
+<a asp-action="Index" class="back-link"><i class="bi bi-arrow-left"></i> Users</a>
 
 <div class="identity">
-    <span class="avatar" aria-hidden="true">@Ui.Initials(Model.FullName)</span>
+    <img src="@(Model.PhotoUrl == null ? "/images/UsersPhotoPlaceholder.jpg" : Model.PhotoUrl)"
+         alt="@Model.FullName"
+         class="rounded-circle flex-shrink-0"
+         style="width: 64px; height: 64px; object-fit: cover; border: 1px solid #dee2e6;" />
+
     <div class="min-w-0">
         <h1 class="identity-name">@Model.FullName</h1>
-        <div class="identity-sub">@roleName · @Model.UserId</div>
+        <div class="identity-sub">@Model.Role.ToString() · @Model.UserId</div>
     </div>
 </div>
 
-<form asp-action="Edit" asp-controller="UsersManagement" method="post" class="card-clean" data-user-form novalidate>
-    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+<form asp-action="Edit" asp-controller="UsersManagement" method="post" enctype="multipart/form-data" class="card-clean" data-user-form>
     <input asp-for="UserId" type="hidden" />
     <input type="hidden" asp-for="Role" data-current-role="@Model.Role" />
 
-    <section class="form-section" aria-labelledby="sec-basic">
-        <h2 class="form-section-title" id="sec-basic">Name and contact</h2>
+    <section class="form-section">
+        <h2 id="sec-basic" >Basic Information</h2>
         <div class="row g-3">
             <div class="col-md-6">
-                <label asp-for="FullName" class="form-label">Full name</label>
-                <input asp-for="FullName" class="form-control" autocomplete="off" />
+                <label asp-for="FullName" class="form-label"></label>
+                <input asp-for="FullName" class="form-control" placeholder="e.g, John Doe"/>
                 <span asp-validation-for="FullName" class="small"></span>
             </div>
+
             <div class="col-md-6">
-                <label asp-for="PhoneNo" class="form-label">Phone <span class="optional">(optional)</span></label>
-                <input asp-for="PhoneNo" type="tel" class="form-control" autocomplete="off" />
+                <label asp-for="PhoneNo" class="form-label">Phone Number <span class="optional">(optional)</span></label>
+                <input asp-for="PhoneNo" type="tel" class="form-control" placeholder="e.g, +60123456789 / 60123456789 / 0123456789" />
                 <span asp-validation-for="PhoneNo" class="small"></span>
             </div>
-            <div class="col-12">
-                <label asp-for="Email" class="form-label">Email <span class="optional">(used to log in)</span></label>
-                <input asp-for="Email" type="email" class="form-control" autocomplete="off" />
+
+            <div class="col-md-8">
+                <label asp-for="Email" class="form-label"></label>
+                <input asp-for="Email" type="email" class="form-control" placeholder="e.g, name@example.com" />
                 <span asp-validation-for="Email" class="small"></span>
             </div>
+
+            <div class="col-md-4">
+                <label asp-for="Role" class="form-label"><i class="bi bi-lock"></i>Role <span class="optional">- Role can't be changed</span></label>
+                <input class="form-control bg-light" value="@Model.Role" readonly />
+                <input type="hidden" asp-for="Role" />
+            </div>
+
             <div class="col-12">
-                <div class="form-text mt-0"><i class="bi bi-lock" aria-hidden="true"></i> Account type: <strong>@roleName</strong> - this can't be changed. Create a new account for a different type.</div>
+                <label asp-for="PhotoFile" class="form-label">Update Profile Photo <span class="optional">(optional) (only accept JPG/JPEG/PNG, and up to 2 MB size)</span></label>
+                <div class="d-flex align-items-center gap-3">
+                    <img id="photoPreview" class="rounded-circle border flex-shrink-0 d-none" style="width: 64px; height: 64px; object-fit: cover;" hidden />
+                    <div class="photo-file-picker">
+                        <span class="photo-file-picker-button" aria-hidden="true">Choose File</span>
+                        <span id="photoFileName" class="photo-file-name" aria-hidden="true">No file chosen</span>
+                        <input asp-for="PhotoFile" type="file" accept="image/jpeg,image/png,image/jpg" class="photo-file-input" data-photo-input />
+                    </div>
+                </div>
+                <span asp-validation-for="PhotoFile" class="small"></span>
             </div>
         </div>
     </section>
 
-    <section class="form-section" aria-labelledby="sec-patient" data-role-section="Patient" hidden>
-        <h2 class="form-section-title" id="sec-patient">Patient details</h2>
+    <section class="form-section" data-role-section="Patient" hidden>
+        <h2 id="sec-patient">Patient Details</h2>
         <div class="row g-3">
             <div class="col-md-6">
-                <span class="form-label d-block">Identity document</span>
-                <div class="form-control bg-body-tertiary" aria-readonly="true">
-                    @(Model.IdType == IdType.Passport ? "Passport" : "IC (NRIC)") · @Model.IdNumber
-                </div>
-                <div class="form-text">Can't be changed here.</div>
+                <label asp-for="IdType" class="form-label"><i class="bi bi-lock"></i> ID Type <span class="optional">- ID Type can't be changed</span></label>
+                <input class="form-control bg-light" value="@Model.IdType" readonly />
                 <input type="hidden" asp-for="IdType" />
-                <input type="hidden" asp-for="IdNumber" />
             </div>
+
             <div class="col-md-6">
+                <label asp-for="IdNumber" class="form-label"><i class="bi bi-lock"></i> ID Number <span class="optional">- ID Number can't be changed</span></label>
+                <input asp-for="IdNumber" class="form-control bg-light" readonly/>
+                <span asp-validation-for="IdNumber" class="small"></span>
+            </div>
+
+            <div class="col-md-4">
+                <label asp-for="Gender" class="form-label"></label>
+                <select asp-for="Gender" class="form-select">
+                    <option value="">--- Choose Gender ---</option>
+                    @foreach (var gender in Enum.GetValues<Gender>()) 
+                    { 
+                        <option value="@gender">@gender</option> 
+                    }
+                </select>
+                <span asp-validation-for="Gender" class="small"></span>
+            </div>
+
+            <div class="col-md-4">
                 <label asp-for="DateOfBirth" class="form-label">Date of birth <span class="optional">(optional)</span></label>
                 <input asp-for="DateOfBirth" type="date" class="form-control" max="@DateTime.Today.ToString("yyyy-MM-dd")" />
                 <span asp-validation-for="DateOfBirth" class="small"></span>
             </div>
-            <div class="col-md-6">
-                <label asp-for="Gender" class="form-label">Gender</label>
-                <select asp-for="Gender" class="form-select">
-                    <option value="">Choose...</option>
-                    @foreach (var g in Enum.GetValues<Gender>()) { <option value="@g">@Ui.Humanize(g)</option> }
-                </select>
-                <span asp-validation-for="Gender" class="small"></span>
-            </div>
-            <div class="col-md-6">
-                <label asp-for="Nationality" class="form-label">Nationality</label>
+
+            <div class="col-md-4">
+                <label asp-for="Nationality" class="form-label"></label>
                 <select asp-for="Nationality" class="form-select">
-                    <option value="">Choose...</option>
-                    @foreach (var n in Enum.GetValues<Nationality>()) { <option value="@n">@Ui.Humanize(n)</option> }
+                    <option value="">--- Choose Nationality ---</option>
+                    @foreach (var nationality in Enum.GetValues<Nationality>()) 
+                    { 
+                        <option value="@nationality">@nationality</option> 
+                    }
                 </select>
                 <span asp-validation-for="Nationality" class="small"></span>
             </div>
+
             <div class="col-12">
                 <label asp-for="Address" class="form-label">Address <span class="optional">(optional)</span></label>
-                <input asp-for="Address" class="form-control" />
+                <textarea asp-for="Address" class="form-control" rows="3" placeholder="e.g, 123 Main Street, City, Country"></textarea>
                 <span asp-validation-for="Address" class="small"></span>
             </div>
+
             <div class="col-md-6">
                 <label asp-for="EmergencyContactName" class="form-label">Emergency contact <span class="optional">(optional)</span></label>
-                <input asp-for="EmergencyContactName" class="form-control" placeholder="Name" />
+                <input asp-for="EmergencyContactName" class="form-control" placeholder="Jason Lee" />
                 <span asp-validation-for="EmergencyContactName" class="small"></span>
             </div>
+
             <div class="col-md-6">
                 <label asp-for="EmergencyContactPhone" class="form-label">Emergency contact phone <span class="optional">(optional)</span></label>
-                <input asp-for="EmergencyContactPhone" type="tel" class="form-control" />
+                <input asp-for="EmergencyContactPhone" type="tel" class="form-control" placeholder="e.g, +60123456789 / 60123456789 / 0123456789" />
                 <span asp-validation-for="EmergencyContactPhone" class="small"></span>
             </div>
         </div>
     </section>
 
-    <section class="form-section" aria-labelledby="sec-doctor" data-role-section="Doctor" data-disable-when-hidden hidden>
-        <h2 class="form-section-title" id="sec-doctor">Professional details</h2>
-        <p class="form-section-hint">Patients see these when they choose a doctor.</p>
+    <section class="form-section" data-role-section="Doctor" data-disable-when-hidden hidden>
+        <h2 id="sec-doctor">Professional Details</h2>
         <div class="row g-3">
+            <div class="col-md-12">
+                <label asp-for="SpecialisationId" class="form-label">Specialisation</label>
+                <select asp-for="SpecialisationId" class="form-select">
+                    <option value="">--- Choose Specialisation ---</option>
+                    @foreach (var s in specialisations)
+                    {
+                        <option value="@s.SpecialisationId">@s.Name</option>
+                    }
+                </select>
+                <span asp-validation-for="SpecialisationId" class="fst-italic"></span>
+            </div>
+
             <div class="col-12">
                 <span class="form-label d-block" id="qual-label">Qualifications</span>
-                <div data-repeat-list role="group" aria-labelledby="qual-label">
+                <div data-repeat-list role="group">
                     @foreach (var q in qualifications)
                     {
                         <div class="repeat-row">
                             <input type="text" name="Qualifications" value="@q" class="form-control" placeholder="e.g. MBBS (Malaya)" />
-                            <button type="button" class="btn btn-secondary btn-icon" data-repeat-remove><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+                            <button type="button" class="btn btn-secondary btn-icon" data-repeat-remove><i class="bi bi-x-lg"></i></button>
                         </div>
                     }
                 </div>
-                <div class="inline-msg is-error" data-repeat-msg aria-live="polite"></div>
-                <button type="button" class="btn btn-link btn-sm px-0" data-repeat-add><i class="bi bi-plus-lg" aria-hidden="true"></i> Add another qualification</button>
+                <div class="inline-msg is-error" data-repeat-msg></div>
+                <button type="button" class="btn btn-link btn-sm px-0" data-repeat-add><i class="bi bi-plus-lg"></i> Add another qualification</button>
                 <span asp-validation-for="Qualifications" class="small d-block"></span>
             </div>
+
             <div class="col-sm-6">
-                <label asp-for="YearsOfExperience" class="form-label">Years of experience</label>
+                <label asp-for="YearsOfExperience" class="form-label"></label>
                 <input asp-for="YearsOfExperience" type="number" class="form-control" min="1" max="30" inputmode="numeric" />
                 <span asp-validation-for="YearsOfExperience" class="small"></span>
             </div>
+
             <div class="col-sm-6">
-                <label asp-for="ConsultationFee" class="form-label">Consultation fee (RM)</label>
+                <label asp-for="ConsultationFee" class="form-label"></label>
                 <input asp-for="ConsultationFee" type="number" class="form-control" min="0" max="9999.99" step="0.01" inputmode="decimal" />
                 <span asp-validation-for="ConsultationFee" class="small"></span>
             </div>
+
             <div class="col-12">
                 <label asp-for="Bio" class="form-label">About the doctor <span class="optional">(optional)</span></label>
-                <textarea asp-for="Bio" class="form-control" rows="3"></textarea>
+                <textarea asp-for="Bio" class="form-control" rows="3" placeholder="Doctor's biography..."></textarea>
                 <span asp-validation-for="Bio" class="small"></span>
             </div>
         </div>
     </section>
 
-    <div class="form-actions">
-        <button type="submit" class="btn btn-primary" data-busy-text="Saving...">Save changes</button>
-        <a asp-action="Index" class="btn btn-secondary">Cancel</a>
+    <div class="form-actions d-flex flex-wrap justify-content-between align-items-center gap-2 mt-4 pt-3 border-top">
+        <div class="d-flex align-items-center gap-2">
+            <button type="submit" class="btn btn-primary" data-busy-text="Saving...">Save changes</button>
+            <a asp-action="Index" asp-controller="UsersManagement" class="btn btn-secondary">Cancel</a>
+        </div>
+
+        <div class="d-flex align-items-center gap-2">
+            @if (Model.AccountStatus == AccountStatus.Active)
+            {
+                <button type="submit" form="blockUserForm" class="btn btn-outline-danger" onclick="return confirm('Are you sure you want to block this user?');">
+                    <i class="bi bi-ban"></i> Block
+                </button>
+
+                <button type="submit" form="deactivateUserForm" class="btn btn-outline-warning" onclick="return confirm('Are you sure you want to deactivate this user?');">
+                    <i class="bi bi-x-lg"></i> Deactivate
+                </button>
+
+                <button type="submit" form="deleteUserForm" class="btn btn-danger" onclick="return confirm('Are you sure you want to delete this user? This action cannot be undone and will permanently remove all associated data.');">
+                    <i class="bi bi-trash"></i> Delete
+                </button>
+            }
+            else if (Model.AccountStatus == AccountStatus.Blocked)
+            {
+                <button type="submit" form="blockUserForm" class="btn btn-success" onclick="return confirm('Are you sure you want to unblock this user?');">
+                    <i class="bi bi-check-lg"></i> Unblock
+                </button>
+
+                <button type="submit" form="deleteUserForm" class="btn btn-danger" onclick="return confirm('Are you sure you want to delete this user? This action cannot be undone and will permanently remove all associated data.');">
+                    <i class="bi bi-trash"></i> Delete
+                </button>
+            }
+            else if (Model.AccountStatus == AccountStatus.Deactivated)
+            {
+                <button type="submit" form="deactivateUserForm" class="btn btn-success" onclick="return confirm('Are you sure you want to reactivate this user?');">
+                    <i class="bi bi-check-lg"></i> Reactivate
+                </button>
+
+                <button type="submit" form="deleteUserForm" class="btn btn-danger" onclick="return confirm('Are you sure you want to delete this user? This action cannot be undone and will permanently remove all associated data.');">
+                    <i class="bi bi-trash"></i> Delete
+                </button>
+            }
+            else if (Model.AccountStatus == AccountStatus.Pending)
+            {
+                <button type="submit" form="approveDeleteUserForm" class="btn btn-outline-danger" onclick="return confirm('Are you sure you want to approve the deletion of this user?');">
+                    <i class="bi bi-check-lg"></i> Approve Deletion
+                </button>
+
+                <button type="submit" form="rejectDeleteUserForm" class="btn btn-outline-warning" onclick="return confirm('Are you sure you want to reject the deletion of this user?');">
+                    <i class="bi bi-x-lg"></i> Reject Deletion
+                </button>
+            }
+        </div>
     </div>
 </form>
 
+<form id="deleteUserForm" asp-action="Delete" asp-controller="UsersManagement" asp-route-id="@Model.UserId" method="post" class="d-none">
+    @Html.AntiForgeryToken()
+</form>
+
+<form id="blockUserForm" asp-action="Block" asp-controller="UsersManagement" asp-route-id="@Model.UserId" method="post" class="d-none">
+    @Html.AntiForgeryToken()
+</form>
+
+<form id="deactivateUserForm" asp-action="Deactivate" asp-controller="UsersManagement" asp-route-id="@Model.UserId" method="post" class="d-none">
+    @Html.AntiForgeryToken()
+</form>
+
+<form id="approveDeleteUserForm" asp-action="ApproveDelete" asp-controller="UsersManagement" asp-route-id="@Model.UserId" method="post" class="d-none">
+    @Html.AntiForgeryToken()
+</form>
+
+<form id="rejectDeleteUserForm" asp-action="RejectDelete" asp-controller="UsersManagement" asp-route-id="@Model.UserId" method="post" class="d-none">
+    @Html.AntiForgeryToken()
+</form> 
+
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
-    <script src="~/js/user-form.js" asp-append-version="true"></script>
+    <script>
+        (() => {
+            const form = document.querySelector("[data-user-form]");
+            if (!form) return;
+
+            const role = form.querySelector("[data-current-role]")?.getAttribute("data-current-role");
+            form.querySelectorAll("[data-role-section]").forEach(section => {
+                const visible = section.getAttribute("data-role-section") === role;
+                section.hidden = !visible;
+                if (section.hasAttribute("data-disable-when-hidden")) {
+                    section.querySelectorAll("input, select, textarea, button").forEach(control => {
+                        control.disabled = !visible;
+                    });
+                }
+            });
+
+            const list = form.querySelector("[data-repeat-list]");
+            const addButton = form.querySelector("[data-repeat-add]");
+            const message = form.querySelector("[data-repeat-msg]");
+            if (list && addButton) {
+                const renumber = () => {
+                    list.querySelectorAll(".repeat-row").forEach((row, index) => {
+                        row.querySelector("input")?.setAttribute("aria-label", `Qualification ${index + 1}`);
+                        row.querySelector("[data-repeat-remove]")?.setAttribute("aria-label", `Remove qualification ${index + 1}`);
+                    });
+                };
+
+                addButton.addEventListener("click", () => {
+                    const firstRow = list.querySelector(".repeat-row");
+                    if (!firstRow) return;
+                    const row = firstRow.cloneNode(true);
+                    const input = row.querySelector("input");
+                    if (input) input.value = "";
+                    list.appendChild(row);
+                    renumber();
+                    if (message) message.textContent = "";
+                    input?.focus();
+                });
+
+                list.addEventListener("click", event => {
+                    const target = event.target;
+                    if (!(target instanceof Element)) return;
+                    const button = target.closest("[data-repeat-remove]");
+                    if (!button) return;
+
+                    const rows = list.querySelectorAll(".repeat-row");
+                    if (rows.length <= 1) {
+                        const input = rows[0]?.querySelector("input");
+                        if (input) {
+                            input.value = "";
+                            input.focus();
+                        }
+                        if (message) message.textContent = "A doctor needs at least one qualification.";
+                        return;
+                    }
+
+                    const row = button.closest(".repeat-row");
+                    const nextRow = row?.nextElementSibling || row?.previousElementSibling;
+                    row?.remove();
+                    renumber();
+                    nextRow?.querySelector("input")?.focus();
+                });
+                renumber();
+            }
+
+            const photoInput = form.querySelector("[data-photo-input]");
+            const photoPreview = document.getElementById("photoPreview");
+            const photoFileName = document.getElementById("photoFileName");
+            photoInput?.addEventListener("change", () => {
+                if (!(photoInput instanceof HTMLInputElement) || !(photoPreview instanceof HTMLImageElement)) return;
+                const file = photoInput.files?.[0];
+                if (photoFileName) photoFileName.textContent = file?.name ?? "No file chosen";
+                if (photoPreview.src.startsWith("blob:")) URL.revokeObjectURL(photoPreview.src);
+                if (!file) {
+                    photoPreview.hidden = true;
+                    photoPreview.classList.add("d-none");
+                    return;
+                }
+                photoPreview.src = URL.createObjectURL(file);
+                photoPreview.hidden = false;
+                photoPreview.classList.remove("d-none");
+            });
+        })();
+    </script>
 }

@@ -1,0 +1,328 @@
+﻿@model ClinicSystem.Models.ViewModels.ProfileVM.AccProfileEditVM
+@using ClinicSystem.Models.Account
+@using Microsoft.EntityFrameworkCore
+@inject ClinicSystem.Data.ClinicDbContext Db
+@{
+    ViewData["Title"] = "Edit Profile";
+    var specialisations = await Db.Specialisations.AsNoTracking().OrderBy(s => s.Name).ToListAsync();
+}
+
+<div class="mb-3">
+    <a asp-action="Index" asp-controller="Profile" class="text-decoration-none text-secondary fs-6 fw-medium d-inline-block mb-1 ms-0">﹤Back to My Profile</a>
+</div>
+
+<form asp-action="Edit" asp-controller="Profile" method="post" enctype="multipart/form-data" data-user-form>
+    <input asp-for="UserId" type="hidden" />
+    <input type="hidden" asp-for="PhotoUrl" />
+    <input type="hidden" asp-for="Role" data-current-role="@Model.Role" />
+
+    <div class="row g-3">
+        <div class="col-lg-4">
+            <div class="card-clean h-auto mb-3">
+
+                <div class="col-md-12 mb-4">
+                    <h4>Profile Picture</h4>
+                </div>
+
+                <div>
+                    <img src="@(string.IsNullOrEmpty(Model.PhotoUrl) ? "/images/UsersPhotoPlaceholder.jpg" : Model.PhotoUrl)"
+                         data-original-src="@(string.IsNullOrEmpty(Model.PhotoUrl) ? "/images/UsersPhotoPlaceholder.jpg" : Model.PhotoUrl)"
+                         id="photoPreview"
+                         alt="@Model.FullName"
+                         class="rounded-circle d-block mx-auto img-fluid flex-shrink-0"
+                         style="width: 150px; height: 150px; object-fit: cover; border: 1px solid #dee2e6;" />
+                </div>
+
+                <div class="mt-3">
+                    <label asp-for="PhotoFile" class="form-label">Change photo <span class="optional">(optional)</span></label>
+                    <div class="photo-file-picker">
+                        <span class="photo-file-picker-button">Choose File</span>
+                        <span id="photoFileName" class="photo-file-name">No file chosen</span>
+                        <input asp-for="PhotoFile" type="file" accept="image/jpeg,image/png,image/jpg" class="photo-file-input" data-photo-input />
+                    </div>
+                </div>
+            </div>
+
+            <div class="card-clean h-auto mb-3">
+
+                <div class="col-md-12 mb-4">
+                    <h2>Reset Password</h2>
+                </div>
+
+                <div class="row g-3">
+                    <div class="col-md-12">
+                        <label asp-for="OldPassword" class="form-label"></label>
+                        <div class="password-field">
+                            <input asp-for="OldPassword" class="form-control" id="passwordInput" autocomplete="new-password" />
+                            <button class="btn btn-link text-secondary position-absolute end-0 top-50 translate-middle-y text-decoration-none px-3" type="button" id="togglePassword">
+                                <i class="bi bi-eye" id="toggleIcon"></i>
+                            </button>
+                        </div>
+                        <span asp-validation-for="OldPassword" class="fst-italic"></span>
+                    </div>
+
+                    <div class="col-md-12">
+                        <label asp-for="NewPassword" class="form-label"></label>
+                        <div class="password-field">
+                            <input asp-for="NewPassword" class="form-control" id="newPasswordInput" autocomplete="new-password" />
+                            <button class="btn btn-link text-secondary position-absolute end-0 top-50 translate-middle-y text-decoration-none px-3" type="button" id="toggleNewPassword">
+                                <i class="bi bi-eye" id="toggleNewIcon"></i>
+                            </button>
+                        </div>
+                        <span asp-validation-for="NewPassword" class="fst-italic"></span>
+                    </div>
+
+                    <div class="col-md-12">
+                        <label asp-for="ConfirmNewPassword" class="form-label"></label>
+                        <div class="password-field">
+                            <input asp-for="ConfirmNewPassword" class="form-control" id="confirmPasswordInput" autocomplete="new-password" />
+                            <button class="btn btn-link text-secondary position-absolute end-0 top-50 translate-middle-y text-decoration-none px-3" type="button" id="toggleConfirmPassword">
+                                <i class="bi bi-eye" id="toggleConfirmIcon"></i>
+                            </button>
+                        </div>
+                        <span asp-validation-for="ConfirmNewPassword" class="fst-italic"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-8">
+            <div class="card-clean h-auto">
+                <div class="col-md-12 mb-4">
+                    <h2>Basic Information</h2>
+                </div>
+
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label asp-for="FullName" class="form-label"></label>
+                        <input asp-for="FullName" class="form-control" placeholder="e.g, John Doe" />
+                        <span asp-validation-for="FullName" class="fst-italic"></span>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label asp-for="PhoneNo" class="form-label">Phone Number <span class="optional">(optional)</span></label>
+                        <input asp-for="PhoneNo" type="tel" class="form-control" placeholder="e.g, +60123456789 / 60123456789 / 0123456789" />
+                        <span asp-validation-for="PhoneNo" class="fst-italic"></span>
+                    </div>
+
+                    <div class="col-md-12">
+                        <label asp-for="Email" class="form-label"></label>
+                        <input asp-for="Email" type="email" class="form-control" placeholder="e.g, name@example.com" />
+                        <span asp-validation-for="Email" class="fst-italic"></span>
+                    </div>
+
+                    <hr class="mt-4" />
+                </div>
+
+                @if (Model.Role == Role.Patient)
+                {
+                    <div class="col-md-12 mb-4">
+                        <h2>Personal Details</h2>
+                    </div>
+
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label asp-for="IdType" class="form-label"><i class="bi bi-lock"></i> ID Type <span class="optional">- ID Type can't be changed</span></label>
+                            <input class="form-control bg-light" value="@Model.IdType" readonly />
+                            <input type="hidden" asp-for="IdType" />
+                        </div>
+
+                        <div class="col-md-8">
+                            <label asp-for="IdNumber" class="form-label"><i class="bi bi-lock"></i> ID Number <span class="optional">- ID Number can't be changed</span></label>
+                            <input asp-for="IdNumber" class="form-control bg-light" readonly />
+                            <span asp-validation-for="IdNumber" class="fst-italic"></span>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label asp-for="Nationality" class="form-label"></label>
+                            <select asp-for="Nationality" class="form-select">
+                                <option value="">--- Choose Nationality ---</option>
+                                @foreach (var nationality in Enum.GetValues<Nationality>())
+                                {
+                                    <option value="@nationality">@nationality</option>
+                                }
+                            </select>
+                            <span asp-validation-for="Nationality" class="fst-italic"></span>
+                        </div>
+                    
+                        <div class="col-md-4">
+                            <label asp-for="Gender" class="form-label"></label>
+                            <select asp-for="Gender" class="form-select">
+                                <option value="">--- Choose Gender ---</option>
+                                @foreach (var gender in Enum.GetValues<Gender>())
+                                {
+                                    <option value="@gender">@gender</option>
+                                }
+                            </select>
+                            <span asp-validation-for="Gender" class="fst-italic"></span>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label asp-for="DateOfBirth" class="form-label">Date of birth <span class="optional">(optional)</span></label>
+                            <input asp-for="DateOfBirth" type="date" class="form-control" max="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                            <span asp-validation-for="DateOfBirth" class="fst-italic"></span>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label asp-for="EmergencyContactName" class="form-label">Emergency contact <span class="optional">(optional)</span></label>
+                            <input asp-for="EmergencyContactName" class="form-control" placeholder="Jason Lee" />
+                            <span asp-validation-for="EmergencyContactName" class="fst-italic"></span>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label asp-for="EmergencyContactPhone" class="form-label">Emergency contact phone <span class="optional">(optional)</span></label>
+                            <input asp-for="EmergencyContactPhone" type="tel" class="form-control" placeholder="e.g, +60123456789 / 60123456789 / 0123456789" />
+                            <span asp-validation-for="EmergencyContactPhone" class="fst-italic"></span>
+                        </div>
+
+                        <div class="col-md-12">
+                            <label asp-for="Address" class="form-label">Address <span class="optional">(optional)</span></label>
+                            <textarea asp-for="Address" class="form-control" rows="3" placeholder="e.g, 123 Main Street, City, Country"></textarea>
+                            <span asp-validation-for="Address" class="fst-italic"></span>
+                        </div>
+                    </div>
+                }
+
+                @if (Model.Role == Role.Doctor)
+                {
+                    <div class="col-md-12 mb-4">
+                        <h2>Professional Details</h2>
+                    </div>
+
+                    <div class="row g-3">
+                        <div class="col-md-12">
+                            <label asp-for="SpecialisationId" class="form-label">Specialisation</label>
+                            <select asp-for="SpecialisationId" class="form-select">
+                                <option value="">--- Choose Specialisation ---</option>
+                                @foreach (var s in specialisations)
+                                {
+                                    <option value="@s.SpecialisationId">@s.Name</option>
+                                }
+                            </select>
+                            <span asp-validation-for="SpecialisationId" class="fst-italic"></span>
+                        </div>
+
+                        <div class="col-md-12">
+                            <label asp-for="Qualifications" class="form-label">Qualifications</label>
+                            <div id="qua-wrapper">
+                                @if (Model.Qualifications != null && Model.Qualifications.Count > 0)
+                                {
+                                    foreach (var qualification in Model.Qualifications)
+                                    {
+                                        <div class="qualification-row mb-2 d-flex gap-2 align-items-center">
+                                            <input type="text" name="Qualifications" value="@qualification" class="form-control qualification-input" required />
+                                            <button class="btn-close" type="button" aria-label="Remove"></button>
+                                        </div>
+                                    }
+                                }
+                                else
+                                {
+                                    <div class="qualification-row mb-2 d-flex gap-2 align-items-center">
+                                        <input type="text" name="Qualifications" class="form-control qualification-input" />
+                                        <button class="btn-close" type="button" aria-label="Remove"></button>
+                                    </div>
+                                }
+                            </div>
+                            <span asp-validation-for="Qualifications" class="fst-italic"></span>
+                            <div class="col-md-2">
+                                <button id="add-qua-btn" type="button" class="btn btn-outline-primary btn-sm mt-1 px-3 text-nowrap">+ Add another</button>
+                            </div>
+                        </div> 
+
+                        <div class="col-md-6">
+                            <label asp-for="YearsOfExperience" class="form-label">Years of Experience</label>
+                            <input asp-for="YearsOfExperience" class="form-control" min="1" max="30" />
+                            <span asp-validation-for="YearsOfExperience" class="fst-italic"></span>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label asp-for="ConsultationFee" class="form-label">Consultation Fee</label>
+                            <input asp-for="ConsultationFee" class="form-control" min="0.00" max="9999.99" />
+                            <span asp-validation-for="ConsultationFee" class="fst-italic"></span>
+                        </div>
+
+                        <div class="col-md-12">
+                            <label asp-for="Bio" class="form-label"></label>
+                            <input asp-for="Bio" class="form-control" />
+                            <span asp-validation-for="Bio" class="fst-italic"></span>
+                        </div>
+                    </div>
+                }
+            </div>
+
+            <div class="form-actions d-flex justify-content-end align-items-center gap-2 mt-2 pt-3">
+                <a asp-action="Index" asp-controller="Profile" class="btn btn-secondary">Cancel</a>
+                <button type="submit" class="btn btn-primary" data-busy-text="Saving...">Save changes</button>
+            </div>
+        </div>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/user-form.js" asp-append-version="true"></script>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            // 1. Profile picture preview and validation
+            const photoInput = document.querySelector("[data-photo-input]");
+            const photoFileName = document.getElementById("photoFileName");
+            const preview = document.getElementById("photoPreview");
+
+            photoInput?.addEventListener("change", function (e) {
+                const input = e.target;
+                if (!(input instanceof HTMLInputElement) || !(preview instanceof HTMLImageElement)) return;
+
+                if (preview.src.startsWith("blob:")) {
+                    URL.revokeObjectURL(preview.src);
+                }
+
+                const file = input.files && input.files[0];
+                if (!file) {
+                    preview.src = preview.dataset.originalSrc || "";
+                    if (photoFileName) photoFileName.textContent = "No file chosen";
+                    return;
+                }
+
+                if (!["image/jpeg", "image/png", "image/jpg"].includes(file.type)) {
+                    alert("Only JPG and PNG images are allowed.");
+                    input.value = "";
+                    preview.src = preview.dataset.originalSrc || "";
+                    if (photoFileName) photoFileName.textContent = "No file chosen";
+                    return;
+                }
+
+                if (file.size > 2 * 1024 * 1024) {
+                    alert("Image size must be less than 2MB.");
+                    input.value = "";
+                    preview.src = preview.dataset.originalSrc || "";
+                    if (photoFileName) photoFileName.textContent = "No file chosen";
+                    return;
+                }
+
+                preview.src = URL.createObjectURL(file);
+                if (photoFileName) photoFileName.textContent = file.name;
+            });
+
+            // 2. Toggle password visibility for password fields
+            function bindPasswordToggle(inputId, buttonId, iconId) {
+                const input = document.getElementById(inputId);
+                const button = document.getElementById(buttonId);
+                const icon = document.getElementById(iconId);
+                if (!input || !button || !icon) return;
+
+                button.addEventListener("click", function () {
+                    const isPassword = input.getAttribute("type") === "password";
+                    const nextType = isPassword ? "text" : "password";
+                    input.setAttribute("type", nextType);
+                    icon.classList.toggle("bi-eye", !isPassword);
+                    icon.classList.toggle("bi-eye-slash", isPassword);
+                });
+            }
+
+            bindPasswordToggle("passwordInput", "togglePassword", "toggleIcon");
+            bindPasswordToggle("newPasswordInput", "toggleNewPassword", "toggleNewIcon");
+            bindPasswordToggle("confirmPasswordInput", "toggleConfirmPassword", "toggleConfirmIcon");
+        });
+    </script>
+}

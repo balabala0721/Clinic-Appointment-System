@@ -1,29 +1,27 @@
 ﻿@model List<ClinicSystem.Models.Account.User>
-@* Admin: every account. Search and the role tabs filter instantly in the browser
-   (clinic.js data-list-filter / data-list-group). *@
 @using ClinicSystem.Models.Account
+
 @{
-    ViewData["Title"] = "Users";
-    var users = Model.OrderBy(u => u.Role).ThenBy(u => u.FullName).ToList();
-    const string rows = "#users-table tbody tr";
-    string RoleName(Role r) => r == Role.Admin ? "Administrator" : r.ToString();
+    ViewData["Title"] = "Users Account Management";
+    var users = Model.OrderBy(u => u.UserId).ToList();
 }
 
 <div class="page-header">
     <div>
-        <h1>Users</h1>
-        <p class="page-subtitle">Patients, doctors and administrators who can log in.</p>
+        <h1>Users Accounts Management</h1>
     </div>
     <div class="page-actions">
         <a asp-action="Add" class="btn btn-primary"><i class="bi bi-person-plus" aria-hidden="true"></i> Add user</a>
     </div>
 </div>
 
+<!-- Users Table -->
+<!-- Users No Results -->
 @if (users.Count == 0)
 {
     <div class="card-clean">
         <div class="empty-state">
-            <div class="empty-icon" aria-hidden="true"><i class="bi bi-people"></i></div>
+            <div class="empty-icon"><i class="bi bi-people"></i></div>
             <div class="empty-title">No users yet</div>
             <a asp-action="Add" class="btn btn-primary">Add user</a>
         </div>
@@ -31,53 +29,208 @@
 }
 else
 {
-    <div class="filter-bar">
-        <div class="filter-field is-wide">
+    <div class="row g-3 align-items-end mb-3">
+        <!-- Search Functionality -->
+        <div class="col-12 col-md-6">
             <label class="form-label" for="user-search">Search</label>
-            <input id="user-search" type="search" class="form-control" data-list-filter="@rows" placeholder="Name, email or phone" autocomplete="off" />
+            <input id="user-search" type="search" class="form-control" placeholder="Search by name, email, or phone" />
         </div>
-        <div class="filter-actions">
-            <div class="btn-group" role="group" aria-label="Show">
-                <button type="button" class="btn btn-secondary active" aria-pressed="true" data-list-group="" data-list-target="@rows">All <span class="tab-count">@users.Count</span></button>
-                @foreach (var r in Enum.GetValues<Role>())
+
+        <!-- Role Filter -->
+        <div class="col-6 col-md-3">
+            <label class="form-label" for="role-filter">Role</label>
+            <select id="role-filter" class="form-select">
+                <option value="">All roles</option>
+                @foreach (var role in Enum.GetValues<Role>())
                 {
-                    var n = users.Count(u => u.Role == r);
-                    <button type="button" class="btn btn-secondary" aria-pressed="false" data-list-group="@r" data-list-target="@rows">@(RoleName(r))s <span class="tab-count">@n</span></button>
+                    <option value="@role">@role</option>
                 }
-            </div>
+            </select>
+        </div>
+
+        <!-- Account Status Filter -->
+        <div class="col-6 col-md-3">
+            <label class="form-label" for="status-filter">Account Status</label>
+            <select id="status-filter" class="form-select">
+                <option value="">All statuses</option>
+                @foreach (var status in Enum.GetValues<AccountStatus>())
+                {
+                    <option value="@status">@status</option>
+                }
+            </select>
         </div>
     </div>
 
     <div class="card-clean card-table">
         <table class="table table-stack" id="users-table">
+            <colgroup>
+                <col style="width: 80px;" />
+                <col style="width: 150px;" />
+                <col style="width: 150px;" />
+                <col style="width: 140px;" />
+                <col style="width: 100px;" />
+                <col style="width: 100px;" />
+                <col style="width: 170px;" />
+                <col style="width: 80px;" />
+            </colgroup>
+
             <thead>
-                <tr><th scope="col">Name</th><th scope="col">Role</th><th scope="col">Phone</th><th scope="col">Status</th><th scope="col">Joined</th><th scope="col" class="actions"><span class="visually-hidden">Actions</span></th></tr>
+                <tr>
+                    <th><button type="button" class="btn btn-link p-0 fw-semibold text-reset text-decoration-none text-nowrap" data-sort="id">User Id <i class="bi"></i></button></th>
+                    <th><button type="button" class="btn btn-link p-0 fw-semibold text-reset text-decoration-none text-nowrap" data-sort="name">Full Name <i class="bi"></i></button></th>
+                    <th><button type="button" class="btn btn-link p-0 fw-semibold text-reset text-decoration-none text-nowrap" data-sort="email">Email <i class="bi"></i></button></th>
+                    <th><button type="button" class="btn btn-link p-0 fw-semibold text-reset text-decoration-none text-nowrap" data-sort="phone">Phone <i class="bi"></i></button></th>
+                    <th><button type="button" class="btn btn-link p-0 fw-semibold text-reset text-decoration-none text-nowrap" data-sort="role">Role <i class="bi"></i></button></th>
+                    <th><button type="button" class="btn btn-link p-0 fw-semibold text-reset text-decoration-none text-nowrap" data-sort="status">Status <i class="bi"></i></button></th>
+                    <th><button type="button" class="btn btn-link p-0 fw-semibold text-reset text-decoration-none text-nowrap" data-sort="joined">Joined <i class="bi"></i></button></th>
+                    <th>Actions</th>
+                </tr>
             </thead>
             <tbody>
-                @foreach (var u in users)
+                @foreach (var user in users)
                 {
-                    <tr data-group="@u.Role">
-                        <td data-label="Name">
-                            <div class="person-cell">
-                                @if (Ui.PhotoOrNull(u.PhotoUrl) is string photo) { <img src="@photo" alt="" class="avatar" style="object-fit: cover;" /> } else { <span class="avatar" aria-hidden="true">@Ui.Initials(u.FullName)</span> }
-                                <div class="min-w-0">
-                                    <a asp-action="Edit" asp-route-id="@u.UserId" class="row-link">@u.FullName</a>
-                                    <div class="person-sub text-truncate">@u.Email</div>
-                                </div>
+                    var isDeleted = user.AccountStatus == AccountStatus.Deleted;
+                    var status = user.AccountStatus.ToString();
+                    var statusClass = status switch
+                    {
+                        "Active" => "text-success",
+                        "Blocked" => "text-warning",
+                        "Deactivated" => "text-danger",
+                        "Deleted" => "text-danger",
+                        "Pending" => "text-warning",
+                        _ => "text-secondary"
+                    };
+                    var rowClass = isDeleted ? "table-secondary opacity-75" : "";
+
+                    <tr class="@rowClass"
+                        data-role="@user.Role" data-status="@user.AccountStatus" data-id="@user.UserId" data-name="@user.FullName" data-email="@user.Email"
+                        data-search="@($"{user.FullName} {user.Email} {user.PhoneNo}".ToLower())" data-phone="@user.PhoneNo" data-joined="@user.CreatedAt.Ticks">
+                        <td>@user.UserId</td>
+                        <td class="fw-bold">
+                            <div class="d-flex align-items-center">
+                                <img src="@(string.IsNullOrEmpty(user.PhotoUrl) ? "/images/UsersPhotoPlaceholder.jpg" : user.PhotoUrl)"
+                                     alt="@user.FullName"
+                                     class="rounded-circle me-2 flex-shrink-0"
+                                     style="width: 34px; height: 34px; object-fit: cover; border: 1px solid #dee2e6;" />
+                                <span class="text-truncate">@user.FullName</span>
                             </div>
                         </td>
-                        <td data-label="Role">@RoleName(u.Role)</td>
-                        <td data-label="Phone">@(string.IsNullOrWhiteSpace(u.PhoneNo) ? "-" : u.PhoneNo)</td>
-                        <td data-label="Status">@Ui.StatusBadge(u.AccountStatus.ToString())</td>
-                        <td data-label="Joined">@Ui.Date(u.CreatedAt)</td>
-                        <td class="actions"><a asp-action="Edit" asp-route-id="@u.UserId" class="btn btn-secondary btn-sm">Edit</a></td>
+                        <td class="text-truncate">@user.Email</td>
+                        <td class="text-truncate">@user.PhoneNo</td>
+                        <td class="fw-bold">@user.Role</td>
+                        <td class="fw-bold @statusClass">@user.AccountStatus</td>
+                        <td>@user.CreatedAt</td>
+                        <td>
+                            @if (!isDeleted)
+                            {
+                                <a asp-action="Edit" asp-route-id="@user.UserId" asp-controller="UsersManagement" class="btn btn-outline-primary btn-sm @(isDeleted ? "invisible" : "")">Edit</a>
+                            }
+                        </td>
                     </tr>
                 }
             </tbody>
         </table>
-        <div class="empty-state is-compact" data-list-empty="@rows" hidden>
-            <div class="empty-title">No users match</div>
-            <p class="empty-text mb-0">Try another name, or choose "All".</p>
+
+        <div class="empty-state is-compact" id="users-empty" hidden>
+            <div class="empty-title">No users found</div>
         </div>
     </div>
+}
+
+@section Scripts {
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            const searchInput = document.getElementById("user-search");
+            const roleFilter = document.getElementById("role-filter");
+            const statusFilter = document.getElementById("status-filter");
+            const table = document.getElementById("users-table");
+            const emptyState = document.getElementById("users-empty");
+
+            if (!(searchInput instanceof HTMLInputElement) ||
+                !(roleFilter instanceof HTMLSelectElement) ||
+                !(statusFilter instanceof HTMLSelectElement) ||
+                !(table instanceof HTMLTableElement) ||
+                !(emptyState instanceof HTMLElement)) {
+                return;
+            }
+
+            const tbody = table.tBodies[0];
+            const rows = Array.from(tbody.rows);
+            const sortButtons = Array.from(table.querySelectorAll("button[data-sort]"));
+
+            const applyFilters = () => {
+                const keyword = searchInput.value.trim().toLowerCase();
+                const role = roleFilter.value;
+                const status = statusFilter.value;
+                let visibleCount = 0;
+
+                rows.forEach(row => {
+                    const matchSearch = (row.dataset.search ?? "").includes(keyword);
+                    const matchRole = role === "" || row.dataset.role === role;
+                    const matchStatus = status === "" || row.dataset.status === status;
+
+                    const show = matchSearch && matchRole && matchStatus;
+                    row.hidden = !show;
+                    if (show) visibleCount++;
+                });
+
+                emptyState.hidden = visibleCount > 0;
+            };
+
+            let sortKey = "id";   
+            let sortAsc = true;   
+
+            const applySort = () => {
+                rows.sort((a, b) => {
+                    const x = a.dataset[sortKey] ?? "";
+                    const y = b.dataset[sortKey] ?? "";
+
+                    const result = x.localeCompare(y, undefined, { numeric: true, sensitivity: "base" });
+
+                    return sortAsc ? result : -result;
+                });
+
+                rows.forEach(row => tbody.appendChild(row));
+            };
+
+            const updateArrows = () => {
+                sortButtons.forEach(btn => {
+                    const icon = btn.querySelector("i");
+                    if (!icon || !(btn instanceof HTMLElement)) return;
+
+                    if (btn.dataset.sort !== sortKey) {
+                        icon.className = "bi bi-chevron-expand text-body-tertiary"; 
+                    } else if (sortAsc) {
+                        icon.className = "bi bi-caret-up-fill"; 
+                    } else {
+                        icon.className = "bi bi-caret-down-fill"; 
+                    }
+                });
+            };
+
+            sortButtons.forEach(btn => {
+                if (!(btn instanceof HTMLElement)) return;
+
+                btn.addEventListener("click", () => {
+                    const key = btn.dataset.sort ?? "id";
+
+                    if (key === sortKey) {
+                        sortAsc = !sortAsc;
+                    } else {
+                        sortKey = key;
+                        sortAsc = true;
+                    }
+
+                    applySort();
+                    updateArrows();
+                });
+            });
+
+            searchInput.addEventListener("input", applyFilters);
+            roleFilter.addEventListener("change", applyFilters);
+            statusFilter.addEventListener("change", applyFilters);
+
+            updateArrows();
+        });
+    </script>
 }

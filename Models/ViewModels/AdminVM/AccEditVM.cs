@@ -34,9 +34,16 @@ namespace ClinicSystem.Models.ViewModels.AdminVM
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
         [Display(Name = "Profile Photo")]
-        [Url(ErrorMessage = "Please enter a valid photo URL.")]
         [DataType(DataType.ImageUrl)]
         public string? PhotoUrl { get; set; }
+
+        [Display(Name = "Update Profile Photo")]
+        public IFormFile? PhotoFile { get; set; }
+
+        [Display(Name = "Account Status*")]
+        [Required(ErrorMessage = "Account Status is required.")]
+        [EnumDataType(typeof(AccountStatus))]
+        public AccountStatus AccountStatus { get; set; } = AccountStatus.Active;
 
 
         // Patients
@@ -74,6 +81,9 @@ namespace ClinicSystem.Models.ViewModels.AdminVM
         public string? Address { get; set; }
 
         // Doctors
+        [Display(Name = "Specialisation*")]
+        public string? SpecialisationId { get; set; }
+
         [Display(Name = "Qualifications*")]
         [Required(ErrorMessage = "Qualifications is required and at least one qualification.")]
         public List<string> Qualifications { get; set; } = new();

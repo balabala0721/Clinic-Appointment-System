@@ -1,98 +1,175 @@
-@model ClinicSystem.Models.ViewModels.ProfileVM.AccProfileVM
-@using Microsoft.AspNetCore.Html
-@* "My profile" - read-only details of the signed-in patient or doctor (ProfileController). *@
+@model ClinicSystem.Models.ViewModels.ProfileVM.AccProfileViewVM
+@using ClinicSystem.Models.Account
+@using Microsoft.EntityFrameworkCore
+@inject ClinicSystem.Data.ClinicDbContext Db
 @{
-    ViewData["Title"] = "My profile";
-    var m = Model;
-    var isPatient = User.IsInRole(Roles.Patient);
-    var isDoctor = User.IsInRole(Roles.Doctor);
-    var roleLabel = AppNav.RoleLabel(AppNav.RoleOf(User));
-    var photo = Ui.PhotoOrNull(m.PhotoUrl);
-    var qualifications = (m.Qualifications ?? new()).Where(q => !string.IsNullOrWhiteSpace(q)).Select(q => q.Trim()).ToList();
-
-    // Shows "Not given" in a muted style for empty values
-    IHtmlContent Val(string? s) => string.IsNullOrWhiteSpace(s)
-        ? new HtmlString("<span class=\"text-placeholder\">Not given</span>")
-        : new HtmlString(System.Net.WebUtility.HtmlEncode(s));
+    ViewData["Title"] = "My Profile";
+    var qualifications = (Model.Qualifications ?? new()).Where(q => !string.IsNullOrWhiteSpace(q)).Select(q => q.Trim()).ToList();
+    var specialisations = await Db.Specialisations.AsNoTracking().OrderBy(s => s.Name).ToListAsync();
 }
 
 <div class="page-header">
     <div>
-        <h1>My profile</h1>
-        <p class="page-subtitle">The details the clinic has on file for you.</p>
-    </div>
-</div>
-
-<div class="identity">
-    @if (photo != null)
-    {
-        <img src="@photo" alt="" class="avatar" style="object-fit: cover;" />
-    }
-    else
-    {
-        <span class="avatar" aria-hidden="true">@Ui.Initials(m.FullName)</span>
-    }
-    <div class="min-w-0">
-        <p class="identity-name">@m.FullName</p>
-        <div class="identity-sub">@roleLabel</div>
+        <h1>My Profile</h1>
     </div>
 </div>
 
 <div class="row g-4">
-    <div class="col-lg-6">
-        <section class="card-clean h-100" aria-labelledby="sec-contact">
-            <h2 class="section-title" id="sec-contact">Contact</h2>
-            <dl class="detail-grid">
-                <div><dt>Email</dt><dd>@m.Email</dd></div>
-                <div><dt>Phone</dt><dd>@Val(m.PhoneNo)</dd></div>
-                @if (isPatient)
-                {
-                    <div class="is-wide"><dt>Address</dt><dd>@Val(m.Address)</dd></div>
-                    <div><dt>Emergency contact</dt><dd>@Val(m.EmergencyContactName)</dd></div>
-                    <div><dt>Emergency phone</dt><dd>@Val(m.EmergencyContactPhone)</dd></div>
-                }
-            </dl>
-        </section>
-    </div>
+    <div class="col-lg-12">
+        <div class="card-clean h-auto">
+            <div class="identity">
+                <img src="@(string.IsNullOrEmpty(Model.PhotoUrl) ? "/images/UsersPhotoPlaceholder.jpg" : Model.PhotoUrl)"
+                     alt="@Model.FullName"
+                     class="rounded-circle me-2 flex-shrink-0"
+                     style="width: 90px; height: 90px; object-fit: cover; border: 1px solid #dee2e6;" />
+                <div class="min-w-0">
+                    <p class="identity-name">@Model.FullName</p>
+                    <div class="identity-sub">@Model.Role.ToString()</div>
+                </div>
 
-    @if (isPatient)
-    {
-        <div class="col-lg-6">
-            <section class="card-clean h-100" aria-labelledby="sec-personal">
-                <h2 class="section-title" id="sec-personal">Personal details</h2>
-                <dl class="detail-grid">
-                    <div><dt>@(m.IdType == ClinicSystem.Models.Account.IdType.Passport ? "Passport number" : "IC number")</dt><dd>@Val(m.IdNumber)</dd></div>
-                    <div><dt>Date of birth</dt><dd>@Val(m.DateOfBirth.HasValue ? Ui.Date(m.DateOfBirth.Value) : null)</dd></div>
-                    <div><dt>Gender</dt><dd>@Val(m.Gender?.ToString())</dd></div>
-                    <div><dt>Nationality</dt><dd>@Val(m.Nationality?.ToString())</dd></div>
-                </dl>
-            </section>
-        </div>
-    }
+                <div class="ms-auto">
+                    <a asp-action="Edit" asp-controller="Profile" class="btn btn-primary">Edit Profile</a>
+                </div>
+            </div>
 
-    @if (isDoctor)
-    {
-        <div class="col-lg-6">
-            <section class="card-clean h-100" aria-labelledby="sec-pro">
-                <h2 class="section-title" id="sec-pro">Professional details</h2>
-                <dl class="detail-grid">
-                    <div><dt>Experience</dt><dd>@m.YearsOfExperience @(m.YearsOfExperience == 1 ? "year" : "years")</dd></div>
-                    <div><dt>Consultation fee</dt><dd>@Ui.Money(m.ConsultationFee)</dd></div>
-                    <div class="is-wide">
-                        <dt>Qualifications</dt>
-                        <dd>
-                            @if (qualifications.Count == 0) { @Val(null) }
-                            else { <ul class="mb-0 ps-3">@foreach (var q in qualifications) { <li>@q</li> }</ul> }
-                        </dd>
+            <hr />
+
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label asp-for="FullName" class="form-label"></label>
+                    <input asp-for="FullName" class="form-control bg-light text-dark" placeholder="e.g, John Doe" disabled/>
+                    <span asp-validation-for="FullName" class="small"></span>
+                </div>
+
+                <div class="col-md-6">
+                    <label asp-for="PhoneNo" class="form-label"></label>
+                    <input asp-for="PhoneNo" type="tel" class="form-control bg-light text-dark" placeholder="e.g, +60123456789 / 60123456789 / 0123456789" disabled />
+                    <span asp-validation-for="PhoneNo" class="small"></span>
+                </div>
+
+                <div class="col-md-12">
+                    <label asp-for="Email" class="form-label"></label>
+                    <input asp-for="Email" type="email" class="form-control bg-light text-dark" placeholder="e.g, name@example.com" disabled />
+                    <span asp-validation-for="Email" class="small"></span>
+                </div>
+            </div>
+
+            <hr class="mt-4" />
+
+            @if (Model.Role == Role.Patient)
+            {
+                <div class="col-md-11">
+                    <h2>Personal Details</h2>
+                </div>
+
+                <div class="row g-3">
+                    <div class="col-md-3">
+                        <label asp-for="Nationality" class="form-label"></label>
+                        <input class="form-control bg-light text-dark" value="@Model.Nationality" disabled />
+                        <input type="hidden" asp-for="Nationality" />
                     </div>
-                    <div class="is-wide"><dt>About me</dt><dd class="record-text">@Val(m.Bio)</dd></div>
-                </dl>
-            </section>
+
+                    <div class="col-md-9">
+                        <label asp-for="IdNumber" class="form-label">@(Model.IdType == IdType.NRIC ? "NRIC Number" : "Passport Number")</label>
+                        <input asp-for="IdNumber" class="form-control bg-light text-dark" disabled />
+                        <span asp-validation-for="IdNumber" class="small"></span>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label asp-for="Gender" class="form-label"></label>
+                        <input class="form-control bg-light text-dark" value="@Model.Gender" disabled />
+                        <input type="hidden" asp-for="Gender" />
+                    </div>
+
+                    <div class="col-md-6">
+                        <label asp-for="DateOfBirth" class="form-label"></label>
+                        <input asp-for="DateOfBirth" type="date" class="form-control bg-light text-dark" max="@DateTime.Today.ToString("yyyy-MM-dd")" disabled />
+                        <span asp-validation-for="DateOfBirth" class="small"></span>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label asp-for="EmergencyContactName" class="form-label"></label>
+                        <input asp-for="EmergencyContactName" class="form-control bg-light text-dark" placeholder="Jason Lee" disabled />
+                        <span asp-validation-for="EmergencyContactName" class="small"></span>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label asp-for="EmergencyContactPhone" class="form-label"></label>
+                        <input asp-for="EmergencyContactPhone" type="tel" class="form-control bg-light text-dark" placeholder="e.g, +60123456789 / 60123456789 / 0123456789" disabled />
+                        <span asp-validation-for="EmergencyContactPhone" class="small"></span>
+                    </div>
+
+                    <div class="col-12">
+                        <label asp-for="Address" class="form-label"></label>
+                        <textarea asp-for="Address" class="form-control bg-light text-dark" rows="3" placeholder="e.g, 123 Main Street, City, Country" disabled    ></textarea>
+                        <span asp-validation-for="Address" class="small"></span>
+                    </div>
+                </div>
+            }
+
+            @if (Model.Role == Role.Doctor)
+            {
+                <div class="col-md-11">
+                    <h2>Professional Details</h2>
+                </div>
+
+                <div class="row g-3">
+                    <div class="col-md-12">
+                        <label asp-for="SpecialisationId" class="form-label">Specialisation</label>
+                        <input class="form-control bg-light text-dark" value="@(specialisations.FirstOrDefault(s => s.SpecialisationId == Model.SpecialisationId)?.Name ?? "Not assigned")" disabled />
+                        <input type="hidden" asp-for="SpecialisationId" />
+                    </div>
+
+                    <div class="col-md-12">
+                        <label asp-for="Qualifications" class="form-label">Qualifications</label>
+                        <div id="qua-wrapper">
+                            @if (Model.Qualifications != null && Model.Qualifications.Count > 0)
+                            {
+                                foreach (var qualification in Model.Qualifications)
+                                {
+                                    <div class="qualification-row mb-2 d-flex gap-2 align-items-center">
+                                        <input type="text" name="Qualifications" value="@qualification" class="form-control qualification-input" disabled />
+                                    </div>
+                                }
+                            }
+                            else
+                            {
+                                <div class="qualification-row mb-2 d-flex gap-2 align-items-center">
+                                    <input type="text" name="Qualifications" class="form-control qualification-input" disabled/>
+                                    <button class="btn-close" type="button" aria-label="Remove"></button>
+                                </div>
+                            }
+                        </div>
+                        <span asp-validation-for="Qualifications" class="fst-italic"></span>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label asp-for="YearsOfExperience" class="form-label">Years of Experience</label>
+                        <input asp-for="YearsOfExperience" class="form-control" min="1" max="30" disabled/>
+                        <span asp-validation-for="YearsOfExperience" class="fst-italic"></span>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label asp-for="ConsultationFee" class="form-label">Consultation Fee</label>
+                        <input asp-for="ConsultationFee" class="form-control" min="0.00" max="9999.99" disabled/>
+                        <span asp-validation-for="ConsultationFee" class="fst-italic"></span>
+                    </div>
+
+                    <div class="col-md-12">
+                        <label asp-for="Bio" class="form-label"></label>
+                        <input asp-for="Bio" class="form-control" disabled/>
+                        <span asp-validation-for="Bio" class="fst-italic"></span>
+                    </div>
+                </div>
+            }
         </div>
-    }
+    </div>
 </div>
 
-<div class="alert alert-info mt-4" role="note">
-    <i class="bi bi-info-circle" aria-hidden="true"></i>
-    <div>Something wrong or out of date? Please tell the clinic front desk and they will update it for you.</div>
-</div>
+<form asp-action="Delete" asp-controller="Profile" method="post">
+    <div class="form-actions d-flex justify-content-end align-items-center gap-2 mt-2 pt-3">
+        <button type="submit" class="btn btn-danger" onclick="return confirm('Are you sure you want to delete account? This action cannot be undone and will permanently remove all associated data.');">
+            <i class="bi bi-trash"></i>Delete Account
+        </button>
+    </div>
+</form>

@@ -1,5 +1,5 @@
 ﻿@model ClinicSystem.Models.ViewModels.AccVM.AccLoginVM
-@* Log in. Signed-out layout (no sidebar). Posts to AccountController.Login. *@
+
 @{
     ViewData["Title"] = "Log in";
 }
@@ -7,37 +7,71 @@
 <div class="dialog-card">
     <div class="auth-title">
         <h1>Welcome back</h1>
-        <p>Log in to book appointments, see your records and manage the clinic.</p>
+        <p>Log in to book appointments, view your medical visit records, and stay on top of care.</p>
     </div>
 
     <div class="card-clean">
-        <form asp-action="Login" asp-controller="Account" asp-route-returnUrl="@ViewData["ReturnUrl"]" method="post" novalidate>
-            <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
-
+        <form asp-action="Login" asp-controller="Account" method="post">
             <div class="mb-3">
-                <label asp-for="Email" class="form-label">Email</label>
-                <input asp-for="Email" class="form-control" type="email" autocomplete="username" autofocus
-                       value="@(string.IsNullOrWhiteSpace(Model?.Email) ? "" : Model.Email)" placeholder="you@example.com" />
-                <span asp-validation-for="Email" class="small"></span>
+                <label asp-for="Email" class="form-label"></label>
+                <input asp-for="Email" class="form-control" autocomplete="email" placeholder="name@example.com" autofocus  />
+                <span asp-validation-for="Email" class="fst-italic"></span>
             </div>
 
             <div class="mb-4">
                 <label asp-for="Password" class="form-label">Password</label>
-                <div class="password-field">
-                    <input asp-for="Password" class="form-control" autocomplete="current-password" value="" />
-                    <button type="button" class="password-toggle" data-password-toggle aria-pressed="false"
-                            aria-label="Show or hide password">Show</button>
+                <div class="position-relative">
+                    <input asp-for="Password" class="form-control" id="passwordInput" type="password" autocomplete="current-password"/>
+                    <button class="btn btn-link text-secondary position-absolute end-0 top-50 translate-middle-y text-decoration-none px-3" type="button" id="togglePassword">
+                        <i class="bi bi-eye" id="toggleIcon"></i>
+                    </button>
                 </div>
-                <span asp-validation-for="Password" class="small"></span>
+                <span asp-validation-for="Password" class="fst-italic"></span>
             </div>
+
+            @if (Model.RecaptchaSiteKey.Length > 0)
+            {
+                <script src='https://www.google.com/recaptcha/api.js'></script>
+            }
+
+            @if (Model.RecaptchaSiteKey.Length > 0)
+            {
+                <div class="form-group mb-3">
+                    <div class="col-md-offset-2 col-md-10">
+                        <div class="g-recaptcha" data-sitekey="@Model.RecaptchaSiteKey"></div>
+                        @Html.ValidationMessage("recaptchaerror", new { @class = "text-danger" })
+                    </div>
+                </div>
+
+            }
 
             <button type="submit" class="btn btn-primary btn-lg w-100" data-busy-text="Logging in...">Log in</button>
         </form>
     </div>
 
-    <p class="auth-switch">New patient? <a asp-controller="Account" asp-action="Register">Create an account</a></p>
+    <p class="auth-switch">Don't have an Account? <a asp-controller="Account" asp-action="Register">Create an account</a></p>
 </div>
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+
+    <script>
+        // Toggle password visibility for password fields
+        document.addEventListener("DOMContentLoaded", function () {
+            const passwordInput = document.getElementById("passwordInput");
+            const togglePassword = document.getElementById("togglePassword");
+            const toggleIcon = document.getElementById("toggleIcon");
+
+            if (!passwordInput || !togglePassword || !toggleIcon) {
+                return;
+            }
+
+            togglePassword.addEventListener("click", function () {
+                const type = passwordInput.getAttribute("type") === "password" ? "text" : "password";
+                passwordInput.setAttribute("type", type);
+                toggleIcon.classList.toggle("bi-eye", type === "password");
+                toggleIcon.classList.toggle("bi-eye-slash", type === "text");
+            });
+        });
+    </script>
 }
