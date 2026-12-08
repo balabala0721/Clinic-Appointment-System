@@ -12,7 +12,7 @@ $(function () {
     const $msg = $('#book-msg');
     const $scheduleLink = $('#doctor-schedule-link');
 
-    const state = { step: 1, spec: null, doctor: null, date: $date.val(), time: null, timeLabel: null };
+    const state = { step: 1, spec: null, doctor: null, date: $date.val(), time: null, timeLabel: null, preTime: null };
 
     // ------------------------------------------------------------- navigation
 
@@ -99,11 +99,23 @@ $(function () {
         $root.find('.js-date-label').text(dateLabel(state.date));
         if (!state.doctor || !state.date) { goTo(state.doctor ? 3 : 2); return; }
 
-        Clinic.loadSlots(state.doctor.id, state.date, $slots, function (value, label) {
+        const xhr = Clinic.loadSlots(state.doctor.id, state.date, $slots, function (value, label) {
             state.time = value;
             state.timeLabel = label;
             $('[data-step="4"] [data-next]').prop('disabled', false);
         });
+
+        // Came from "Find a doctor" with a time chosen: select that time if it is still free.
+        const wanted = state.preTime;
+        state.preTime = null;
+        if (wanted && xhr) {
+            xhr.done(function (slots) {
+                const hit = slots.find(function (s) { return String(s.value).substring(0, 5) === wanted; });
+                if (!hit) return;
+                $slots.find('.slot-btn').filter(function () { return $(this).text() === Clinic.fmtTime(hit.label); })
+                      .first().trigger('click');
+            });
+        }
     }
 
     // A booking made in the support chat changes which times are free
@@ -170,14 +182,19 @@ $(function () {
 
     // ------------------------------------------------------------------ start
 
-    // Came from "Find a doctor" or a doctor's schedule: ?doctorId=..&date=..  -> jump to the times
+    // Came from "Find a doctor" or a doctor's schedule: ?doctorId=..&date=..[&time=HH:mm]
+    // -> skip the specialisation and doctor steps and jump straight to the times.
+    // IDs are prefixed strings (e.g. DOC0001), so match by exact value instead of building a selector.
     const pre = String($root.data('preselectedDoctor') || '');
-    const $preDoctor = pre ? $root.find('input[name="doctor"][value="' + pre.replace(/\D/g, '') + '"]') : $();
+    const $preDoctor = pre ? $root.find('input[name="doctor"]').filter(function () { return this.value === pre; }) : $();
     setDate(state.date);
     if ($preDoctor.length) {
-        const spec = String($preDoctor.data('spec'));
-        $root.find('input[name="spec"][value="' + spec.replace(/\D/g, '') + '"]').prop('checked', true).trigger('change');
+        const spec = String($preDoctor.data('spec') || '');
+        $root.find('input[name="spec"]').filter(function () { return this.value === spec; })
+             .prop('checked', true).trigger('change');
         $preDoctor.prop('checked', true).trigger('change');
+        const preTime = String($root.data('preselectedTime') || '');
+        state.preTime = /^\d{2}:\d{2}$/.test(preTime) ? preTime : null;
         goTo(4, true);
     } else {
         goTo(1, true);
