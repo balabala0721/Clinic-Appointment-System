@@ -46,9 +46,6 @@ public class ClinicDbContext : DbContext
     public DbSet<AppointmentReportView> AppointmentReports => Set<AppointmentReportView>();
 
     public DbSet<DrugInventoryReportView> DrugInventoryReports { get; set; }
-    public DbSet<PatientMedicalReportView> PatientMedicalReports
-    => Set<PatientMedicalReportView>();
-
     public DbSet<PaymentReportView> PaymentReports
         => Set<PaymentReportView>();
     // Shared settings
@@ -362,12 +359,6 @@ public class ClinicDbContext : DbContext
         {
             e.HasNoKey();
             e.ToView("vw_DrugInventoryReport");
-        });
-
-        modelBuilder.Entity<PatientMedicalReportView>(e =>
-        {
-            e.HasNoKey();
-            e.ToView("vw_PatientMedicalReport");
         });
 
         modelBuilder.Entity<PaymentReportView>(e =>

@@ -19,7 +19,11 @@ public static class DevDataSeeder
     {
         await UpgradeDemoPasswordsAsync(db);
         if (await db.Users.AnyAsync())
+        {
+            if (await db.Users.AnyAsync(user => user.Email == "admin@clinic.test"))
+                await AddDemoReportDataAsync(db);
             return;
+        }
 
         // ---------------------------------------------------------- specialisations
         var gp = new Specialisation { SpecialisationId = "SPC0001", Name = ClinicSettings.FallbackSpecialisation };
@@ -281,6 +285,280 @@ public static class DevDataSeeder
         await db.SaveChangesAsync();
 
         await AddSampleAppointmentsAsync(db);
+        await AddDemoReportDataAsync(db);
+    }
+
+    private static async Task AddDemoReportDataAsync(ClinicDbContext db)
+    {
+        const string marker = "DEMO-REPORT-SEED";
+        if (await db.Appointments.AnyAsync(a => a.ReasonForVisit == marker))
+            return;
+
+        var admin = await db.Users.SingleOrDefaultAsync(u => u.Email == "admin@clinic.test");
+        if (admin == null)
+            return;
+
+        await using var transaction = await db.Database.BeginTransactionAsync();
+        var patientSamples = new[]
+        {
+            ("Nadia Ismail", "nadia.ismail@clinic.test", "016-100 2001", "DEMO-PAT-0001", Gender.Female),
+            ("Daniel Wong", "daniel.wong@clinic.test", "016-100 2002", "DEMO-PAT-0002", Gender.Male),
+            ("Farah Hassan", "farah.hassan@clinic.test", "016-100 2003", "DEMO-PAT-0003", Gender.Female),
+            ("Jason Lee", "jason.lee@clinic.test", "016-100 2004", "DEMO-PAT-0004", Gender.Male),
+            ("Priya Nair", "priya.nair@clinic.test", "016-100 2005", "DEMO-PAT-0005", Gender.Female)
+        };
+
+        var hasher = new PasswordHasher<User>();
+        foreach (var sample in patientSamples)
+        {
+            if (await db.Users.AnyAsync(u => u.Email == sample.Item2))
+                continue;
+
+            var user = new User
+            {
+                UserId = "",
+                FullName = sample.Item1,
+                Email = sample.Item2,
+                PhoneNo = sample.Item3,
+                Role = Role.Patient,
+                PasswordHash = ""
+            };
+            user.PasswordHash = hasher.HashPassword(user, DemoPassword);
+            db.Users.Add(user);
+            await db.SaveChangesAsync();
+        }
+
+        foreach (var sample in patientSamples)
+        {
+            var user = await db.Users.SingleAsync(u => u.Email == sample.Item2);
+            if (await db.Patients.AnyAsync(p => p.UserId == user.UserId))
+                continue;
+
+            db.Patients.Add(new Patient
+            {
+                PatientId = "",
+                UserId = user.UserId,
+                User = user,
+                IdType = IdType.Passport,
+                IdNumber = sample.Item4,
+                Gender = sample.Item5,
+                DateOfBirth = new DateOnly(1990 + Array.IndexOf(patientSamples, sample), 3, 12),
+                EmergencyContactName = sample.Item1 + " Contact",
+                EmergencyContactPhone = "017-100 20" + (Array.IndexOf(patientSamples, sample) + 10),
+                Nationality = Nationality.Malaysian,
+                Address = "Demo address, Kuala Lumpur"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        var patients = await db.Patients
+            .Where(p => p.User.Role == Role.Patient)
+            .OrderBy(p => p.PatientId)
+            .ToListAsync();
+        var doctors = await db.Doctors.OrderBy(d => d.DoctorId).ToListAsync();
+        var drugs = await db.Drugs.Where(d => d.IsActive).OrderBy(d => d.DrugID).ToListAsync();
+        if (patients.Count == 0 || doctors.Count == 0 || drugs.Count == 0)
+            throw new InvalidOperationException("The demo report data requires at least one patient, doctor, and active drug.");
+
+        var today = ClinicClock.Today;
+        var appointments = new List<Appointment>();
+        for (var i = 0; i < 24; i++)
+        {
+            var isFuture = i >= 20;
+            var appointmentDate = isFuture
+                ? today.AddDays(i - 19)
+                : today.AddDays(-i - 2);
+            var doctor = doctors[i % doctors.Count];
+            var patient = patients[i % patients.Count];
+            var startTime = new TimeOnly(9 + i % 8, 15);
+            while (await db.Appointments.AnyAsync(a => a.DoctorId == doctor.DoctorId
+                && a.AppointmentDate == appointmentDate && a.StartTime == startTime))
+                startTime = startTime.AddMinutes(15);
+
+            var status = isFuture
+                ? AppointmentStatus.Confirmed
+                : (i % 5) switch
+                {
+                    0 or 1 or 4 => AppointmentStatus.Completed,
+                    2 => AppointmentStatus.NoShow,
+                    _ => AppointmentStatus.Cancelled
+                };
+            var appointment = new Appointment
+            {
+                AppointmentId = "",
+                PatientId = patient.PatientId,
+                DoctorId = doctor.DoctorId,
+                AppointmentDate = appointmentDate,
+                StartTime = startTime,
+                EndTime = startTime.AddMinutes(30),
+                ReasonForVisit = marker,
+                Status = status,
+                BookedByUserId = patient.UserId,
+                CreatedAt = appointmentDate.ToDateTime(startTime)
+            };
+            appointments.Add(appointment);
+            db.Appointments.Add(appointment);
+            await db.SaveChangesAsync();
+        }
+
+        var completedAppointments = appointments
+            .Where(a => a.Status == AppointmentStatus.Completed)
+            .ToList();
+        var visits = new List<MedicalVisit>();
+        for (var i = 0; i < completedAppointments.Count; i++)
+        {
+            var appointment = completedAppointments[i];
+            var visit = new MedicalVisit
+            {
+                VisitId = "",
+                AppointmentId = appointment.AppointmentId,
+                PatientId = appointment.PatientId,
+                DoctorId = appointment.DoctorId,
+                VisitDate = appointment.AppointmentDate.ToDateTime(appointment.StartTime),
+                Symptoms = new[] { "Headache and mild fever", "Seasonal allergy symptoms", "Persistent stomach discomfort" }[i % 3],
+                Diagnosis = new[] { "Viral upper respiratory infection", "Allergic rhinitis", "Gastritis" }[i % 3],
+                Treatment = new[] { "Rest, fluids and symptom monitoring", "Avoid known triggers and use antihistamine", "Dietary advice and short course of medication" }[i % 3],
+                FollowUpDate = appointment.AppointmentDate.AddDays(14),
+                Notes = "Sample development data for report demonstrations.",
+                CreatedByUserId = admin.UserId
+            };
+            visits.Add(visit);
+            db.MedicalVisits.Add(visit);
+            await db.SaveChangesAsync();
+        }
+
+        var prescriptions = new List<Prescription>();
+        for (var i = 0; i < visits.Count; i++)
+        {
+            var drug = drugs[i % drugs.Count];
+            var prescription = new Prescription
+            {
+                PrescriptionId = "",
+                VisitId = visits[i].VisitId,
+                DrugId = drug.DrugID,
+                Dosage = "1 tablet",
+                Frequency = "Twice daily",
+                DurationDays = 5,
+                Quantity = 10,
+                Instructions = "Take after food. Demo data only."
+            };
+            prescriptions.Add(prescription);
+            db.Prescriptions.Add(prescription);
+            await db.SaveChangesAsync();
+        }
+
+        var successfulPayments = new List<Payment>();
+        for (var i = 0; i < visits.Count; i++)
+        {
+            var visit = visits[i];
+            var prescription = prescriptions[i];
+            var drug = drugs[i % drugs.Count];
+            var consultationFee = doctors.First(d => d.DoctorId == visit.DoctorId).ConsultationFee;
+            var total = consultationFee + drug.UnitPrice * prescription.Quantity;
+            var statusType = i % 4;
+            var invoice = new Invoice
+            {
+                InvoiceId = "",
+                InvoiceNo = $"DEMO-{visit.VisitId}",
+                VisitId = visit.VisitId,
+                PatientId = visit.PatientId,
+                Subtotal = total,
+                Discount = 0,
+                TotalAmount = total,
+                Currency = "MYR",
+                Status = statusType == 2 ? InvoiceStatus.Unpaid
+                    : statusType == 1 ? InvoiceStatus.PartiallyPaid : InvoiceStatus.Paid,
+                IssuedAt = visit.VisitDate,
+                Items = new List<InvoiceItem>
+                {
+                    new() { InvoiceItemId = $"IIT{visit.VisitId}01", ItemType = InvoiceItemType.Consultation, Description = "Consultation fee", Quantity = 1, UnitPrice = consultationFee },
+                    new() { InvoiceItemId = $"IIT{visit.VisitId}02", ItemType = InvoiceItemType.Drug, PrescriptionId = prescription.PrescriptionId, Description = drug.DrugName, Quantity = prescription.Quantity, UnitPrice = drug.UnitPrice }
+                }
+            };
+            db.Invoices.Add(invoice);
+            await db.SaveChangesAsync();
+
+            if (statusType != 2)
+            {
+                var amount = statusType == 1 ? decimal.Round(total / 2, 2) : total;
+                var payment = new Payment
+                {
+                    PaymentId = "",
+                    InvoiceId = "",
+                    Amount = amount,
+                    PaymentMethod = new[] { "Cash", "Card", "FPX", "EWallet" }[i % 4],
+                    Status = PaymentStatus.Successful,
+                    TransactionRef = $"DEMO-TXN-{visit.VisitId}",
+                    ReceiptNo = $"DEMO-RCP-{visit.VisitId}",
+                    PaidAt = visit.VisitDate.AddHours(1),
+                    RecordedByUserId = admin.UserId,
+                    Invoice = invoice
+                };
+                successfulPayments.Add(payment);
+                db.Payments.Add(payment);
+                await db.SaveChangesAsync();
+            }
+        }
+
+        var paymentForRequest = successfulPayments.FirstOrDefault();
+        if (paymentForRequest != null)
+        {
+            var requestedBy = patients.First(p => p.PatientId == paymentForRequest.Invoice!.PatientId).UserId;
+            db.PaymentCancellationRequests.Add(new PaymentCancellationRequest
+            {
+                RequestId = "",
+                PaymentId = paymentForRequest.PaymentId,
+                RequestedBy = requestedBy,
+                Reason = "Demo request to review a duplicate payment.",
+                Status = LeaveStatus.Pending,
+                CreatedAt = today.ToDateTime(new TimeOnly(10, 0))
+            });
+            await db.SaveChangesAsync();
+        }
+
+        db.DoctorLeaves.Add(new DoctorLeave
+        {
+            LeaveId = "", DoctorId = doctors[0].DoctorId,
+            StartDate = today.AddDays(20), EndDate = today.AddDays(20),
+            Reason = "Demo annual leave", Status = LeaveStatus.Pending, CreatedAt = DateTime.UtcNow
+        });
+        await db.SaveChangesAsync();
+        db.DoctorLeaves.Add(new DoctorLeave
+        {
+            LeaveId = "", DoctorId = doctors[Math.Min(1, doctors.Count - 1)].DoctorId,
+            StartDate = today.AddDays(35), EndDate = today.AddDays(36),
+            Reason = "Demo training day", Status = LeaveStatus.Approved, ReviewedByUserId = admin.UserId, CreatedAt = DateTime.UtcNow
+        });
+        await db.SaveChangesAsync();
+
+        foreach (var user in await db.Users.ToListAsync())
+        {
+            db.Notifications.Add(new Notification
+            {
+                NotificationId = "",
+                UserId = user.UserId,
+                Type = "AppointmentReminder",
+                Title = "Demo appointment reminder",
+                Message = "This sample notification is included for development demonstrations.",
+                IsRead = false,
+                EmailSent = false,
+                CreatedAt = today.ToDateTime(new TimeOnly(8, 0))
+            });
+            await db.SaveChangesAsync();
+        }
+
+        db.AuditLogs.Add(new AuditLog { AuditId = "", UserId = admin.UserId, Action = AuditAction.Create, TableName = "Appointments", RecordId = appointments[0].AppointmentId, NewValues = "Demo appointment created", CreatedAt = DateTime.UtcNow.AddDays(-2) });
+        await db.SaveChangesAsync();
+        db.AuditLogs.Add(new AuditLog { AuditId = "", UserId = admin.UserId, Action = AuditAction.Export, TableName = "Reports", RecordId = null, NewValues = "Demo report exported", CreatedAt = DateTime.UtcNow.AddDays(-1) });
+        await db.SaveChangesAsync();
+
+        db.GeneratedReportHistories.Add(new GeneratedReportHistory { ReportId = "", UserId = admin.UserId, ReportType = ReportType.AppointmentReport, GeneratedDateTime = DateTime.UtcNow.AddDays(-2), StartDate = today.AddDays(-30).ToDateTime(TimeOnly.MinValue), EndDate = today.ToDateTime(TimeOnly.MinValue) });
+        await db.SaveChangesAsync();
+        db.GeneratedReportHistories.Add(new GeneratedReportHistory { ReportId = "", UserId = admin.UserId, ReportType = ReportType.PrescriptionReport, GeneratedDateTime = DateTime.UtcNow.AddDays(-1), StartDate = today.AddDays(-60).ToDateTime(TimeOnly.MinValue), EndDate = today.ToDateTime(TimeOnly.MinValue) });
+        await db.SaveChangesAsync();
+        db.GeneratedReportHistories.Add(new GeneratedReportHistory { ReportId = "", UserId = admin.UserId, ReportType = ReportType.DrugInventoryReport, GeneratedDateTime = DateTime.UtcNow, StartDate = today.AddDays(-90).ToDateTime(TimeOnly.MinValue), EndDate = today.ToDateTime(TimeOnly.MinValue) });
+        await db.SaveChangesAsync();
+        await transaction.CommitAsync();
     }
 
     private static async Task UpgradeDemoPasswordsAsync(ClinicDbContext db)

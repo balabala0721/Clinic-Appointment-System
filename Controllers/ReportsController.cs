@@ -52,10 +52,8 @@ public class ReportsController : Controller
             allowedTypes.AddRange(new[]
             {
             ReportType.AppointmentReport,
-            ReportType.PatientMedicalHistoryReport,
             ReportType.PrescriptionReport,
-            ReportType.DrugInventoryReport,
-            ReportType.ClinicOverallPerformanceReport
+            ReportType.DrugInventoryReport
         });
         }
 
@@ -64,7 +62,6 @@ public class ReportsController : Controller
             allowedTypes.AddRange(new[]
             {
             ReportType.AppointmentReport,
-            ReportType.PatientMedicalHistoryReport,
             ReportType.PrescriptionReport
         });
         }
@@ -73,7 +70,6 @@ public class ReportsController : Controller
         {
             allowedTypes.AddRange(new[]
             {
-            ReportType.MedicalVisitReport,
             ReportType.AppointmentReport,
             ReportType.PrescriptionReport
         });
@@ -683,18 +679,6 @@ public class ReportsController : Controller
                     rows.Add(new[] { d.DrugId, d.DrugName, d.DrugCategory.ToString(), d.MedicalUses, $"RM {d.UnitPrice:N2}", d.StockQuantity.ToString(), d.MinStockLevel.ToString(), d.StockStatus.ToString(), d.AddedDate.ToString("dd/MM/yyyy") });
                 break;
             }
-            case ReportType.PatientMedicalHistoryReport:
-            {
-                var query = db.PatientMedicalReports.AsNoTracking()
-                    .Where(v => v.VisitDate >= start && v.VisitDate < endExclusive);
-                if (patientId != null) query = query.Where(v => v.PatientId == patientId);
-                if (doctorId != null) query = query.Where(v => v.DoctorId == doctorId);
-                rows.Add(new[] { "Visit ID", "Patient ID", "Visit Date", "Doctor", "Diagnosis", "Treatment", "Medicine", "Dosage", "Frequency", "Quantity", "Instructions", "Follow-up Date" });
-                foreach (var v in query.OrderBy(v => v.VisitDate))
-                    rows.Add(new[] { v.VisitId.ToString(), v.PatientId.ToString(), v.VisitDate.ToString("dd/MM/yyyy HH:mm"), v.DoctorName, v.Diagnosis ?? "", v.Treatment ?? "", v.MedicineName ?? "", v.Dosage ?? "", v.Frequency ?? "", v.Quantity?.ToString() ?? "", v.Instructions ?? "", v.FollowUpDate?.ToString("dd/MM/yyyy") ?? "" });
-                break;
-            }
-            case ReportType.MedicalVisitReport:
             case ReportType.ConsultationReport:
             {
                 var query = db.MedicalVisits.AsNoTracking()
@@ -730,19 +714,6 @@ public class ReportsController : Controller
                 rows.Add(new[] { "Status", "Appointment Count" });
                 foreach (var status in query.GroupBy(a => a.Status).Select(g => new { Status = g.Key, Count = g.Count() }).OrderBy(g => g.Status))
                     rows.Add(new[] { status.Status, status.Count.ToString() });
-                break;
-            }
-            case ReportType.ClinicOverallPerformanceReport:
-            {
-                var startDate = DateOnly.FromDateTime(start);
-                var endDate = DateOnly.FromDateTime(report.EndDate.Date);
-                rows.Add(new[] { "Metric", "Value" });
-                rows.Add(new[] { "New Patients", db.Patients.Count(p => p.User.CreatedAt >= start && p.User.CreatedAt < endExclusive).ToString() });
-                rows.Add(new[] { "New Doctors", db.Doctors.Count(d => d.User.CreatedAt >= start && d.User.CreatedAt < endExclusive).ToString() });
-                rows.Add(new[] { "Appointments", db.Appointments.Count(a => a.AppointmentDate >= startDate && a.AppointmentDate <= endDate).ToString() });
-                rows.Add(new[] { "Completed Appointments", db.Appointments.Count(a => a.Status == AppointmentStatus.Completed && a.AppointmentDate >= startDate && a.AppointmentDate <= endDate).ToString() });
-                rows.Add(new[] { "Medical Visits", db.MedicalVisits.Count(v => !v.IsDeleted && v.VisitDate >= start && v.VisitDate < endExclusive).ToString() });
-                rows.Add(new[] { "Drugs Added", db.Drugs.Count(d => d.AddedDate >= start && d.AddedDate < endExclusive).ToString() });
                 break;
             }
             default:
