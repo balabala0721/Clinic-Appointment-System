@@ -33,10 +33,11 @@ namespace ClinicSystem.Controllers.Account
 
             var vm = new AccProfileViewVM
             {
-                FullName = user?.FullName ?? "",
-                Email = user?.Email ?? "",
-                PhoneNo = user?.PhoneNo,
-                PhotoUrl = user?.PhotoUrl,
+                Role = user.Role,
+                FullName = user.FullName,
+                Email = user.Email,
+                PhoneNo = user.PhoneNo,
+                PhotoUrl = user.PhotoUrl,
             };
 
             // If the user is Patient, save the patient-specific information to the view model
@@ -68,6 +69,7 @@ namespace ClinicSystem.Controllers.Account
                     return NotFound();
                 }
 
+                vm.SpecialisationId = doctor.SpecialisationId;
                 vm.Qualifications = (doctor.Qualifications ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries).ToList();
                 vm.YearsOfExperience = doctor.YearsOfExperience;
                 vm.ConsultationFee = doctor.ConsultationFee;
@@ -135,6 +137,7 @@ namespace ClinicSystem.Controllers.Account
                     return NotFound();
                 }
 
+                vm.SpecialisationId = doctor.SpecialisationId;
                 vm.Qualifications = (doctor.Qualifications ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries).ToList();
                 vm.YearsOfExperience = doctor.YearsOfExperience;
                 vm.ConsultationFee = doctor.ConsultationFee;
@@ -194,9 +197,15 @@ namespace ClinicSystem.Controllers.Account
             // If role != doctor, remove validation of doctor
             if (user.Role != Role.Doctor)
             {
+                ModelState.Remove("SpecialisationId");
                 ModelState.Remove("Qualifications");
                 ModelState.Remove("YearsOfExperience");
                 ModelState.Remove("ConsultationFee");
+            }
+            else if (string.IsNullOrWhiteSpace(vm.SpecialisationId)
+                || !await context.Specialisations.AnyAsync(s => s.SpecialisationId == vm.SpecialisationId))
+            {
+                ModelState.AddModelError("SpecialisationId", "Choose a valid specialisation.");
             }
 
             //// Patient Inforamtion Validation ////
@@ -282,6 +291,7 @@ namespace ClinicSystem.Controllers.Account
             user.PhoneNo = string.IsNullOrWhiteSpace(vm.PhoneNo) ? null : vm.PhoneNo.Trim();
             user.PasswordHash = string.IsNullOrWhiteSpace(vm.NewPassword) ? user.PasswordHash : hasher.HashPassword(user, vm.NewPassword);
 
+            // Save the uploaded photo file and update the user's PhotoUrl
             if (vm.PhotoFile != null && vm.PhotoFile.Length > 0)
             {
                 string uploadsFolder = Path.Combine(en.WebRootPath, "images");
@@ -328,6 +338,7 @@ namespace ClinicSystem.Controllers.Account
                     return NotFound();
                 }
 
+                doctor.SpecialisationId = vm.SpecialisationId!;
                 doctor.Qualifications = string.Join(";", (vm.Qualifications ?? new())
                                               .Where(q => !string.IsNullOrWhiteSpace(q))
                                               .Select(q => q.Trim()));
@@ -337,7 +348,35 @@ namespace ClinicSystem.Controllers.Account
             }
 
             await context.SaveChangesAsync();
+            TempData["SuccessMessage"] = "Profile has been updated successfully.";
             return RedirectToAction("Index", "Profile");
+        }
+
+        // POST: Profile/Delete
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Delete()
+        {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+            // User is not authenticated, redirect to login page
+            if (userId == null)
+            {
+                return RedirectToAction("Login", "Account");
+            }
+
+            var user = await context.Users.FirstOrDefaultAsync(u => u.UserId == userId);
+
+            if (user == null)
+            {
+                return NotFound();
+            }
+
+            user.AccountStatus = AccountStatus.Pending;
+            await context.SaveChangesAsync();
+
+            TempData["SuccessMessage"] = "Your account deletion request has been submitted to administration successfully.";
+            return RedirectToAction("AccountDeletionLogout", "Account");
         }
     }
 }

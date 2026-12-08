@@ -59,6 +59,9 @@ namespace ClinicSystem.Models.ViewModels.ProfileVM
 
 
         // Doctors
+        [Display(Name = "Specialisation*")]
+        public string? SpecialisationId { get; set; }
+
         [Display(Name = "Qualifications")]
         public List<string> Qualifications { get; set; } = new();
 

@@ -1,4 +1,4 @@
-﻿@*
+﻿    @*
     Shared layout for every page.
     - Signed in:  sidebar (role menu from Helpers/AppNav.cs) + content area.
                   Desktop: sidebar always visible. Below 992px: top bar with a menu button
@@ -52,8 +52,8 @@
                            aria-current="@(onProfile ? "page" : null)" title="My profile">
                             <span class="avatar" aria-hidden="true">@Ui.Initials(displayName)</span>
                             <span class="min-w-0">
+                                <span class="user-role d-block">Welcome,</span>
                                 <span class="user-name d-block">@displayName</span>
-                                <span class="user-role d-block">@AppNav.RoleLabel(role) &middot; My profile</span>
                             </span>
                         </a>
                         <form asp-controller="Account" asp-action="Logout" method="post" class="btn-logout m-0">

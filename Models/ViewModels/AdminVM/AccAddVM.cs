@@ -46,7 +46,7 @@ namespace ClinicSystem.Models.ViewModels.AdminVM
 
         [Display(Name = "Profile Photo")]
         [DataType(DataType.ImageUrl)]
-        public IFormFile? PhotoUrl { get; set; }
+        public IFormFile? PhotoFile { get; set; }
 
 
         // Patients
@@ -87,7 +87,6 @@ namespace ClinicSystem.Models.ViewModels.AdminVM
         public string? Address { get; set; }
 
         // Doctors
-        // Checked in UsersManagementController.Add (required for doctors only)
         [Display(Name = "Specialisation*")]
         public string? SpecialisationId { get; set; }
 

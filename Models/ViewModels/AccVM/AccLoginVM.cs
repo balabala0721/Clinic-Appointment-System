@@ -14,5 +14,6 @@ namespace ClinicSystem.Models.ViewModels.AccVM
         [Required(ErrorMessage = "Password is required.")]
         [DataType(DataType.Password)]
         public string Password { get; set; } = "";
+        public string RecaptchaSiteKey { get; set; } = "";
     }
 }

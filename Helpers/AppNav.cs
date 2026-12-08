@@ -34,6 +34,7 @@ public static class AppNav
             new("Book appointment", "bi-calendar-plus", "Appointments", "Book", new[] { "Book" }),
             new("My appointments", "bi-calendar-check", "Appointments", "My", new[] { "My" }),
             new("Find the right doctor", "bi-search", "DoctorRecommendation", "Index"),
+            new("Our Doctors", "bi-people", "OurDoctors", "Index"),
             new("Medical records", "bi-journal-medical", "MedicalVisit", "MyRecords", new[] { "MyRecords", "Details" }),
             new("My reports", "bi-file-earmark-text", "Reports", "Index"),
             new("Bills & payments", "bi-receipt", "Payment", "MyInvoices", new[] { "MyInvoices", "Checkout", "MyPayments", "PaymentDetails", "RequestCancellation" }),
@@ -43,10 +44,12 @@ public static class AppNav
         {
             new("Today", "bi-house", "Dashboard", "Index"),
             new("Appointments", "bi-list-check", "Appointments", "Doctor", new[] { "Doctor" }),
+            new("Our Doctors", "bi-people", "OurDoctors", "Index"),
             new("Schedule & leave", "bi-calendar-week", "DoctorSchedules", "Mine", new[] { "Mine" }),
             new("Medical records", "bi-journal-medical", "MedicalVisit", "MyRecords", new[] { "MyRecords", "Details" }),
             new("Drugs", "bi-capsule", "Drugs", "Index"),
             new("Reports", "bi-file-earmark-text", "Reports", "Index"),
+            new("My profile", "bi-person", "Profile", "Index"),
         },
         Roles.Admin => new NavItem[]
         {
@@ -61,7 +64,7 @@ public static class AppNav
             new("Drugs", "bi-capsule", "Drugs", "Index", Group: "Records"),
             new("Reports", "bi-file-earmark-text", "Reports", "Index", Group: "Records"),
             new("Payment summary", "bi-graph-up", "Payment", "Summary", new[] { "Summary" }, Group: "Records"),
-            new("Users", "bi-people", "UsersManagement", "Index", Group: "Administration"),
+            new("Users Accounts", "bi-people", "UsersManagement", "Index", Group: "Administration"),
         },
         _ => Array.Empty<NavItem>()
     };

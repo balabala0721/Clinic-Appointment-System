@@ -28,7 +28,7 @@
                         <option value="">--- Choose Gender ---</option>
                         @foreach (var gender in Enum.GetValues<Gender>())
                         {
-                            <option value="@gender">@gender.ToString()</option>
+                            <option value="@gender">@gender</option>
                         }
                     </select>
                     <span asp-validation-for="Gender" class="fst-italic"></span>
@@ -44,9 +44,9 @@
                     <label asp-for="Nationality" class="form-label"></label>
                     <select asp-for="Nationality" class="form-select">
                         <option value="">--- Choose Nationality ---</option>
-                        @foreach (var n in Enum.GetValues<Nationality>())
+                        @foreach (var nationality in Enum.GetValues<Nationality>())
                         {
-                            <option value="@n">@Ui.Humanize(n)</option>
+                            <option value="@nationality">@nationality</option>
                         }
                     </select>
                     <span asp-validation-for="Nationality" class="fst-italic"></span>
@@ -56,10 +56,9 @@
                     <label asp-for="IdType" class="form-label"></label>
                     <select asp-for="IdType" class="form-select">
                         <option value="">--- Choose ID Type ---</option>    
-                        <option value="">--- Choose ID Type ---</option>
                         @foreach (var id in Enum.GetValues<IdType>())
                         {
-                            <option value="@id">@id.ToString()</option>
+                            <option value="@id">@id</option>
                         }
                     </select>
                     <span asp-validation-for="IdType" class="fst-italic"></span>
@@ -83,7 +82,7 @@
                     <span asp-validation-for="Email" class="fst-italic"></span>
                 </div>
 
-                <div class="col-sm-12">
+                <div class="col-12">
                     <label asp-for="Password" class="form-label"></label>
                     <div class="password-field">
                         <input asp-for="Password" class="form-control" id="passwordInput" autocomplete="new-password" />
@@ -94,7 +93,7 @@
                     <span asp-validation-for="Password" class="fst-italic"></span>
                 </div>
 
-                <div class="col-sm-12">
+                <div class="col-12">
                     <label asp-for="ConfirmPassword" class="form-label"></label>
                     <div class="password-field">
                         <input asp-for="ConfirmPassword" class="form-control" id="confirmPasswordInput" autocomplete="new-password" />
@@ -104,8 +103,21 @@
                     </div>
                     <span asp-validation-for="ConfirmPassword" class="fst-italic"></span>
                 </div>
+
+                @if (Model.RecaptchaSiteKey.Length > 0)
+                {
+                    <div class="col-12">
+                        <script src="https://www.google.com/recaptcha/api.js"></script>
+                        <div class="form-group">
+                            <div class="g-recaptcha" data-sitekey="@Model.RecaptchaSiteKey"></div>
+                            @Html.ValidationMessage("recaptchaerror", new { @class = "text-danger" })
+                        </div>
+                    </div>
+                }
             </div>
         </section>
+
+        
 
         <div class="form-actions">
             <button type="submit" class="btn btn-primary btn-lg flex-grow-1" data-busy-text="Creating your account...">Create account</button>
@@ -120,6 +132,7 @@
 
     <script>
         document.addEventListener("DOMContentLoaded", function () {
+            // Update the placeholder for ID Number based on the selected ID Type
             const idTypeSelect = document.getElementById("IdType");
             const idNumberInput = document.getElementById("IdNumber");
             const placeholders = {

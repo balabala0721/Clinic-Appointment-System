@@ -1,7 +1,10 @@
 ﻿@model ClinicSystem.Models.ViewModels.ProfileVM.AccProfileEditVM
-@using ClinicSystem.Models.Account;
+@using ClinicSystem.Models.Account
+@using Microsoft.EntityFrameworkCore
+@inject ClinicSystem.Data.ClinicDbContext Db
 @{
-    TempData["Title"] = "Edit Profile";
+    ViewData["Title"] = "Edit Profile";
+    var specialisations = await Db.Specialisations.AsNoTracking().OrderBy(s => s.Name).ToListAsync();
 }
 
 <div class="mb-3">
@@ -27,14 +30,14 @@
                          id="photoPreview"
                          alt="@Model.FullName"
                          class="rounded-circle d-block mx-auto img-fluid flex-shrink-0"
-                         style="width: 200px; height: 200px; object-fit: cover; border: 1px solid #dee2e6;" />
+                         style="width: 150px; height: 150px; object-fit: cover; border: 1px solid #dee2e6;" />
                 </div>
 
                 <div class="mt-3">
                     <label asp-for="PhotoFile" class="form-label">Change photo <span class="optional">(optional)</span></label>
                     <div class="photo-file-picker">
-                        <span class="photo-file-picker-button" aria-hidden="true">Choose File</span>
-                        <span id="photoFileName" class="photo-file-name" aria-hidden="true">No file chosen</span>
+                        <span class="photo-file-picker-button">Choose File</span>
+                        <span id="photoFileName" class="photo-file-name">No file chosen</span>
                         <input asp-for="PhotoFile" type="file" accept="image/jpeg,image/png,image/jpg" class="photo-file-input" data-photo-input />
                     </div>
                 </div>
@@ -55,7 +58,7 @@
                                 <i class="bi bi-eye" id="toggleIcon"></i>
                             </button>
                         </div>
-                        <span asp-validation-for="OldPassword" class="small"></span>
+                        <span asp-validation-for="OldPassword" class="fst-italic"></span>
                     </div>
 
                     <div class="col-md-12">
@@ -66,7 +69,7 @@
                                 <i class="bi bi-eye" id="toggleNewIcon"></i>
                             </button>
                         </div>
-                        <span asp-validation-for="NewPassword" class="small"></span>
+                        <span asp-validation-for="NewPassword" class="fst-italic"></span>
                     </div>
 
                     <div class="col-md-12">
@@ -77,7 +80,7 @@
                                 <i class="bi bi-eye" id="toggleConfirmIcon"></i>
                             </button>
                         </div>
-                        <span asp-validation-for="ConfirmNewPassword" class="small"></span>
+                        <span asp-validation-for="ConfirmNewPassword" class="fst-italic"></span>
                     </div>
                 </div>
             </div>
@@ -93,19 +96,19 @@
                     <div class="col-md-6">
                         <label asp-for="FullName" class="form-label"></label>
                         <input asp-for="FullName" class="form-control" placeholder="e.g, John Doe" />
-                        <span asp-validation-for="FullName" class="small"></span>
+                        <span asp-validation-for="FullName" class="fst-italic"></span>
                     </div>
 
                     <div class="col-md-6">
                         <label asp-for="PhoneNo" class="form-label">Phone Number <span class="optional">(optional)</span></label>
                         <input asp-for="PhoneNo" type="tel" class="form-control" placeholder="e.g, +60123456789 / 60123456789 / 0123456789" />
-                        <span asp-validation-for="PhoneNo" class="small"></span>
+                        <span asp-validation-for="PhoneNo" class="fst-italic"></span>
                     </div>
 
                     <div class="col-md-12">
                         <label asp-for="Email" class="form-label"></label>
                         <input asp-for="Email" type="email" class="form-control" placeholder="e.g, name@example.com" />
-                        <span asp-validation-for="Email" class="small"></span>
+                        <span asp-validation-for="Email" class="fst-italic"></span>
                     </div>
 
                     <hr class="mt-4" />
@@ -127,7 +130,7 @@
                         <div class="col-md-8">
                             <label asp-for="IdNumber" class="form-label"><i class="bi bi-lock"></i> ID Number <span class="optional">- ID Number can't be changed</span></label>
                             <input asp-for="IdNumber" class="form-control bg-light" readonly />
-                            <span asp-validation-for="IdNumber" class="small"></span>
+                            <span asp-validation-for="IdNumber" class="fst-italic"></span>
                         </div>
 
                         <div class="col-md-4">
@@ -139,7 +142,7 @@
                                     <option value="@nationality">@nationality</option>
                                 }
                             </select>
-                            <span asp-validation-for="Nationality" class="small"></span>
+                            <span asp-validation-for="Nationality" class="fst-italic"></span>
                         </div>
                     
                         <div class="col-md-4">
@@ -151,31 +154,31 @@
                                     <option value="@gender">@gender</option>
                                 }
                             </select>
-                            <span asp-validation-for="Gender" class="small"></span>
+                            <span asp-validation-for="Gender" class="fst-italic"></span>
                         </div>
 
                         <div class="col-md-4">
                             <label asp-for="DateOfBirth" class="form-label">Date of birth <span class="optional">(optional)</span></label>
                             <input asp-for="DateOfBirth" type="date" class="form-control" max="@DateTime.Today.ToString("yyyy-MM-dd")" />
-                            <span asp-validation-for="DateOfBirth" class="small"></span>
+                            <span asp-validation-for="DateOfBirth" class="fst-italic"></span>
                         </div>
 
                         <div class="col-md-6">
                             <label asp-for="EmergencyContactName" class="form-label">Emergency contact <span class="optional">(optional)</span></label>
                             <input asp-for="EmergencyContactName" class="form-control" placeholder="Jason Lee" />
-                            <span asp-validation-for="EmergencyContactName" class="small"></span>
+                            <span asp-validation-for="EmergencyContactName" class="fst-italic"></span>
                         </div>
 
                         <div class="col-md-6">
                             <label asp-for="EmergencyContactPhone" class="form-label">Emergency contact phone <span class="optional">(optional)</span></label>
                             <input asp-for="EmergencyContactPhone" type="tel" class="form-control" placeholder="e.g, +60123456789 / 60123456789 / 0123456789" />
-                            <span asp-validation-for="EmergencyContactPhone" class="small"></span>
+                            <span asp-validation-for="EmergencyContactPhone" class="fst-italic"></span>
                         </div>
 
                         <div class="col-md-12">
                             <label asp-for="Address" class="form-label">Address <span class="optional">(optional)</span></label>
                             <textarea asp-for="Address" class="form-control" rows="3" placeholder="e.g, 123 Main Street, City, Country"></textarea>
-                            <span asp-validation-for="Address" class="small"></span>
+                            <span asp-validation-for="Address" class="fst-italic"></span>
                         </div>
                     </div>
                 }
@@ -188,10 +191,19 @@
 
                     <div class="row g-3">
                         <div class="col-md-12">
-                            <div>
-                                <label asp-for="Qualifications" class="form-label">Qualifications</label>
-                                <span asp-validation-for="Qualifications" class="text-danger small" style="font-style:italic; font-size:small"></span>
-                            </div>
+                            <label asp-for="SpecialisationId" class="form-label">Specialisation</label>
+                            <select asp-for="SpecialisationId" class="form-select">
+                                <option value="">--- Choose Specialisation ---</option>
+                                @foreach (var s in specialisations)
+                                {
+                                    <option value="@s.SpecialisationId">@s.Name</option>
+                                }
+                            </select>
+                            <span asp-validation-for="SpecialisationId" class="fst-italic"></span>
+                        </div>
+
+                        <div class="col-md-12">
+                            <label asp-for="Qualifications" class="form-label">Qualifications</label>
                             <div id="qua-wrapper">
                                 @if (Model.Qualifications != null && Model.Qualifications.Count > 0)
                                 {
@@ -211,33 +223,28 @@
                                     </div>
                                 }
                             </div>
+                            <span asp-validation-for="Qualifications" class="fst-italic"></span>
                             <div class="col-md-2">
                                 <button id="add-qua-btn" type="button" class="btn btn-outline-primary btn-sm mt-1 px-3 text-nowrap">+ Add another</button>
                             </div>
-                        </div>
+                        </div> 
 
                         <div class="col-md-6">
-                            <div>
-                                <label asp-for="YearsOfExperience" class="form-label">Years of Experience</label>
-                                <span asp-validation-for="YearsOfExperience" class="text-danger small" style="font-style:italic; font-size:small"></span>
-                            </div>
+                            <label asp-for="YearsOfExperience" class="form-label">Years of Experience</label>
                             <input asp-for="YearsOfExperience" class="form-control" min="1" max="30" />
+                            <span asp-validation-for="YearsOfExperience" class="fst-italic"></span>
                         </div>
 
                         <div class="col-md-6">
-                            <div>
-                                <label asp-for="ConsultationFee" class="form-label">Consultation Fee</label>
-                                <span asp-validation-for="ConsultationFee" class="text-danger small" style="font-style:italic; font-size:small"></span>
-                            </div>
+                            <label asp-for="ConsultationFee" class="form-label">Consultation Fee</label>
                             <input asp-for="ConsultationFee" class="form-control" min="0.00" max="9999.99" />
+                            <span asp-validation-for="ConsultationFee" class="fst-italic"></span>
                         </div>
 
                         <div class="col-md-12">
-                            <div>
-                                <label asp-for="Bio" class="form-label"></label>
-                                <span asp-validation-for="Bio" class="text-danger small" style="font-style:italic; font-size:small"></span>
-                            </div>
+                            <label asp-for="Bio" class="form-label"></label>
                             <input asp-for="Bio" class="form-control" />
+                            <span asp-validation-for="Bio" class="fst-italic"></span>
                         </div>
                     </div>
                 }

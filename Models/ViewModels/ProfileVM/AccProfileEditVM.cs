@@ -89,6 +89,9 @@ namespace ClinicSystem.Models.ViewModels.ProfileVM
         public string? Address { get; set; }
 
         // Doctors
+        [Display(Name = "Specialisation*")]
+        public string? SpecialisationId { get; set; }
+
         [Display(Name = "Qualifications*")]
         [Required(ErrorMessage = "Qualifications is required and at least one qualification.")]
         public List<string> Qualifications { get; set; } = new();

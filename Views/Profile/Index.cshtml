@@ -1,8 +1,11 @@
 @model ClinicSystem.Models.ViewModels.ProfileVM.AccProfileViewVM
-@using ClinicSystem.Models.Account;
+@using ClinicSystem.Models.Account
+@using Microsoft.EntityFrameworkCore
+@inject ClinicSystem.Data.ClinicDbContext Db
 @{
     ViewData["Title"] = "My Profile";
     var qualifications = (Model.Qualifications ?? new()).Where(q => !string.IsNullOrWhiteSpace(q)).Select(q => q.Trim()).ToList();
+    var specialisations = await Db.Specialisations.AsNoTracking().OrderBy(s => s.Name).ToListAsync();
 }
 
 <div class="page-header">
@@ -110,19 +113,63 @@
                     <h2>Professional Details</h2>
                 </div>
 
-                <dl class="detail-grid">
-                    <div><dt>Experience</dt><dd>@Model.YearsOfExperience @(Model.YearsOfExperience == 1 ? "year" : "years")</dd></div>
-                    <div><dt>Consultation fee</dt><dd>@Ui.Money(Model.ConsultationFee)</dd></div>
-                    <div class="is-wide">
-                        <dt>Qualifications</dt>
-                        <dd>
-                            @if (Model.Qualifications.Count == 0) { return; }
-                            else { <ul class="mb-0 ps-3">@foreach (var q in Model.Qualifications) { <li>@q</li> }</ul> }
-                        </dd>
+                <div class="row g-3">
+                    <div class="col-md-12">
+                        <label asp-for="SpecialisationId" class="form-label">Specialisation</label>
+                        <input class="form-control bg-light text-dark" value="@(specialisations.FirstOrDefault(s => s.SpecialisationId == Model.SpecialisationId)?.Name ?? "Not assigned")" disabled />
+                        <input type="hidden" asp-for="SpecialisationId" />
                     </div>
-                    <div class="is-wide"><dt>About me</dt><dd class="record-text">@Model.Bio</dd></div>
-                </dl>
+
+                    <div class="col-md-12">
+                        <label asp-for="Qualifications" class="form-label">Qualifications</label>
+                        <div id="qua-wrapper">
+                            @if (Model.Qualifications != null && Model.Qualifications.Count > 0)
+                            {
+                                foreach (var qualification in Model.Qualifications)
+                                {
+                                    <div class="qualification-row mb-2 d-flex gap-2 align-items-center">
+                                        <input type="text" name="Qualifications" value="@qualification" class="form-control qualification-input" disabled />
+                                    </div>
+                                }
+                            }
+                            else
+                            {
+                                <div class="qualification-row mb-2 d-flex gap-2 align-items-center">
+                                    <input type="text" name="Qualifications" class="form-control qualification-input" disabled/>
+                                    <button class="btn-close" type="button" aria-label="Remove"></button>
+                                </div>
+                            }
+                        </div>
+                        <span asp-validation-for="Qualifications" class="fst-italic"></span>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label asp-for="YearsOfExperience" class="form-label">Years of Experience</label>
+                        <input asp-for="YearsOfExperience" class="form-control" min="1" max="30" disabled/>
+                        <span asp-validation-for="YearsOfExperience" class="fst-italic"></span>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label asp-for="ConsultationFee" class="form-label">Consultation Fee</label>
+                        <input asp-for="ConsultationFee" class="form-control" min="0.00" max="9999.99" disabled/>
+                        <span asp-validation-for="ConsultationFee" class="fst-italic"></span>
+                    </div>
+
+                    <div class="col-md-12">
+                        <label asp-for="Bio" class="form-label"></label>
+                        <input asp-for="Bio" class="form-control" disabled/>
+                        <span asp-validation-for="Bio" class="fst-italic"></span>
+                    </div>
+                </div>
             }
         </div>
     </div>
 </div>
+
+<form asp-action="Delete" asp-controller="Profile" method="post">
+    <div class="form-actions d-flex justify-content-end align-items-center gap-2 mt-2 pt-3">
+        <button type="submit" class="btn btn-danger" onclick="return confirm('Are you sure you want to delete account? This action cannot be undone and will permanently remove all associated data.');">
+            <i class="bi bi-trash"></i>Delete Account
+        </button>
+    </div>
+</form>

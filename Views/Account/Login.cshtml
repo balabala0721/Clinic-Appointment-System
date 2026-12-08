@@ -29,6 +29,22 @@
                 <span asp-validation-for="Password" class="fst-italic"></span>
             </div>
 
+            @if (Model.RecaptchaSiteKey.Length > 0)
+            {
+                <script src='https://www.google.com/recaptcha/api.js'></script>
+            }
+
+            @if (Model.RecaptchaSiteKey.Length > 0)
+            {
+                <div class="form-group mb-3">
+                    <div class="col-md-offset-2 col-md-10">
+                        <div class="g-recaptcha" data-sitekey="@Model.RecaptchaSiteKey"></div>
+                        @Html.ValidationMessage("recaptchaerror", new { @class = "text-danger" })
+                    </div>
+                </div>
+
+            }
+
             <button type="submit" class="btn btn-primary btn-lg w-100" data-busy-text="Logging in...">Log in</button>
         </form>
     </div>

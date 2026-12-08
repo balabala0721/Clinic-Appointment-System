@@ -2,16 +2,14 @@
 @model ClinicSystem.Models.ViewModels.AdminVM.AccAddVM
 @using Microsoft.EntityFrameworkCore
 @inject ClinicSystem.Data.ClinicDbContext Db
-@* Admin: add an account. Step 1 picks the account type; patient or doctor details appear
-   only for that type (wwwroot/js/user-form.js). Field names are AccAddVM's, as before. *@
 @{
     ViewData["Title"] = "Add user";
-    string V(string? s) => string.IsNullOrWhiteSpace(s) ? "" : s;   // VM starts text fields with " "
-    var role = Model?.Role;
-    var posted = Context.Request.Method == "POST";                     // GET: nothing chosen yet
     var qualifications = Model?.Qualifications?.Where(q => !string.IsNullOrWhiteSpace(q)).ToList() ?? new();
-    if (qualifications.Count == 0) qualifications.Add("");
-    var specialisations = await Db.Specialisations.AsNoTracking().OrderBy(s => s.Name).ToListAsync();   // doctor dropdown
+    if (qualifications.Count == 0) 
+    {
+        qualifications.Add("");
+    }
+    var specialisations = await Db.Specialisations.AsNoTracking().OrderBy(s => s.Name).ToListAsync();
     var roleCards = new[]
     {
         (Role.Patient, "bi-person", "Patient", "Books appointments and sees their own records."),
@@ -29,16 +27,14 @@
 </div>
 
 <form asp-action="Add" asp-controller="UsersManagement" method="post" enctype="multipart/form-data" class="card-clean" data-user-form novalidate>
-    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
-
     <section class="form-section" aria-labelledby="sec-role">
-        <h2 class="form-section-title" id="sec-role">1. Type of account</h2>
+        <h2 id="sec-role">1. Type of account</h2>
         <p class="form-section-hint">This decides what the user can see and do.</p>
         <div class="choice-grid" role="radiogroup" aria-labelledby="sec-role">
             @foreach (var (value, icon, title, text) in roleCards)
             {
                 <label class="choice">
-                    <input type="radio" name="Role" value="@value" checked="@(posted && role == value)" />
+                    <input type="radio" name="Role" value="@value" checked="@(@Model?.Role == value)" />
                     <i class="bi @icon fs-4 text-muted" aria-hidden="true"></i>
                     <span class="min-w-0">
                         <span class="choice-title d-block">@title</span>
@@ -47,109 +43,135 @@
                 </label>
             }
         </div>
-        <span asp-validation-for="Role" class="small d-block mt-2"></span>
+        <span asp-validation-for="Role" class="fst-italic"></span>
     </section>
 
     <section class="form-section" aria-labelledby="sec-basic">
-        <h2 class="form-section-title" id="sec-basic">2. Name and contact</h2>
+        <h2 id="sec-basic">2. Name and contact</h2>
         <div class="row g-3">
             <div class="col-md-6">
-                <label asp-for="FullName" class="form-label">Full name</label>
-                <input asp-for="FullName" class="form-control" value="@V(Model?.FullName)" autocomplete="off" />
-                <span asp-validation-for="FullName" class="small"></span>
+                <label asp-for="FullName" class="form-label"></label>
+                <input asp-for="FullName" class="form-control" placeholder="e.g, John Doe" />
+                <span asp-validation-for="FullName" class="fst-italic"></span>
             </div>
+
             <div class="col-md-6">
-                <label asp-for="PhoneNo" class="form-label">Phone <span class="optional">(optional)</span></label>
-                <input asp-for="PhoneNo" type="tel" class="form-control" autocomplete="off" placeholder="e.g. 0123456789" />
-                <span asp-validation-for="PhoneNo" class="small"></span>
+                <label asp-for="PhoneNo" class="form-label">Phone Number <span class="optional">(optional)</span></label>
+                <input asp-for="PhoneNo" type="tel" class="form-control" placeholder="e.g, +60123456789 / 60123456789 / 0123456789" />
+                <span asp-validation-for="PhoneNo" class="fst-italic"></span>
+            </div>
+
+            <div class="col-md-12">
+                <label asp-for="Email" class="form-label"></label>
+                <input asp-for="Email" type="email" class="form-control" placeholder="e.g, name@example.com" />
+                <span asp-validation-for="Email" class="fst-italic"></span>
             </div>
 
             <div class="col-12">
-                <label asp-for="PhotoUrl" class="form-label">Profile photo <span class="optional">(optional, JPG or PNG, up to 2 MB)</span></label>
+                <label asp-for="PhotoFile" class="form-label">Update Profile Photo <span class="optional">(optional) (only accept JPG/JPEG/PNG, and up to 2 MB size)</span></label>
                 <div class="d-flex align-items-center gap-3">
-                    <img id="photoPreview" alt="" class="rounded-circle border flex-shrink-0" style="width: 64px; height: 64px; object-fit: cover;" hidden />
-                    <input asp-for="PhotoUrl" type="file" accept="image/jpeg,image/png" class="form-control" data-photo-input />
+                    <img id="photoPreview" class="rounded-circle border flex-shrink-0 d-none" style="width: 64px; height: 64px; object-fit: cover;" hidden />
+                    <div class="photo-file-picker">
+                        <span class="photo-file-picker-button" aria-hidden="true">Choose File</span>
+                        <span id="photoFileName" class="photo-file-name" aria-hidden="true">No file chosen</span>
+                        <input asp-for="PhotoFile" type="file" accept="image/jpeg,image/png,image/jpg" class="photo-file-input" data-photo-input />
+                    </div>
                 </div>
-                <span asp-validation-for="PhotoUrl" class="small"></span>
+                <span asp-validation-for="PhotoFile" class="small"></span>
             </div>
 
-            <div class="col-12">
-                <label asp-for="Email" class="form-label">Email <span class="optional">(used to log in)</span></label>
-                <input asp-for="Email" type="email" class="form-control" value="@V(Model?.Email)" autocomplete="off" />
-                <span asp-validation-for="Email" class="small"></span>
-            </div>
-            <div class="col-md-6">
-                <label asp-for="Password" class="form-label">Password</label>
+            <div class="col-sm-12">
+                <label asp-for="Password" class="form-label"></label>
                 <div class="password-field">
-                    <input asp-for="Password" class="form-control" value="" autocomplete="new-password" />
-                    <button type="button" class="password-toggle" data-password-toggle aria-pressed="false" aria-label="Show or hide password">Show</button>
+                    <input asp-for="Password" class="form-control" id="passwordInput" autocomplete="new-password" />
+                    <button class="btn btn-link text-secondary position-absolute end-0 top-50 translate-middle-y text-decoration-none px-3" type="button" id="togglePassword">
+                        <i class="bi bi-eye" id="toggleIcon"></i>
+                    </button>
                 </div>
-                <span asp-validation-for="Password" class="small"></span>
+                <span asp-validation-for="Password" class="fst-italic"></span>
             </div>
-            <div class="col-md-6">
-                <label asp-for="ConfirmPassword" class="form-label">Type the password again</label>
+
+            <div class="col-sm-12">
+                <label asp-for="ConfirmPassword" class="form-label"></label>
                 <div class="password-field">
-                    <input asp-for="ConfirmPassword" class="form-control" value="" autocomplete="new-password" />
-                    <button type="button" class="password-toggle" data-password-toggle aria-pressed="false" aria-label="Show or hide password">Show</button>
+                    <input asp-for="ConfirmPassword" class="form-control" id="confirmPasswordInput" autocomplete="new-password" />
+                    <button class="btn btn-link text-secondary position-absolute end-0 top-50 translate-middle-y text-decoration-none px-3" type="button" id="toggleConfirmPassword">
+                        <i class="bi bi-eye" id="toggleConfirmIcon"></i>
+                    </button>
                 </div>
-                <span asp-validation-for="ConfirmPassword" class="small"></span>
+                <span asp-validation-for="ConfirmPassword" class="fst-italic"></span>
             </div>
         </div>
     </section>
 
     <section class="form-section" aria-labelledby="sec-patient" data-role-section="Patient" hidden>
-        <h2 class="form-section-title" id="sec-patient">3. Patient details</h2>
+        <h2 id="sec-patient">3. Patient details</h2>
         <p class="form-section-hint">Needed to find the patient's records. Each IC or passport can only be used once.</p>
         <div class="row g-3">
-            <div class="col-md-4">
-                <label asp-for="IdType" class="form-label">Document</label>
+            <div class="col-sm-4">
+                <label asp-for="IdType" class="form-label"></label>
                 <select asp-for="IdType" class="form-select">
-                    <option value="">Choose...</option>
-                    <option value="@IdType.NRIC">Malaysian IC (NRIC)</option>
-                    <option value="@IdType.Passport">Passport</option>
+                    <option value="">--- Choose ID Type ---</option>
+                    @foreach (var id in Enum.GetValues<IdType>())
+                    {
+                        <option value="@id">@id.ToString()</option>
+                    }
                 </select>
-                <span asp-validation-for="IdType" class="small"></span>
+                <span asp-validation-for="IdType" class="fst-italic"></span>
             </div>
-            <div class="col-md-8">
-                <label asp-for="IdNumber" class="form-label">Document number</label>
-                <input asp-for="IdNumber" class="form-control" value="@V(Model?.IdNumber)" placeholder="IC: 900101-14-5678 · Passport: AB12345" />
-                <span asp-validation-for="IdNumber" class="small"></span>
+
+            <div class="col-sm-8">
+                <label asp-for="IdNumber" class="form-label"></label>
+                <input asp-for="IdNumber" class="form-control" placeholder="Choose the ID type first." />
+                <span asp-validation-for="IdNumber" class="fst-italic"></span>
             </div>
-            <div class="col-md-4">
-                <label asp-for="Gender" class="form-label">Gender</label>
+
+            <div class="col-sm-4">
+                <label asp-for="Gender" class="form-label"></label>
                 <select asp-for="Gender" class="form-select">
-                    <option value="">Choose...</option>
-                    @foreach (var g in Enum.GetValues<Gender>()) { <option value="@g">@Ui.Humanize(g)</option> }
+                    <option value="">--- Choose Gender ---</option>
+                    @foreach (var gender in Enum.GetValues<Gender>())
+                    {
+                        <option value="@gender">@gender</option>
+                    }
                 </select>
-                <span asp-validation-for="Gender" class="small"></span>
+                <span asp-validation-for="Gender" class="fst-italic"></span>
             </div>
-            <div class="col-md-4">
+
+            <div class="col-sm-4">
                 <label asp-for="DateOfBirth" class="form-label">Date of birth <span class="optional">(optional)</span></label>
-                <input asp-for="DateOfBirth" type="date" class="form-control" max="@DateTime.Today.ToString("yyyy-MM-dd")" />
-                <span asp-validation-for="DateOfBirth" class="small"></span>
+                <input asp-for="DateOfBirth" class="form-control" max="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                <span asp-validation-for="DateOfBirth" class="fst-italic"></span>
             </div>
-            <div class="col-md-4">
-                <label asp-for="Nationality" class="form-label">Nationality</label>
+
+            <div class="col-sm-4">
+                <label asp-for="Nationality" class="form-label"></label>
                 <select asp-for="Nationality" class="form-select">
-                    <option value="">Choose...</option>
-                    @foreach (var n in Enum.GetValues<Nationality>()) { <option value="@n">@Ui.Humanize(n)</option> }
+                    <option value="">--- Choose Nationality ---</option>
+                    @foreach (var nationality in Enum.GetValues<Nationality>())
+                    {
+                        <option value="@nationality">@nationality</option>
+                    }
                 </select>
-                <span asp-validation-for="Nationality" class="small"></span>
+                <span asp-validation-for="Nationality" class="fst-italic"></span>
             </div>
-            <div class="col-12">
-                <label asp-for="Address" class="form-label">Address <span class="optional">(optional)</span></label>
-                <input asp-for="Address" class="form-control" />
-                <span asp-validation-for="Address" class="small"></span>
-            </div>
+
             <div class="col-md-6">
                 <label asp-for="EmergencyContactName" class="form-label">Emergency contact <span class="optional">(optional)</span></label>
-                <input asp-for="EmergencyContactName" class="form-control" placeholder="Name" />
-                <span asp-validation-for="EmergencyContactName" class="small"></span>
+                <input asp-for="EmergencyContactName" class="form-control" placeholder="Jason Lee" />
+                <span asp-validation-for="EmergencyContactName" class="fst-italic"></span>
             </div>
+
             <div class="col-md-6">
                 <label asp-for="EmergencyContactPhone" class="form-label">Emergency contact phone <span class="optional">(optional)</span></label>
-                <input asp-for="EmergencyContactPhone" type="tel" class="form-control" />
-                <span asp-validation-for="EmergencyContactPhone" class="small"></span>
+                <input asp-for="EmergencyContactPhone" type="tel" class="form-control" placeholder="e.g, +60123456789 / 60123456789 / 0123456789" />
+                <span asp-validation-for="EmergencyContactPhone" class="fst-italic"></span>
+            </div>
+
+            <div class="col-md-12">
+                <label asp-for="Address" class="form-label">Address <span class="optional">(optional)</span></label>
+                <textarea asp-for="Address" class="form-control" rows="3" placeholder="e.g, 123 Main Street, City, Country"></textarea>
+                <span asp-validation-for="Address" class="fst-italic"></span>
             </div>
         </div>
     </section>
@@ -158,14 +180,18 @@
         <h2 class="form-section-title" id="sec-doctor">3. Professional details</h2>
         <p class="form-section-hint">Patients see these when they choose a doctor.</p>
         <div class="row g-3">
-            <div class="col-md-6">
+            <div class="col-md-12">
                 <label asp-for="SpecialisationId" class="form-label">Specialisation</label>
                 <select asp-for="SpecialisationId" class="form-select">
-                    <option value="">Choose...</option>
-                    @foreach (var s in specialisations) { <option value="@s.SpecialisationId">@s.Name</option> }
+                    <option value="">--- Choose Specialisation ---</option>
+                    @foreach (var s in specialisations) 
+                    { 
+                        <option value="@s.SpecialisationId">@s.Name</option> 
+                    }
                 </select>
-                <span asp-validation-for="SpecialisationId" class="small"></span>
+                <span asp-validation-for="SpecialisationId" class="fst-italic"></span>
             </div>
+
             <div class="col-12">
                 <span class="form-label d-block" id="qual-label">Qualifications</span>
                 <div data-repeat-list role="group" aria-labelledby="qual-label">
@@ -181,20 +207,23 @@
                 <button type="button" class="btn btn-link btn-sm px-0" data-repeat-add><i class="bi bi-plus-lg" aria-hidden="true"></i> Add another qualification</button>
                 <span asp-validation-for="Qualifications" class="small d-block"></span>
             </div>
+
             <div class="col-sm-6">
                 <label asp-for="YearsOfExperience" class="form-label">Years of experience</label>
                 <input asp-for="YearsOfExperience" type="number" class="form-control" min="1" max="30" inputmode="numeric" />
-                <span asp-validation-for="YearsOfExperience" class="small"></span>
+                <span asp-validation-for="YearsOfExperience" class="fst-italic"></span>
             </div>
+
             <div class="col-sm-6">
                 <label asp-for="ConsultationFee" class="form-label">Consultation fee (RM)</label>
                 <input asp-for="ConsultationFee" type="number" class="form-control" min="0" max="9999.99" step="0.01" inputmode="decimal" />
-                <span asp-validation-for="ConsultationFee" class="small"></span>
+                <span asp-validation-for="ConsultationFee" class="fst-italic"></span>
             </div>
+
             <div class="col-12">
                 <label asp-for="Bio" class="form-label">About the doctor <span class="optional">(optional)</span></label>
                 <textarea asp-for="Bio" class="form-control" rows="3" placeholder="A short introduction patients will read"></textarea>
-                <span asp-validation-for="Bio" class="small"></span>
+                <span asp-validation-for="Bio" class="fst-italic"></span>
             </div>
         </div>
     </section>
@@ -208,4 +237,71 @@
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
     <script src="~/js/user-form.js" asp-append-version="true"></script>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            // Update the placeholder for ID Number based on the selected ID Type
+            const idTypeSelect = document.getElementById("IdType");
+            const idNumberInput = document.getElementById("IdNumber");
+            const placeholders = {
+                NRIC: "e.g. 012345-06-0789 / 012345060789",
+                Passport: "e.g. AB12345",
+            };
+
+            if (!idTypeSelect || !idNumberInput || !placeholders) {
+                return;
+            }
+
+            function updatePlaceholder() {
+                if (!(idTypeSelect instanceof HTMLSelectElement) || !(idNumberInput instanceof HTMLInputElement) || !(placeholders instanceof Object)) {
+                    return;
+                }
+
+                const selected = idTypeSelect.value;
+
+                if (placeholders[selected]) {
+                    idNumberInput.placeholder = placeholders[selected];
+                } else {
+                    idNumberInput.placeholder = "Choose the ID type first.";
+                }
+            }
+
+            if (idTypeSelect && idNumberInput) {
+                idTypeSelect.addEventListener("change", updatePlaceholder);
+                updatePlaceholder();
+            }
+
+            // Toggle password visibility for password fields
+            const passwordInput = document.getElementById("passwordInput");
+            const togglePassword = document.getElementById("togglePassword");
+            const toggleIcon = document.getElementById("toggleIcon");
+
+            if (!passwordInput || !togglePassword || !toggleIcon) {
+                return;
+            }
+
+            togglePassword.addEventListener("click", function () {
+                const type = passwordInput.getAttribute("type") === "password" ? "text" : "password";
+                passwordInput.setAttribute("type", type);
+                toggleIcon.classList.toggle("bi-eye", type === "password");
+                toggleIcon.classList.toggle("bi-eye-slash", type === "text");
+            });
+
+            // Toggle password visibility for confirm password field
+            const confirmPasswordInput = document.getElementById("confirmPasswordInput");
+            const toggleConfirmPassword = document.getElementById("toggleConfirmPassword");
+            const toggleConfirmIcon = document.getElementById("toggleConfirmIcon");
+
+            if (!confirmPasswordInput || !toggleConfirmPassword || !toggleConfirmIcon) {
+                return;
+            }
+
+            toggleConfirmPassword.addEventListener("click", function () {
+                const type = confirmPasswordInput.getAttribute("type") === "password" ? "text" : "password";
+                confirmPasswordInput.setAttribute("type", type);
+                toggleConfirmIcon.classList.toggle("bi-eye", type === "password");
+                toggleConfirmIcon.classList.toggle("bi-eye-slash", type === "text");
+            });
+        });
+    </script>
 }

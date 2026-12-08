@@ -64,19 +64,19 @@ namespace ClinicSystem.Controllers.Admin
                 }
             }
 
-            // Check if the PhotoUrl is valid and meets the requirements (format)
-            if (vm.PhotoUrl != null && vm.PhotoUrl.Length > 0)
+            // Validate the uploaded photo file
+            if (vm.PhotoFile != null && vm.PhotoFile.Length > 0)
             {
                 var allowedExtensions = new[] { ".jpg", ".jpeg", ".png" };
-                var extension = Path.GetExtension(vm.PhotoUrl.FileName).ToLowerInvariant();
+                var extension = Path.GetExtension(vm.PhotoFile.FileName).ToLowerInvariant();
 
                 if (!allowedExtensions.Contains(extension))
                 {
-                    ModelState.AddModelError("PhotoUrl", "Only JPG, and PNG images are allowed.");
+                    ModelState.AddModelError("PhotoFile", "Only JPG, JPEG and PNG images are allowed.");
                 }
-                else if (vm.PhotoUrl.Length > 2 * 1024 * 1024)
+                else if (vm.PhotoFile.Length > 2 * 1024 * 1024)
                 {
-                    ModelState.AddModelError("PhotoUrl", "Image size must not exceed 2MB.");
+                    ModelState.AddModelError("PhotoFile", "Image size must not exceed 2MB.");
                 }
             }
 
@@ -139,21 +139,20 @@ namespace ClinicSystem.Controllers.Admin
             // Default placeholder image if no file is uploaded
             string savedPhotoPath = "/images/UsersPhotoPlaceholder.jpg";
 
-            // Only save a file if the user uploaded one
-            if (vm.PhotoUrl != null && vm.PhotoUrl.Length > 0)
+            // Save the uploaded photo file and update the user's PhotoUrl
+            if (vm.PhotoFile != null && vm.PhotoFile.Length > 0)
             {
                 string uploadsFolder = Path.Combine(en.WebRootPath, "images");
                 Directory.CreateDirectory(uploadsFolder);
 
-                string uniqueFileName = Guid.NewGuid().ToString() + "_" + Path.GetFileName(vm.PhotoUrl.FileName);
+                string uniqueFileName = Guid.NewGuid().ToString() + "_" + Path.GetFileName(vm.PhotoFile.FileName);
                 string filePath = Path.Combine(uploadsFolder, uniqueFileName);
 
-                using (var fileStream = new FileStream(filePath, FileMode.Create))
+                await using (var fileStream = new FileStream(filePath, FileMode.Create))
                 {
-                    await vm.PhotoUrl.CopyToAsync(fileStream);
+                    await vm.PhotoFile.CopyToAsync(fileStream);
                 }
 
-                // Overwrite placeholder path with the uploaded image path
                 savedPhotoPath = $"/images/{uniqueFileName}";
             }
 
@@ -305,6 +304,7 @@ namespace ClinicSystem.Controllers.Admin
 
                 if (doctor != null)
                 {
+                    vm.SpecialisationId = doctor.SpecialisationId;
                     vm.Qualifications = (doctor.Qualifications ?? "").Split(new[] { ';', ',' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
                     vm.YearsOfExperience = doctor.YearsOfExperience;
                     vm.ConsultationFee = doctor.ConsultationFee;
@@ -384,15 +384,21 @@ namespace ClinicSystem.Controllers.Admin
             // If role != doctor, remove validation of doctor
             if (vm.Role != Role.Doctor)
             {
+                ModelState.Remove("SpecialisationId");
                 ModelState.Remove("Qualifications");
                 ModelState.Remove("YearsOfExperience");
                 ModelState.Remove("ConsultationFee");
+            }
+            else if (string.IsNullOrWhiteSpace(vm.SpecialisationId)
+                || !await context.Specialisations.AnyAsync(s => s.SpecialisationId == vm.SpecialisationId))
+            {
+                ModelState.AddModelError("SpecialisationId", "Choose a valid specialisation.");
             }
 
             //// Patient Inforamtion Validation ////
             if (vm.Role == Role.Patient)
             {
-                // Check if emergency contact number is already existed 
+                // Check if emergency contact number is already existed
                 if (!string.IsNullOrWhiteSpace(vm.EmergencyContactPhone))
                 {
                     var emergencyPhone = vm.EmergencyContactPhone.Trim();
@@ -459,6 +465,7 @@ namespace ClinicSystem.Controllers.Admin
                     return NotFound();
                 }
 
+                doctor.SpecialisationId = vm.SpecialisationId!;
                 doctor.Qualifications = string.Join(";", (vm.Qualifications ?? new())
                                               .Where(q => !string.IsNullOrWhiteSpace(q))
                                               .Select(q => q.Trim()));
@@ -473,6 +480,7 @@ namespace ClinicSystem.Controllers.Admin
             return RedirectToAction("Index");
         }
 
+        // POST: /UsersManagement/Delete Delete a user account
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Delete(string id)
@@ -545,6 +553,7 @@ namespace ClinicSystem.Controllers.Admin
             return RedirectToAction("Index");
         }
 
+        // POST: /UsersManagement/Deactivate Deactivate or Reactivate a user account
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Deactivate(string id)
@@ -584,6 +593,54 @@ namespace ClinicSystem.Controllers.Admin
                 await context.SaveChangesAsync();
                 return RedirectToAction("Index");
             }
+        }
+
+        // POST: /UsersManagement/ApproveDelete Approve user account deletion request
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ApproveDelete(string id)
+        {
+            if (string.IsNullOrEmpty(id))
+            {
+                return NotFound();
+            }
+
+            var user = await context.Users.FirstOrDefaultAsync(u => u.UserId == id);
+
+            if (user == null)
+            {
+                return NotFound();
+            }
+
+            user.AccountStatus = AccountStatus.Deleted;
+            await context.SaveChangesAsync();
+
+            TempData["Success"] = $"{user.FullName}'s account deletion request has been approved.";
+            return RedirectToAction("Index");
+        }
+
+        // POST: /UsersManagement/RejectDelete Reject user account deletion request
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> RejectDelete(string id)
+        {
+            if (string.IsNullOrEmpty(id))
+            {
+                return NotFound();
+            }
+
+            var user = await context.Users.FirstOrDefaultAsync(u => u.UserId == id);
+
+            if (user == null)
+            {
+                return NotFound();
+            }
+
+            user.AccountStatus = AccountStatus.Active;
+            await context.SaveChangesAsync();
+
+            TempData["Success"] = $"{user.FullName}'s account deletion request has been rejected.";
+            return RedirectToAction("Index");
         }
     }
 }
