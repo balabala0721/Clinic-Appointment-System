@@ -65,9 +65,11 @@ $(function () {
             const $chips = $('<div class="slot-chips">').appendTo($doc);
             if (d.slots.length === 0) $('<span class="text-muted small">').text('No free times soon.').appendTo($chips);
             d.slots.forEach(function (s) {
-                // Hands over to the normal booking page with this doctor and date preselected.
+                // Hands over to the normal booking page with this doctor, date and time preselected,
+                // so the patient skips choosing the specialisation and doctor again.
                 $('<a class="slot-chip text-decoration-none d-inline-flex align-items-center justify-content-center">')
-                    .attr('href', '/Appointments/Book?doctorId=' + encodeURIComponent(d.doctorId) + '&date=' + encodeURIComponent(s.date))
+                    .attr('href', '/Appointments/Book?doctorId=' + encodeURIComponent(d.doctorId)
+                        + '&date=' + encodeURIComponent(s.date) + '&time=' + encodeURIComponent(s.time))
                     .text(s.dateLabel + ', ' + Clinic.fmtTime(s.time))
                     .appendTo($chips);
             });

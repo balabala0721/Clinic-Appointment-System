@@ -30,7 +30,7 @@ public class AppointmentsController : Controller
     // ------------------------------------------------------------- patient
 
     [Authorize(Roles = Roles.Patient)]
-    public async Task<IActionResult> Book(string? doctorId, DateOnly? date)
+    public async Task<IActionResult> Book(string? doctorId, DateOnly? date, TimeOnly? time)
     {
         var today = ClinicClock.Today;
         var vm = new BookPageViewModel
@@ -39,6 +39,7 @@ public class AppointmentsController : Controller
             Doctors = await _db.Doctors.Include(d => d.Specialisation)
                                .OrderBy(d => d.User.FullName).AsNoTracking().ToListAsync(),
             PreselectedDoctorId = doctorId,
+            PreselectedTime = time?.ToString("HH:mm"),
             PreselectedDate = (date.HasValue && date.Value >= today ? date.Value : today).ToString("yyyy-MM-dd"),
             MinDate = today.ToString("yyyy-MM-dd"),
             MaxDate = today.AddDays(ClinicSettings.MaxBookingDaysAhead).ToString("yyyy-MM-dd")

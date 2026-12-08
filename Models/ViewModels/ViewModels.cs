@@ -15,6 +15,7 @@ public class BookPageViewModel
     public List<Doctor> Doctors { get; set; } = new();
     public string? PreselectedDoctorId { get; set; }
     public string PreselectedDate { get; set; } = "";
+    public string? PreselectedTime { get; set; }   // "HH:mm", from the AI doctor finder
     public string MinDate { get; set; } = "";
     public string MaxDate { get; set; } = "";
 }
@@ -65,7 +66,7 @@ public class DoctorAppointmentsViewModel
 
 public class ScheduleFormModel
 {
-    public string ScheduleId { get; set; } = "";
+    public string? ScheduleId { get; set; }   // empty when adding a new working day (nullable, so it is not implicitly required)
     [Required] public string DoctorId { get; set; } = "";
     [Range(0, 6)] public byte DayOfWeek { get; set; } = 1;
     [Required] public TimeOnly StartTime { get; set; } = new(9, 0);
@@ -78,7 +79,7 @@ public class ScheduleFormModel
 
     public DoctorSchedule ToEntity() => new()
     {
-        ScheduleId = ScheduleId,
+        ScheduleId = ScheduleId ?? "",
         DoctorId = DoctorId,
         DayOfWeek = DayOfWeek,
         StartTime = StartTime,
