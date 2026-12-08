@@ -44,7 +44,6 @@ public static class AppNav
         {
             new("Today", "bi-house", "Dashboard", "Index"),
             new("Appointments", "bi-list-check", "Appointments", "Doctor", new[] { "Doctor" }),
-            new("Our Doctors", "bi-people", "OurDoctors", "Index"),
             new("Schedule & leave", "bi-calendar-week", "DoctorSchedules", "Mine", new[] { "Mine" }),
             new("Medical records", "bi-journal-medical", "MedicalVisit", "MyRecords", new[] { "MyRecords", "Details" }),
             new("Drugs", "bi-capsule", "Drugs", "Index"),
