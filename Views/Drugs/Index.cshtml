@@ -9,7 +9,7 @@
     var drugs = Model?.ToList() ?? new();
     var q = Context.Request.Query;
     var sort = ViewBag.SortOrder as string ?? "";
-    var filtered = new[] { "category", "minPrice", "maxPrice", "medicalUses", "stockAvailability" }.Any(k => !string.IsNullOrEmpty(q[k]));
+    var filtered = new[] { "category", "minPrice", "maxPrice", "drugName", "stockAvailability" }.Any(k => !string.IsNullOrEmpty(q[k]));
     var page = (int)ViewBag.Page;
     var pageSize = (int)ViewBag.PageSize;
     var totalPages = (int)ViewBag.TotalPages;
@@ -27,7 +27,7 @@
         {
             sortOrder = isAsc ? key + "_desc" : key + "_asc",
             category = q["category"].ToString(), minPrice = q["minPrice"].ToString(), maxPrice = q["maxPrice"].ToString(),
-            medicalUses = q["medicalUses"].ToString(), stockAvailability = q["stockAvailability"].ToString()
+            drugName = q["drugName"].ToString(), stockAvailability = q["stockAvailability"].ToString()
         });
         var icon = isAsc ? "bi-sort-up" : isDesc ? "bi-sort-down" : "bi-arrow-down-up";
         var state = isAsc ? " (sorted A to Z / low to high)" : isDesc ? " (sorted Z to A / high to low)" : "";
@@ -56,8 +56,8 @@
 <form asp-action="Index" method="get" class="filter-bar" role="search" aria-label="Filter drugs">
     <input type="hidden" name="sortOrder" value="@sort" />
     <div class="filter-field is-wide">
-        <label class="form-label" for="f-uses">Used for</label>
-        <input id="f-uses" type="search" name="medicalUses" class="form-control" value="@ViewBag.MedicalUses" placeholder="e.g. fever, cough" />
+        <label class="form-label" for="f-name">Name of drug</label>
+        <input id="f-name" type="search" name="drugName" class="form-control" value="@ViewBag.DrugName" placeholder="e.g. Paracetamol" />
     </div>
     <div class="filter-field">
         <label class="form-label" for="f-cat">Category</label>
@@ -165,16 +165,16 @@
             <nav class="p-3" aria-label="Drug list pages">
                 <ul class="pagination justify-content-center mb-0">
                     <li class="page-item @(page <= 1 ? "disabled" : "")">
-                        <a class="page-link" asp-action="Index" asp-route-page="@(page - 1)" asp-route-category="@q["category"]" asp-route-minPrice="@q["minPrice"]" asp-route-maxPrice="@q["maxPrice"]" asp-route-medicalUses="@q["medicalUses"]" asp-route-stockAvailability="@q["stockAvailability"]" asp-route-sortOrder="@sort" aria-label="Previous page">Previous</a>
+                        <a class="page-link" asp-action="Index" asp-route-page="@(page - 1)" asp-route-category="@q["category"]" asp-route-minPrice="@q["minPrice"]" asp-route-maxPrice="@q["maxPrice"]" asp-route-drugName="@q["drugName"]" asp-route-stockAvailability="@q["stockAvailability"]" asp-route-sortOrder="@sort" aria-label="Previous page">Previous</a>
                     </li>
                     @for (var pageNumber = 1; pageNumber <= totalPages; pageNumber++)
                     {
                         <li class="page-item @(pageNumber == page ? "active" : "")">
-                            <a class="page-link" asp-action="Index" asp-route-page="@pageNumber" asp-route-category="@q["category"]" asp-route-minPrice="@q["minPrice"]" asp-route-maxPrice="@q["maxPrice"]" asp-route-medicalUses="@q["medicalUses"]" asp-route-stockAvailability="@q["stockAvailability"]" asp-route-sortOrder="@sort" aria-current="@(pageNumber == page ? "page" : null)">@pageNumber</a>
+                            <a class="page-link" asp-action="Index" asp-route-page="@pageNumber" asp-route-category="@q["category"]" asp-route-minPrice="@q["minPrice"]" asp-route-maxPrice="@q["maxPrice"]" asp-route-drugName="@q["drugName"]" asp-route-stockAvailability="@q["stockAvailability"]" asp-route-sortOrder="@sort" aria-current="@(pageNumber == page ? "page" : null)">@pageNumber</a>
                         </li>
                     }
                     <li class="page-item @(page >= totalPages ? "disabled" : "")">
-                        <a class="page-link" asp-action="Index" asp-route-page="@(page + 1)" asp-route-category="@q["category"]" asp-route-minPrice="@q["minPrice"]" asp-route-maxPrice="@q["maxPrice"]" asp-route-medicalUses="@q["medicalUses"]" asp-route-stockAvailability="@q["stockAvailability"]" asp-route-sortOrder="@sort" aria-label="Next page">Next</a>
+                        <a class="page-link" asp-action="Index" asp-route-page="@(page + 1)" asp-route-category="@q["category"]" asp-route-minPrice="@q["minPrice"]" asp-route-maxPrice="@q["maxPrice"]" asp-route-drugName="@q["drugName"]" asp-route-stockAvailability="@q["stockAvailability"]" asp-route-sortOrder="@sort" aria-label="Next page">Next</a>
                     </li>
                 </ul>
             </nav>

@@ -24,7 +24,7 @@ public class DrugsController : Controller
         string? category,
         decimal? minPrice,
         decimal? maxPrice,
-        string? medicalUses,
+        string? drugName,
         string? stockAvailability,
         string? sortOrder,
         int page = 1)
@@ -57,11 +57,10 @@ public class DrugsController : Controller
             query = query.Where(d => d.UnitPrice <= maxPrice.Value);
         }
 
-        // Filter by medical uses
-        if (!string.IsNullOrWhiteSpace(medicalUses))
+        // Filter by drug name
+        if (!string.IsNullOrWhiteSpace(drugName))
         {
-            query = query.Where(d =>
-                d.MedicalUses.Contains(medicalUses));
+            query = query.Where(d => d.DrugName.Contains(drugName));
         }
 
         // Filter stock before counting and paging so totals reflect all matching drugs.
@@ -166,7 +165,7 @@ public class DrugsController : Controller
 
         ViewBag.MinPrice = minPrice;
         ViewBag.MaxPrice = maxPrice;
-        ViewBag.MedicalUses = medicalUses;
+        ViewBag.DrugName = drugName;
         ViewBag.StockAvailability = stockAvailability;
         ViewBag.SortOrder = sortOrder;
 

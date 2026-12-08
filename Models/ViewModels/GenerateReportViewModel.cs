@@ -24,8 +24,10 @@ namespace ClinicSystem.Models.ViewModels
 
         public string? DrugCategory { get; set; }
 
+        [Range(typeof(decimal), "0", "99999999.99", ErrorMessage = "Enter a minimum price between RM 0.00 and RM 99,999,999.99.")]
         public decimal? DrugMinPrice { get; set; }
 
+        [Range(typeof(decimal), "0", "99999999.99", ErrorMessage = "Enter a maximum price between RM 0.00 and RM 99,999,999.99.")]
         public decimal? DrugMaxPrice { get; set; }
 
         public string? DrugMedicalUses { get; set; }
