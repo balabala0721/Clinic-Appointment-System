@@ -107,7 +107,7 @@
                 @if (Model.RecaptchaSiteKey.Length > 0)
                 {
                     <div class="col-12">
-                        <script src="https://www.google.com/recaptcha/api.js"></script>
+                        <script src="https://www.google.com/recaptcha/api.js?hl=en"></script>
                         <div class="form-group">
                             <div class="g-recaptcha" data-sitekey="@Model.RecaptchaSiteKey"></div>
                             @Html.ValidationMessage("recaptchaerror", new { @class = "text-danger" })
