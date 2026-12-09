@@ -57,8 +57,7 @@ public static class Ui
     };
 
     /// <summary>
-    /// Plain words for a code name: "AppointmentReport" -> "Appointment report",
-    /// "PatientMedicalHistoryReport" -> "Patient medical history report", "NRIC" stays "NRIC".
+    /// Plain words for a code name: "AppointmentReport" -> "Appointment report", "NRIC" stays "NRIC".
     /// Use it whenever an enum value is shown to people.
     /// </summary>
     public static string Humanize(string? code)

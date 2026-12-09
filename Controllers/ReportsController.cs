@@ -1,5 +1,6 @@
 ﻿using ClinicSystem.Services;
 using ClinicSystem.Data;
+using ClinicSystem.Helpers;
 using ClinicSystem.Models.Entities;
 using ClinicSystem.Models.ViewModels;
 using Microsoft.AspNetCore.Authorization;
@@ -52,10 +53,8 @@ public class ReportsController : Controller
             allowedTypes.AddRange(new[]
             {
             ReportType.AppointmentReport,
-            ReportType.PatientMedicalHistoryReport,
             ReportType.PrescriptionReport,
-            ReportType.DrugInventoryReport,
-            ReportType.ClinicOverallPerformanceReport
+            ReportType.DrugInventoryReport
         });
         }
 
@@ -64,7 +63,6 @@ public class ReportsController : Controller
             allowedTypes.AddRange(new[]
             {
             ReportType.AppointmentReport,
-            ReportType.PatientMedicalHistoryReport,
             ReportType.PrescriptionReport
         });
         }
@@ -73,7 +71,6 @@ public class ReportsController : Controller
         {
             allowedTypes.AddRange(new[]
             {
-            ReportType.MedicalVisitReport,
             ReportType.AppointmentReport,
             ReportType.PrescriptionReport
         });
@@ -120,6 +117,28 @@ public class ReportsController : Controller
         }
     }
 
+    private void ReplaceDrugPriceBindingErrors()
+    {
+        var messages = new Dictionary<string, string>
+        {
+            [nameof(GenerateReportViewModel.DrugMinPrice)] =
+                "Enter a minimum price between RM 0.00 and RM 99,999,999.99.",
+            [nameof(GenerateReportViewModel.DrugMaxPrice)] =
+                "Enter a maximum price between RM 0.00 and RM 99,999,999.99."
+        };
+
+        foreach (var (field, message) in messages)
+        {
+            if (!ModelState.TryGetValue(field, out var entry)
+                || !entry.Errors.Any(error => error.Exception != null
+                    || error.ErrorMessage.Contains("not valid", StringComparison.OrdinalIgnoreCase)))
+                continue;
+
+            entry.Errors.Clear();
+            ModelState.AddModelError(field, message);
+        }
+    }
+
     private void LoadReportFilterOptions(GenerateReportViewModel? model = null)
     {
         ViewBag.IsAdmin = User.IsInRole(Roles.Admin);
@@ -152,7 +171,7 @@ public class ReportsController : Controller
 
             TotalAppointments = db.Appointments.Count(),
 
-            TotalReports = db.GeneratedReportHistories.Count()
+            TotalReports = db.GeneratedReportHistories.Count(r => r.UserId == User.FindFirstValue(ClaimTypes.NameIdentifier))
         };
         return View(model);
     }
@@ -174,6 +193,7 @@ public class ReportsController : Controller
     [ValidateAntiForgeryToken]
     public IActionResult Generate(GenerateReportViewModel model)
     {
+        ReplaceDrugPriceBindingErrors();
         var allowedTypes = GetAllowedReportTypes();
 
         if (!Enum.TryParse<ReportType>(
@@ -219,6 +239,35 @@ public class ReportsController : Controller
             DrugMedicalUses = User.IsInRole(Roles.Admin) && reportType == ReportType.DrugInventoryReport ? model.DrugMedicalUses : null,
             DrugStockAvailability = User.IsInRole(Roles.Admin) && reportType == ReportType.DrugInventoryReport ? model.DrugStockAvailability : null
         };
+
+        string? patientId = null;
+        if (User.IsInRole(Roles.Patient))
+        {
+            patientId = db.Patients.AsNoTracking()
+                .Where(p => p.UserId == userId)
+                .Select(p => (string?)p.PatientId)
+                .FirstOrDefault();
+            if (patientId == null) return NotFound("Patient record not found.");
+        }
+
+        string? doctorId = null;
+        if (User.IsInRole(Roles.Doctor))
+        {
+            doctorId = db.Doctors.AsNoTracking()
+                .Where(d => d.UserId == userId)
+                .Select(d => (string?)d.DoctorId)
+                .FirstOrDefault();
+            if (doctorId == null) return NotFound("Doctor record not found.");
+        }
+
+        if (BuildReportRows(history, patientId, doctorId).Count <= 1)
+        {
+            ModelState.AddModelError(string.Empty,
+                "No records match the selected report period and filters. Adjust your dates or filters and try again.");
+            LoadReportTypes();
+            LoadReportFilterOptions(model);
+            return View(model);
+        }
 
         db.GeneratedReportHistories.Add(history);
         db.SaveChanges();
@@ -387,6 +436,7 @@ public class ReportsController : Controller
     [ValidateAntiForgeryToken]
     public IActionResult Edit(string id, GenerateReportViewModel model)
     {
+        ReplaceDrugPriceBindingErrors();
         var userIdValue = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (string.IsNullOrWhiteSpace(userIdValue)) return Unauthorized();
         var userId = userIdValue;
@@ -510,13 +560,56 @@ public class ReportsController : Controller
             ReportType = report.ReportType,
             StartDate = report.StartDate,
             EndDate = report.EndDate,
+            GeneratedDateTime = report.GeneratedDateTime,
+            Details = BuildReportDetails(report),
             Rows = BuildReportRows(report, patientId, doctorId)
         });
     }
 
+    private List<string> BuildReportDetails(GeneratedReportHistory report)
+    {
+        var details = new List<string> { $"Report reference: {report.ReportId}" };
+
+        if (!string.IsNullOrWhiteSpace(report.AppointmentDoctorId))
+        {
+            var doctorName = db.Doctors.AsNoTracking()
+                .Where(d => d.DoctorId == report.AppointmentDoctorId)
+                .Select(d => d.User.FullName)
+                .FirstOrDefault();
+            details.Add($"Doctor: {doctorName ?? report.AppointmentDoctorId}");
+        }
+
+        if (!string.IsNullOrWhiteSpace(report.AppointmentPatientId))
+        {
+            var patientName = db.Patients.AsNoTracking()
+                .Where(p => p.PatientId == report.AppointmentPatientId)
+                .Select(p => p.User.FullName)
+                .FirstOrDefault();
+            details.Add($"Patient: {patientName ?? report.AppointmentPatientId}");
+        }
+
+        if (!string.IsNullOrWhiteSpace(report.AppointmentStatus))
+            details.Add($"Appointment status: {Ui.Humanize(report.AppointmentStatus)}");
+        if (!string.IsNullOrWhiteSpace(report.DrugCategory))
+            details.Add($"Drug category: {Ui.Humanize(report.DrugCategory)}");
+        if (report.DrugMinPrice.HasValue)
+            details.Add($"Minimum drug price: RM {report.DrugMinPrice.Value:N2}");
+        if (report.DrugMaxPrice.HasValue)
+            details.Add($"Maximum drug price: RM {report.DrugMaxPrice.Value:N2}");
+        if (!string.IsNullOrWhiteSpace(report.DrugMedicalUses))
+            details.Add($"Medical use: {report.DrugMedicalUses}");
+        if (!string.IsNullOrWhiteSpace(report.DrugStockAvailability))
+            details.Add($"Stock availability: {Ui.Humanize(report.DrugStockAvailability)}");
+
+        if (details.Count == 1)
+            details.Add("Filters: None");
+
+        return details;
+    }
+
     [Authorize]
     [HttpGet]
-    public IActionResult Download(string id)
+    public IActionResult Download(string id, bool preview = false)
     {
         var userIdValue = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (string.IsNullOrWhiteSpace(userIdValue)) return Unauthorized();
@@ -555,8 +648,15 @@ public class ReportsController : Controller
             return BadRequest("No records match this report's filters, so there is nothing to download.");
 
         var pdf = reportPdfService.GeneratePdf(
-            report.ReportType.ToString(), rows, report.StartDate.Date, report.EndDate.Date);
-        var fileName = $"{report.ReportType}_{DateTime.Now:yyyyMMdd_HHmmss}.pdf";
+            ReportInfo.Name(report.ReportType.ToString()), rows, report.StartDate.Date, report.EndDate.Date,
+            BuildReportDetails(report), report.GeneratedDateTime);
+        var fileName = $"{report.ReportType}_{report.ReportId}.pdf";
+        if (preview)
+        {
+            Response.Headers["Content-Disposition"] = $"inline; filename=\"{fileName}\"";
+            return File(pdf, "application/pdf");
+        }
+
         return File(pdf, "application/pdf", fileName);
     }
 
@@ -603,7 +703,8 @@ public class ReportsController : Controller
                     return BadRequest($"Report {report.ReportId} has no matching records and cannot be downloaded.");
 
                 var pdf = reportPdfService.GeneratePdf(
-                    report.ReportType.ToString(), rows, report.StartDate.Date, report.EndDate.Date);
+                    ReportInfo.Name(report.ReportType.ToString()), rows, report.StartDate.Date, report.EndDate.Date,
+                    BuildReportDetails(report), report.GeneratedDateTime);
                 var entry = archive.CreateEntry(
                     $"{report.ReportType}_{report.ReportId}.pdf", CompressionLevel.Fastest);
                 using var entryStream = entry.Open();
@@ -683,18 +784,6 @@ public class ReportsController : Controller
                     rows.Add(new[] { d.DrugId, d.DrugName, d.DrugCategory.ToString(), d.MedicalUses, $"RM {d.UnitPrice:N2}", d.StockQuantity.ToString(), d.MinStockLevel.ToString(), d.StockStatus.ToString(), d.AddedDate.ToString("dd/MM/yyyy") });
                 break;
             }
-            case ReportType.PatientMedicalHistoryReport:
-            {
-                var query = db.PatientMedicalReports.AsNoTracking()
-                    .Where(v => v.VisitDate >= start && v.VisitDate < endExclusive);
-                if (patientId != null) query = query.Where(v => v.PatientId == patientId);
-                if (doctorId != null) query = query.Where(v => v.DoctorId == doctorId);
-                rows.Add(new[] { "Visit ID", "Patient ID", "Visit Date", "Doctor", "Diagnosis", "Treatment", "Medicine", "Dosage", "Frequency", "Quantity", "Instructions", "Follow-up Date" });
-                foreach (var v in query.OrderBy(v => v.VisitDate))
-                    rows.Add(new[] { v.VisitId.ToString(), v.PatientId.ToString(), v.VisitDate.ToString("dd/MM/yyyy HH:mm"), v.DoctorName, v.Diagnosis ?? "", v.Treatment ?? "", v.MedicineName ?? "", v.Dosage ?? "", v.Frequency ?? "", v.Quantity?.ToString() ?? "", v.Instructions ?? "", v.FollowUpDate?.ToString("dd/MM/yyyy") ?? "" });
-                break;
-            }
-            case ReportType.MedicalVisitReport:
             case ReportType.ConsultationReport:
             {
                 var query = db.MedicalVisits.AsNoTracking()
@@ -730,19 +819,6 @@ public class ReportsController : Controller
                 rows.Add(new[] { "Status", "Appointment Count" });
                 foreach (var status in query.GroupBy(a => a.Status).Select(g => new { Status = g.Key, Count = g.Count() }).OrderBy(g => g.Status))
                     rows.Add(new[] { status.Status, status.Count.ToString() });
-                break;
-            }
-            case ReportType.ClinicOverallPerformanceReport:
-            {
-                var startDate = DateOnly.FromDateTime(start);
-                var endDate = DateOnly.FromDateTime(report.EndDate.Date);
-                rows.Add(new[] { "Metric", "Value" });
-                rows.Add(new[] { "New Patients", db.Patients.Count(p => p.User.CreatedAt >= start && p.User.CreatedAt < endExclusive).ToString() });
-                rows.Add(new[] { "New Doctors", db.Doctors.Count(d => d.User.CreatedAt >= start && d.User.CreatedAt < endExclusive).ToString() });
-                rows.Add(new[] { "Appointments", db.Appointments.Count(a => a.AppointmentDate >= startDate && a.AppointmentDate <= endDate).ToString() });
-                rows.Add(new[] { "Completed Appointments", db.Appointments.Count(a => a.Status == AppointmentStatus.Completed && a.AppointmentDate >= startDate && a.AppointmentDate <= endDate).ToString() });
-                rows.Add(new[] { "Medical Visits", db.MedicalVisits.Count(v => !v.IsDeleted && v.VisitDate >= start && v.VisitDate < endExclusive).ToString() });
-                rows.Add(new[] { "Drugs Added", db.Drugs.Count(d => d.AddedDate >= start && d.AddedDate < endExclusive).ToString() });
                 break;
             }
             default:

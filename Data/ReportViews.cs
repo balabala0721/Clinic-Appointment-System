@@ -36,19 +36,6 @@ public static class ReportViews
         WHERE i.IsDeleted = 0;
         """;
 
-    private const string PatientMedicalReport = """
-        CREATE VIEW vw_PatientMedicalReport AS
-        SELECT v.VisitId, v.PatientId, v.DoctorId, v.VisitDate, du.FullName AS DoctorName,
-               v.Diagnosis, v.Treatment, v.FollowUpDate,
-               drug.DrugName AS MedicineName, pr.Dosage, pr.Frequency, pr.Quantity, pr.Instructions
-        FROM MedicalVisits v
-        JOIN Doctors d             ON d.DoctorId = v.DoctorId
-        JOIN Users du              ON du.UserId = d.UserId
-        LEFT JOIN Prescriptions pr ON pr.VisitId = v.VisitId
-        LEFT JOIN Drugs drug       ON drug.DrugID = pr.DrugId
-        WHERE v.IsDeleted = 0;
-        """;
-
     private const string DrugInventoryReport = """
         CREATE VIEW vw_DrugInventoryReport AS
         SELECT DrugID AS DrugId, DrugName, DrugCategory, MedicalUses,
@@ -82,7 +69,6 @@ public static class ReportViews
 
         await db.Database.ExecuteSqlRawAsync(AppointmentReport);
         await db.Database.ExecuteSqlRawAsync(PaymentReport);
-        await db.Database.ExecuteSqlRawAsync(PatientMedicalReport);
         await db.Database.ExecuteSqlRawAsync(DrugInventoryReport);
     }
 
@@ -91,7 +77,6 @@ public static class ReportViews
         // Each CREATE VIEW must run on its own (SQL Server rule), so one Sql() call per view.
         migrationBuilder.Sql(AppointmentReport);
         migrationBuilder.Sql(PaymentReport);
-        migrationBuilder.Sql(PatientMedicalReport);
         migrationBuilder.Sql(DrugInventoryReport);
     }
 

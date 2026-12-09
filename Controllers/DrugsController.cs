@@ -24,10 +24,12 @@ public class DrugsController : Controller
         string? category,
         decimal? minPrice,
         decimal? maxPrice,
-        string? medicalUses,
+        string? drugName,
         string? stockAvailability,
-        string? sortOrder)
+        string? sortOrder,
+        int page = 1)
     {
+        const int pageSize = 10;
         var query = db.Drugs.AsQueryable();
 
         // Non-admin users can only view active drugs
@@ -55,13 +57,25 @@ public class DrugsController : Controller
             query = query.Where(d => d.UnitPrice <= maxPrice.Value);
         }
 
-        // Filter by medical uses
-        if (!string.IsNullOrWhiteSpace(medicalUses))
+        // Filter by drug name
+        if (!string.IsNullOrWhiteSpace(drugName))
         {
-            query = query.Where(d =>
-                d.MedicalUses.Contains(medicalUses));
+            query = query.Where(d => d.DrugName.Contains(drugName));
         }
 
+        // Filter stock before counting and paging so totals reflect all matching drugs.
+        if (stockAvailability == "InStock")
+        {
+            query = query.Where(d => d.StockQuantity >= d.MinStockLevel && d.StockQuantity > 0);
+        }
+        else if (stockAvailability == "LowStock")
+        {
+            query = query.Where(d => d.StockQuantity > 0 && d.StockQuantity < d.MinStockLevel);
+        }
+        else if (stockAvailability == "OutOfStock")
+        {
+            query = query.Where(d => d.StockQuantity == 0);
+        }
 
         // Sorting
 
@@ -133,38 +147,25 @@ public class DrugsController : Controller
         }
 
 
-        var drugs = await query.ToListAsync();
+        var totalCount = await query.CountAsync();
+        var totalPages = (int)Math.Ceiling(totalCount / (double)pageSize);
+        page = totalPages == 0 ? 1 : Math.Clamp(page, 1, totalPages);
+        var drugs = await query
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync();
 
-
-        // Filter by stock availability
-        if (!string.IsNullOrEmpty(stockAvailability))
-        {
-            if (stockAvailability == "InStock")
-            {
-                drugs = drugs
-                    .Where(d => d.StockStatus == StockStatus.InStock)
-                    .ToList();
-            }
-            else if (stockAvailability == "LowStock")
-            {
-                drugs = drugs
-                    .Where(d => d.StockStatus == StockStatus.LowStock)
-                    .ToList();
-            }
-            else if (stockAvailability == "OutOfStock")
-            {
-                drugs = drugs
-                    .Where(d => d.StockStatus == StockStatus.OutOfStock)
-                    .ToList();
-            }
-        }
-
+        ViewBag.Page = page;
+        ViewBag.PageSize = pageSize;
+        ViewBag.TotalPages = totalPages;
+        ViewBag.TotalCount = totalCount;
+        ViewBag.LowStockCount = await db.Drugs.CountAsync(d => d.IsActive && d.StockQuantity < d.MinStockLevel);
         ViewBag.DrugCategories = new SelectList(
             Enum.GetValues<DrugCategory>(), category);
 
         ViewBag.MinPrice = minPrice;
         ViewBag.MaxPrice = maxPrice;
-        ViewBag.MedicalUses = medicalUses;
+        ViewBag.DrugName = drugName;
         ViewBag.StockAvailability = stockAvailability;
         ViewBag.SortOrder = sortOrder;
 

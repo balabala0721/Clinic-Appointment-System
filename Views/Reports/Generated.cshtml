@@ -15,13 +15,35 @@
     </div>
     <div class="page-actions">
         <a asp-action="Edit" asp-route-id="@Model.ReportId" class="btn btn-secondary"><i class="bi bi-sliders" aria-hidden="true"></i> Change settings</a>
-        <button type="button" class="btn btn-secondary" onclick="window.print()"><i class="bi bi-printer" aria-hidden="true"></i> Print</button>
+        @if (rows.Count > 0)
+        {
+            <a asp-action="Download" asp-route-id="@Model.ReportId" asp-route-preview="true" target="_blank" rel="noopener" class="btn btn-secondary"><i class="bi bi-printer" aria-hidden="true"></i> Print PDF</a>
+        }
         @if (rows.Count > 0)
         {
             <a asp-action="Download" asp-route-id="@Model.ReportId" class="btn btn-primary"><i class="bi bi-download" aria-hidden="true"></i> Download PDF</a>
         }
     </div>
 </div>
+
+<article class="report-document">
+    <header class="report-document-header">
+        <div class="report-clinic-name">TAR Health Clinic</div>
+        <h1>@name</h1>
+        <div class="report-document-meta">
+            <span>Reporting period: @Model.StartDate.ToString("dd MMMM yyyy") to @Model.EndDate.ToString("dd MMMM yyyy")</span>
+            <span>Generated: @Model.GeneratedDateTime.ToString("dd MMMM yyyy, HH:mm")</span>
+        </div>
+        <p class="report-record-count">@rows.Count @(rows.Count == 1 ? "record" : "records")</p>
+    </header>
+
+    <section class="report-details" aria-labelledby="report-details-title">
+        <h2 id="report-details-title">Report details</h2>
+        @foreach (var detail in Model.Details)
+        {
+            <p>@detail</p>
+        }
+    </section>
 
 <div class="card-clean @(rows.Count > 0 ? "card-table" : "")">
     @if (rows.Count == 0)
@@ -61,3 +83,9 @@
         </div>
     }
 </div>
+
+<footer class="report-document-footer">
+    <span>TAR Health Clinic | Clinic Management System | Confidential</span>
+    <span>Report reference: @Model.ReportId</span>
+</footer>
+</article>

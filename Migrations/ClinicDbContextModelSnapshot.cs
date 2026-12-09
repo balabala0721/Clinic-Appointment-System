@@ -16,7 +16,7 @@ partial class ClinicDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261202133046_createdb";
+    public override string LastMigrationId => "20261204105452_CreateDB";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1022,59 +1022,6 @@ partial class ClinicDbContextModelSnapshot : ModelSnapshot
                 b.ToTable((string)null);
 
                 b.ToView("vw_DrugInventoryReport", (string)null);
-            });
-
-        modelBuilder.Entity("ClinicSystem.Models.ViewModels.PatientMedicalReportView", b =>
-            {
-                b.Property<string>("Diagnosis")
-                    .HasColumnType("nvarchar(max)");
-
-                b.Property<string>("DoctorId")
-                    .IsRequired()
-                    .HasMaxLength(16)
-                    .HasColumnType("nvarchar(16)");
-
-                b.Property<string>("DoctorName")
-                    .IsRequired()
-                    .HasColumnType("nvarchar(max)");
-
-                b.Property<string>("Dosage")
-                    .HasColumnType("nvarchar(max)");
-
-                b.Property<DateOnly?>("FollowUpDate")
-                    .HasColumnType("date");
-
-                b.Property<string>("Frequency")
-                    .HasColumnType("nvarchar(max)");
-
-                b.Property<string>("Instructions")
-                    .HasColumnType("nvarchar(max)");
-
-                b.Property<string>("MedicineName")
-                    .HasColumnType("nvarchar(max)");
-
-                b.Property<string>("PatientId")
-                    .IsRequired()
-                    .HasMaxLength(16)
-                    .HasColumnType("nvarchar(16)");
-
-                b.Property<int?>("Quantity")
-                    .HasColumnType("int");
-
-                b.Property<string>("Treatment")
-                    .HasColumnType("nvarchar(max)");
-
-                b.Property<DateTime>("VisitDate")
-                    .HasColumnType("datetime2");
-
-                b.Property<string>("VisitId")
-                    .IsRequired()
-                    .HasMaxLength(16)
-                    .HasColumnType("nvarchar(16)");
-
-                b.ToTable((string)null);
-
-                b.ToView("vw_PatientMedicalReport", (string)null);
             });
 
         modelBuilder.Entity("ClinicSystem.Models.ViewModels.PaymentReportView", b =>

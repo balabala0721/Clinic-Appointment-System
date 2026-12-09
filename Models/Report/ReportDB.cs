@@ -7,14 +7,14 @@ namespace ClinicSystem.Models.Entities;
 
 public enum ReportType
 {
-    AppointmentReport,
-    ConsultationReport,
-    MedicalVisitReport,
-    PrescriptionReport,
-    PatientMedicalHistoryReport,
-    AppointmentSummaryReport,
-    DrugInventoryReport,
-    ClinicOverallPerformanceReport,
+    AppointmentReport = 0,
+    ConsultationReport = 1,
+    MedicalVisitReport = 2,
+    PrescriptionReport = 3,
+    PatientMedicalHistoryReport = 4,
+    AppointmentSummaryReport = 5,
+    DrugInventoryReport = 6,
+    ClinicOverallPerformanceReport = 7,
 }
 
 public class GeneratedReportHistory

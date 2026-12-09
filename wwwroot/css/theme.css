@@ -1577,7 +1577,11 @@ body.has-chat .app-content { padding-bottom: calc(var(--space-7) + var(--chat-cl
    ----------------------------------------------------------------------------- */
 @media (min-width: 992px) {          /* --bp-lg: sidebar always visible */
     .app-topbar { display: none; }
-    .app-sidebar { position: sticky; top: 0; height: 100vh; }
+    /* Sidebar stays pinned to the viewport; its own content scrolls
+       independently of the page (Bootstrap sets overflow-y: visible here). */
+    .app-sidebar { position: sticky; top: 0; height: 100vh; overflow: hidden; }
+    .app-sidebar .offcanvas-body { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+    .app-sidebar .offcanvas-body::-webkit-scrollbar { display: none; }   /* scrollbar hidden, still scrolls */
     .app-sidebar .offcanvas-header { display: none; }
 }
 @media (max-width: 991.98px) {
@@ -1637,8 +1641,28 @@ body.has-chat .app-content { padding-bottom: calc(var(--space-7) + var(--chat-cl
     .filter-actions .btn { flex: 1 1 auto; }
 }
 
+.report-document { margin-top: var(--space-4); padding: var(--space-6); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg); }
+.report-document-header { padding-bottom: var(--space-4); border-bottom: 2px solid var(--color-primary); }
+.report-clinic-name { color: var(--color-primary); font-size: var(--text-sm); font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.report-document-header h1 { margin: var(--space-2) 0; font-size: var(--text-2xl); }
+.report-document-meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-2) var(--space-4); color: var(--color-text-muted); font-size: var(--text-sm); }
+.report-record-count { margin: var(--space-2) 0 0; color: var(--color-text-muted); font-size: var(--text-sm); }
+.report-details { margin: var(--space-4) 0; padding: var(--space-3) var(--space-4); background: var(--color-neutral-soft); border-radius: var(--radius); }
+.report-details h2 { margin: 0 0 var(--space-2); color: var(--color-primary); font-size: var(--text-sm); font-weight: 700; text-transform: uppercase; }
+.report-details p { margin: var(--space-1) 0 0; font-size: var(--text-sm); }
+.report-document-footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-2); margin-top: var(--space-5); padding-top: var(--space-3); border-top: 1px solid var(--color-border); color: var(--color-text-muted); font-size: var(--text-xs); }
+
 @media print {
-    .app-sidebar, .app-topbar, .sc-toggle, .sc-panel, .toast-stack, .page-actions { display: none !important; }
+    .app-sidebar, .app-topbar, .sc-toggle, .sc-panel, .toast-stack, .page-actions, .back-link, .page-header, .report-document .empty-state .btn { display: none !important; }
     .app-content { padding: 0; max-width: none; }
-    body { background: var(--color-surface); }
+    body { background: #fff; }
+    .report-document { margin: 0; padding: 0; border: 0; border-radius: 0; }
+    .report-document-header, .report-details, .report-document-footer { break-inside: avoid; }
+    .report-document-header { display: block; }
+    .report-document .card-clean { border: 0; box-shadow: none; }
+    .report-document .table-scroll { overflow: visible; }
+    .report-document .table { width: 100%; }
+    .report-document .table thead { display: table-header-group; }
+    .report-document .table tr { break-inside: avoid; }
+    .report-document-footer { margin-top: var(--space-4); }
 }

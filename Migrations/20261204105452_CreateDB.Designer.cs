@@ -12,8 +12,8 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace ClinicSystem.Migrations;
 
 [DbContext(typeof(ClinicDbContext))]
-[Migration("20261202133046_createdb")]
-partial class _20261202133046_createdb
+[Migration("20261204105452_CreateDB")]
+partial class _20261204105452_CreateDB
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -1020,59 +1020,6 @@ partial class _20261202133046_createdb
                 b.ToTable((string)null);
 
                 b.ToView("vw_DrugInventoryReport", (string)null);
-            });
-
-        modelBuilder.Entity("ClinicSystem.Models.ViewModels.PatientMedicalReportView", b =>
-            {
-                b.Property<string>("Diagnosis")
-                    .HasColumnType("nvarchar(max)");
-
-                b.Property<string>("DoctorId")
-                    .IsRequired()
-                    .HasMaxLength(16)
-                    .HasColumnType("nvarchar(16)");
-
-                b.Property<string>("DoctorName")
-                    .IsRequired()
-                    .HasColumnType("nvarchar(max)");
-
-                b.Property<string>("Dosage")
-                    .HasColumnType("nvarchar(max)");
-
-                b.Property<DateOnly?>("FollowUpDate")
-                    .HasColumnType("date");
-
-                b.Property<string>("Frequency")
-                    .HasColumnType("nvarchar(max)");
-
-                b.Property<string>("Instructions")
-                    .HasColumnType("nvarchar(max)");
-
-                b.Property<string>("MedicineName")
-                    .HasColumnType("nvarchar(max)");
-
-                b.Property<string>("PatientId")
-                    .IsRequired()
-                    .HasMaxLength(16)
-                    .HasColumnType("nvarchar(16)");
-
-                b.Property<int?>("Quantity")
-                    .HasColumnType("int");
-
-                b.Property<string>("Treatment")
-                    .HasColumnType("nvarchar(max)");
-
-                b.Property<DateTime>("VisitDate")
-                    .HasColumnType("datetime2");
-
-                b.Property<string>("VisitId")
-                    .IsRequired()
-                    .HasMaxLength(16)
-                    .HasColumnType("nvarchar(16)");
-
-                b.ToTable((string)null);
-
-                b.ToView("vw_PatientMedicalReport", (string)null);
             });
 
         modelBuilder.Entity("ClinicSystem.Models.ViewModels.PaymentReportView", b =>
