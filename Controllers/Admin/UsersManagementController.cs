@@ -51,18 +51,7 @@ namespace ClinicSystem.Controllers.Admin
                 {
                     ModelState.AddModelError("PhoneNo", "This phone number is already existed.");
                 }
-            }
-
-            // Check if the IC Number or Passport is already registered
-            if (!string.IsNullOrWhiteSpace(vm.IdNumber))
-            {
-                var idNumber = vm.IdNumber.Trim();
-
-                if (context.Patients.Any(p => p.IdNumber == idNumber))
-                {
-                    ModelState.AddModelError("IdNumber", "This ID number is already registered*");
-                }
-            }
+            }       
 
             // Validate the uploaded photo file
             if (vm.PhotoFile != null && vm.PhotoFile.Length > 0)
@@ -80,6 +69,50 @@ namespace ClinicSystem.Controllers.Admin
                 }
             }
 
+            //// Patient Inforamtion Validation ////
+            // Check if Id number match to Id type
+            if (vm.Role == Role.Patient)
+            {
+                if (!string.IsNullOrWhiteSpace(vm.IdNumber))
+                {
+                    // Check if the IC Number or Passport is already registered
+                    var idNumber = vm.IdNumber.Trim();
+
+                    if (context.Patients.Any(p => p.IdNumber == idNumber))
+                    {
+                        ModelState.AddModelError("IdNumber", "This ID number is already registered*");
+                    }
+
+                    // Validate the format of the ID number based on the selected ID type
+                    if (vm.IdType == IdType.NRIC && !Regex.IsMatch(vm.IdNumber, @"^(\d{12}|\d{6}-\d{2}-\d{4})$"))
+                    {
+                        ModelState.AddModelError("IdNumber", "Invalid NRIC number.");
+                    }
+                    else if (vm.IdType == IdType.Passport && !Regex.IsMatch(vm.IdNumber, @"^[A-Z]{2}\d{5}$"))
+                    {
+                        ModelState.AddModelError("IdNumber", "Invalid Passport number.");
+                    }
+                }
+                
+
+                // Check if emergency contact number is already existed 
+                if (!string.IsNullOrWhiteSpace(vm.EmergencyContactPhone))
+                {
+                    var emergencyPhone = vm.EmergencyContactPhone.Trim();
+
+                    if (await context.Patients.AnyAsync(u => u.EmergencyContactPhone == emergencyPhone))
+                    {
+                        ModelState.AddModelError("EmergencyContactPhone", "This phone number is already existed.");
+                    }
+                }
+            }
+
+            // A doctor must belong to an existing specialisation (database foreign key)
+            if (vm.Role == Role.Doctor && (string.IsNullOrWhiteSpace(vm.SpecialisationId) || !await context.Specialisations.AnyAsync(s => s.SpecialisationId == vm.SpecialisationId)))
+            {
+                ModelState.AddModelError("SpecialisationId", "Choose the doctor's specialisation.");
+            }
+
             // If role != patient, remove validation of patient
             if (vm.Role != Role.Patient)
             {
@@ -95,39 +128,6 @@ namespace ClinicSystem.Controllers.Admin
                 ModelState.Remove("Qualifications");
                 ModelState.Remove("YearsOfExperience");
                 ModelState.Remove("ConsultationFee");
-            }
-
-            //// Patient Inforamtion Validation ////
-            // Check if Id number match to Id type
-            if (vm.Role == Role.Patient)
-            {
-                if (vm.IdType == IdType.NRIC && !Regex.IsMatch(vm.IdNumber, @"^(\d{12}|\d{6}-\d{2}-\d{4})$"))
-                {
-                    ModelState.AddModelError("IdNumber", "Invalid NRIC number.");
-                }
-                else if (vm.IdType == IdType.Passport && !Regex.IsMatch(vm.IdNumber, @"^[A-Z]{2}\d{5}$"))
-                {
-                    ModelState.AddModelError("IdNumber", "Invalid Passport number.");
-                }
-
-                // Check if emergency contact number is already existed 
-                if (!string.IsNullOrWhiteSpace(vm.EmergencyContactPhone))
-                {
-                    var emergencyPhone = vm.EmergencyContactPhone.Trim();
-
-                    if (await context.Patients.AnyAsync(u => u.EmergencyContactPhone == emergencyPhone))
-                    {
-                        ModelState.AddModelError("EmergencyContactPhone", "This phone number is already existed.");
-                    }
-                }
-            }
-
-            // A doctor must belong to an existing specialisation (database foreign key)
-            if (vm.Role == Role.Doctor
-                && (string.IsNullOrWhiteSpace(vm.SpecialisationId)
-                    || !await context.Specialisations.AnyAsync(s => s.SpecialisationId == vm.SpecialisationId)))
-            {
-                ModelState.AddModelError("SpecialisationId", "Choose the doctor's specialisation.");
             }
 
             // Retrun if invalid info
