@@ -1577,7 +1577,11 @@ body.has-chat .app-content { padding-bottom: calc(var(--space-7) + var(--chat-cl
    ----------------------------------------------------------------------------- */
 @media (min-width: 992px) {          /* --bp-lg: sidebar always visible */
     .app-topbar { display: none; }
-    .app-sidebar { position: sticky; top: 0; height: 100vh; }
+    /* Sidebar stays pinned to the viewport; its own content scrolls
+       independently of the page (Bootstrap sets overflow-y: visible here). */
+    .app-sidebar { position: sticky; top: 0; height: 100vh; overflow: hidden; }
+    .app-sidebar .offcanvas-body { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+    .app-sidebar .offcanvas-body::-webkit-scrollbar { display: none; }   /* scrollbar hidden, still scrolls */
     .app-sidebar .offcanvas-header { display: none; }
 }
 @media (max-width: 991.98px) {
