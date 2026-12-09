@@ -1,115 +1,175 @@
-﻿@model ClinicSystem.Models.Entities.MedicalVisit
-@* Admin: add a visit record. Pick a recent booking (patient and doctor fill in from it)
-   or choose patient and doctor for a walk-in. Lists are read-only queries for the dropdowns;
-   the form posts the same fields as before (AppointmentId, PatientId, DoctorId + notes). *@
-@using Microsoft.EntityFrameworkCore
-@inject ClinicSystem.Data.ClinicDbContext Db
+@model ClinicSystem.Models.ViewModels.MedicalVisitCreateViewModel
+@using ClinicSystem.Models.ViewModels
+@using Microsoft.AspNetCore.Mvc.Rendering
+@* Doctor: fill in a visit record (MedicalVisit/Fill). Records are created automatically when an
+   appointment is booked; the doctor adds the notes and, once only, any prescriptions.
+   ViewBag comes from MedicalVisitController.PopulateFillViewDataAsync. *@
 @{
-    ViewData["Title"] = "Add visit record";
-    var today = ClinicClock.Today;
-    var since = today.AddDays(-30);
+    ViewData["Title"] = "Fill in visit record";
+    var drugs = (ViewBag.Drugs as IEnumerable<SelectListItem>) ?? Enumerable.Empty<SelectListItem>();
+    var hasPrescriptions = ViewBag.HasPrescriptions == true;
+    var existing = (ViewBag.ExistingPrescriptions as IEnumerable<ClinicSystem.Models.Entities.Prescription>)
+                   ?? Enumerable.Empty<ClinicSystem.Models.Entities.Prescription>();
+    Model.Prescriptions ??= new List<PrescriptionInputViewModel>();
 
-    // Bookings from the last 30 days that were not cancelled / no-show and have no record yet
-    var bookings = await Db.Appointments.AsNoTracking()
-        .Include(a => a.Patient).Include(a => a.Doctor)
-        .Where(a => a.AppointmentDate >= since && a.AppointmentDate <= today
-                    && !AppointmentStatus.ReleasesSlot.Contains(a.Status)
-                    && !Db.MedicalVisits.Any(v => v.AppointmentId == a.AppointmentId))
-        .OrderByDescending(a => a.AppointmentDate).ThenByDescending(a => a.StartTime)
-        .ToListAsync();
-    var patients = await Db.Patients.AsNoTracking().OrderBy(p => p.User.FullName)
-        .Select(p => new { p.PatientId, Name = p.User.FullName, p.IdNumber }).ToListAsync();
-    var doctors = await Db.Doctors.AsNoTracking().OrderBy(d => d.User.FullName)
-        .Select(d => new { d.DoctorId, Name = d.User.FullName, Spec = d.Specialisation.Name }).ToListAsync();
+    // One prescription row. idx is a number, or "__index__" for the <template> copy.
+    async Task RxRow(string idx, PrescriptionInputViewModel? p)
+    {
+        var n = $"Prescriptions[{idx}]";
+        <div class="border rounded p-3 mb-3" data-rx-row>
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label" for="rx-@(idx)-drug">Medicine</label>
+                    <select id="rx-@(idx)-drug" name="@(n).DrugId" class="form-select">
+                        <option value="">Choose a medicine...</option>
+                        @foreach (var d in drugs)
+                        {
+                            <option value="@d.Value" selected="@(p?.DrugId == d.Value)">@d.Text</option>
+                        }
+                    </select>
+                    @Html.ValidationMessage($"{n}.DrugId", new { @class = "small" })
+                </div>
+                <div class="col-6 col-md-3">
+                    <label class="form-label" for="rx-@(idx)-dose">Dose</label>
+                    <input id="rx-@(idx)-dose" name="@(n).Dosage" value="@p?.Dosage" class="form-control" maxlength="50" placeholder="e.g. 500 mg" />
+                    @Html.ValidationMessage($"{n}.Dosage", new { @class = "small" })
+                </div>
+                <div class="col-6 col-md-3">
+                    <label class="form-label" for="rx-@(idx)-freq">How often</label>
+                    <input id="rx-@(idx)-freq" name="@(n).Frequency" value="@p?.Frequency" class="form-control" maxlength="50" placeholder="e.g. 3 times a day" />
+                    @Html.ValidationMessage($"{n}.Frequency", new { @class = "small" })
+                </div>
+                <div class="col-6 col-md-3">
+                    <label class="form-label" for="rx-@(idx)-days">For (days) <span class="optional">(optional)</span></label>
+                    <input id="rx-@(idx)-days" name="@(n).DurationDays" value="@p?.DurationDays" type="number" min="1" class="form-control" />
+                    @Html.ValidationMessage($"{n}.DurationDays", new { @class = "small" })
+                </div>
+                <div class="col-6 col-md-3">
+                    <label class="form-label" for="rx-@(idx)-qty">Quantity</label>
+                    <input id="rx-@(idx)-qty" name="@(n).Quantity" value="@p?.Quantity" type="number" min="1" class="form-control" />
+                    @Html.ValidationMessage($"{n}.Quantity", new { @class = "small" })
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="rx-@(idx)-instr">Instructions <span class="optional">(optional)</span></label>
+                    <input id="rx-@(idx)-instr" name="@(n).Instructions" value="@p?.Instructions" class="form-control" maxlength="300" placeholder="e.g. After meals" />
+                </div>
+            </div>
+            <div class="mt-3 text-end">
+                <button type="button" class="btn btn-outline-danger btn-sm" data-rx-remove><i class="bi bi-x-lg" aria-hidden="true"></i> Remove</button>
+            </div>
+        </div>
+    }
 }
 
-<a asp-action="Index" class="back-link"><i class="bi bi-arrow-left" aria-hidden="true"></i> Medical records</a>
+<a asp-action="MyRecords" class="back-link"><i class="bi bi-arrow-left" aria-hidden="true"></i> Medical records</a>
 <div class="page-header">
     <div>
-        <h1>Add visit record</h1>
-        <p class="page-subtitle">Record what happened when a patient saw the doctor.</p>
+        <h1>Fill in visit record</h1>
+        <p class="page-subtitle">Booking @ViewBag.AppointmentText</p>
     </div>
 </div>
 
-<form asp-action="Create" method="post" class="card-clean" novalidate>
+<form asp-action="Fill" asp-route-id="@ViewBag.VisitId" method="post" class="card-clean" novalidate>
     <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+    <input asp-for="AppointmentId" type="hidden" />
 
-    <section class="form-section" aria-labelledby="sec-who">
-        <h2 class="form-section-title" id="sec-who">1. Which visit?</h2>
-        <p class="form-section-hint">Choose the booking if the patient had one. For a walk-in, leave it as "Walk-in" and pick the patient and doctor.</p>
+    <section class="form-section" aria-labelledby="sec-notes">
+        <h2 class="form-section-title" id="sec-notes">1. Doctor's notes</h2>
+        <p class="form-section-hint">Patients can read these notes in their medical records.</p>
         <div class="row g-3">
-            <div class="col-12">
-                <label asp-for="AppointmentId" class="form-label">Booking</label>
-                <select asp-for="AppointmentId" class="form-select" data-booking>
-                    <option value="">Walk-in (no booking)</option>
-                    @foreach (var a in bookings)
-                    {
-                        <option value="@a.AppointmentId" data-patient="@a.PatientId" data-doctor="@a.DoctorId">
-                            @Ui.Date(a.AppointmentDate), @Ui.Time(a.StartTime) – @(a.Patient?.User.FullName) with @(a.Doctor?.User.FullName) (@Ui.StatusLabel(a.Status))
-                        </option>
-                    }
-                </select>
-                <div class="form-text">Shows bookings from the last 30 days that don't have a record yet.</div>
-                <span asp-validation-for="AppointmentId" class="small"></span>
+            <div class="col-md-6">
+                <label asp-for="Symptoms" class="form-label">Symptoms</label>
+                <textarea asp-for="Symptoms" class="form-control" rows="4" placeholder="What the patient reported"></textarea>
+                <span asp-validation-for="Symptoms" class="small"></span>
             </div>
             <div class="col-md-6">
-                <label asp-for="PatientId" class="form-label">Patient</label>
-                <select asp-for="PatientId" class="form-select" data-person="patient">
-                    <option value="">Choose a patient...</option>
-                    @foreach (var p in patients)
-                    {
-                        <option value="@p.PatientId">@p.Name (@p.IdNumber)</option>
-                    }
-                </select>
-                <span asp-validation-for="PatientId" class="small"></span>
+                <label asp-for="Diagnosis" class="form-label">Diagnosis</label>
+                <textarea asp-for="Diagnosis" class="form-control" rows="4" placeholder="What the doctor found"></textarea>
+                <span asp-validation-for="Diagnosis" class="small"></span>
             </div>
             <div class="col-md-6">
-                <label asp-for="DoctorId" class="form-label">Doctor</label>
-                <select asp-for="DoctorId" class="form-select" data-person="doctor">
-                    <option value="">Choose a doctor...</option>
-                    @foreach (var d in doctors)
-                    {
-                        <option value="@d.DoctorId">@d.Name – @d.Spec</option>
-                    }
-                </select>
-                <span asp-validation-for="DoctorId" class="small"></span>
+                <label asp-for="Treatment" class="form-label">Treatment</label>
+                <textarea asp-for="Treatment" class="form-control" rows="4" placeholder="Treatment given or advised"></textarea>
+                <span asp-validation-for="Treatment" class="small"></span>
             </div>
-            <div class="col-12">
-                <div class="form-text mt-0" data-booking-note hidden><i class="bi bi-link-45deg" aria-hidden="true"></i> Patient and doctor are taken from the booking.</div>
+            <div class="col-md-6">
+                <label asp-for="Notes" class="form-label">Other notes <span class="optional">(optional)</span></label>
+                <textarea asp-for="Notes" class="form-control" rows="4"></textarea>
+                <span asp-validation-for="Notes" class="small"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="FollowUpDate" class="form-label">Follow-up visit <span class="optional">(optional)</span></label>
+                <input asp-for="FollowUpDate" type="date" class="form-control field-narrow" min="@ClinicClock.Today.ToString("yyyy-MM-dd")" aria-describedby="followup-hint" />
+                <div class="form-text" id="followup-hint">Leave empty if the patient does not need to come back.</div>
+                <span asp-validation-for="FollowUpDate" class="small"></span>
             </div>
         </div>
     </section>
 
-    <section class="form-section" aria-labelledby="sec-notes">
-        <h2 class="form-section-title" id="sec-notes">2. Doctor's notes</h2>
-        <p class="form-section-hint">Patients can read these notes in their medical records.</p>
-        <partial name="_VisitNotesFields" model="Model" />
+    <section class="form-section" aria-labelledby="sec-rx">
+        <h2 class="form-section-title" id="sec-rx">2. Medicines <span class="optional fw-normal">(optional)</span></h2>
+        @if (hasPrescriptions)
+        {
+            <p class="form-section-hint">Medicines for this visit have already been saved and can't be changed here.</p>
+            <ul class="mb-0">
+                @foreach (var rx in existing)
+                {
+                    <li><strong>@(rx.Drug?.DrugName ?? rx.DrugId)</strong> – @rx.Dosage, @rx.Frequency, quantity @rx.Quantity</li>
+                }
+            </ul>
+        }
+        else
+        {
+            <p class="form-section-hint">Pick from medicines in stock. Stock is taken off when you save. Leave this empty if nothing was prescribed.</p>
+            <div data-rx-rows>
+                @for (var i = 0; i < Model.Prescriptions.Count; i++)
+                {
+                    await RxRow(i.ToString(), Model.Prescriptions[i]);
+                }
+            </div>
+            <button type="button" class="btn btn-outline-primary btn-sm" data-rx-add><i class="bi bi-plus-lg" aria-hidden="true"></i> Add medicine</button>
+        }
     </section>
 
     <div class="form-actions">
         <button type="submit" class="btn btn-primary" data-busy-text="Saving...">Save record</button>
-        <a asp-action="Index" class="btn btn-secondary">Cancel</a>
+        <a asp-action="MyRecords" class="btn btn-secondary">Cancel</a>
     </div>
 </form>
 
+@if (!hasPrescriptions)
+{
+    <template id="rx-template">@{ await RxRow("__index__", null); }</template>
+}
+
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
-    <script>
-        // Choosing a booking fills in (and locks) patient and doctor; "Walk-in" unlocks them.
-        (function () {
-            const $booking = $('[data-booking]');
-            const $patient = $('[data-person="patient"]'), $doctor = $('[data-person="doctor"]');
-            function sync() {
-                const $opt = $booking.find('option:selected');
-                const linked = !!$booking.val();
-                if (linked) { $patient.val($opt.data('patient')); $doctor.val($opt.data('doctor')); }
-                // Not "disabled" - disabled fields are not sent with the form
-                $patient.add($doctor).toggleClass('pe-none bg-body-tertiary', linked).attr('aria-readonly', linked ? 'true' : null)
-                        .attr('tabindex', linked ? '-1' : null);
-                $('[data-booking-note]').prop('hidden', !linked);
-            }
-            $booking.on('change', sync);
-            sync();
-        })();
-    </script>
+    @if (!hasPrescriptions)
+    {
+        <script>
+            // Add / remove prescription rows; keep the Prescriptions[n] indexes continuous so model binding sees them all.
+            (function () {
+                const rows = document.querySelector('[data-rx-rows]');
+                const tpl = document.getElementById('rx-template');
+                function renumber() {
+                    Array.from(rows.children).forEach((row, i) => {
+                        row.querySelectorAll('[name]').forEach(el => el.name = el.name.replace(/Prescriptions\[[^\]]+\]/, `Prescriptions[${i}]`));
+                        row.querySelectorAll('[id^="rx-"]').forEach(el => el.id = el.id.replace(/^rx-[^-]+-/, `rx-${i}-`));
+                        row.querySelectorAll('label[for^="rx-"]').forEach(el => el.htmlFor = el.htmlFor.replace(/^rx-[^-]+-/, `rx-${i}-`));
+                    });
+                }
+                document.querySelector('[data-rx-add]').addEventListener('click', () => {
+                    rows.insertAdjacentHTML('beforeend', tpl.innerHTML);
+                    renumber();
+                    rows.lastElementChild.querySelector('select').focus();
+                });
+                rows.addEventListener('click', e => {
+                    const btn = e.target.closest('[data-rx-remove]');
+                    if (!btn) return;
+                    btn.closest('[data-rx-row]').remove();
+                    renumber();
+                });
+            })();
+        </script>
+    }
 }

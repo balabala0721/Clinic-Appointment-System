@@ -19,12 +19,6 @@
               : "Every visit recorded at the clinic, newest first.")
         </p>
     </div>
-    @if (isAdmin)
-    {
-        <div class="page-actions">
-            <a asp-action="Create" class="btn btn-primary"><i class="bi bi-plus-lg" aria-hidden="true"></i> Add visit record</a>
-        </div>
-    }
 </div>
 
 @if (records.Count == 0)
@@ -36,15 +30,11 @@
             <p class="empty-text">
                 @(isPatient ? "After you see a doctor, the visit notes will appear here."
                   : isDoctor ? "Records of patients you have seen will appear here."
-                  : "Add a record after a patient has been seen.")
+                  : "A record is created automatically when a patient books an appointment.")
             </p>
             @if (isPatient)
             {
                 <a class="btn btn-primary" asp-controller="Appointments" asp-action="Book">Book an appointment</a>
-            }
-            else if (isAdmin)
-            {
-                <a class="btn btn-primary" asp-action="Create">Add visit record</a>
             }
         </div>
     </div>
@@ -90,6 +80,22 @@ else
                         <td data-label="Diagnosis">@(string.IsNullOrWhiteSpace(r.Diagnosis) ? "Not recorded" : r.Diagnosis)</td>
                         <td data-label="Follow-up">@(r.FollowUpDate.HasValue ? Ui.Date(r.FollowUpDate.Value) : "None")</td>
                         <td class="actions">
+                            @if (isDoctor)
+                            {
+                                @* Same statuses MedicalVisitService.FillAsync accepts *@
+                                var canFill = r.Appointment == null
+                                    || r.Appointment.Status == AppointmentStatus.Confirmed
+                                    || r.Appointment.Status == AppointmentStatus.CheckedIn
+                                    || r.Appointment.Status == AppointmentStatus.Completed;
+                                if (canFill)
+                                {
+                                    <a asp-action="Fill" asp-route-id="@r.VisitId" class="btn btn-primary btn-sm">@(string.IsNullOrWhiteSpace(r.Diagnosis) ? "Fill in" : "Update")</a>
+                                }
+                                else
+                                {
+                                    <span class="cell-sub me-2">Waiting for confirmation</span>
+                                }
+                            }
                             <a asp-action="Details" asp-route-id="@r.VisitId" class="btn btn-secondary btn-sm">Open</a>
                         </td>
                     </tr>
