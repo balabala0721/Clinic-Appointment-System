@@ -34,13 +34,47 @@
     // Capture phase, so this runs before clinic.js shows the busy spinner.
     form.addEventListener('submit', function (e) {
         const radios = form.querySelectorAll('input[name="Role"]');
-        if (radios.length === 0 || currentRole()) return;
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        const err = form.querySelector('[data-valmsg-for="Role"]');
-        if (err) { err.textContent = 'Choose the type of account.'; err.classList.add('field-validation-error'); }
-        radios[0].focus();
-        radios[0].closest('section').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        const role = currentRole();
+        if (radios.length > 0 && !role) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            const err = form.querySelector('[data-valmsg-for="Role"]');
+            if (err) { err.textContent = 'Choose the type of account.'; err.classList.add('field-validation-error'); }
+            radios[0].focus();
+            radios[0].closest('section').scrollIntoView({ behavior: 'smooth', block: 'start' });
+            return;
+        }
+
+        if (role === 'Doctor') {
+            form.querySelectorAll('[data-repeat-list]').forEach(function (list) {
+                const rows = Array.from(list.querySelectorAll('.repeat-row'));
+                const inputs = rows.map(function (row) {
+                    return row.querySelector('input[name="Qualifications"]');
+                }).filter(Boolean);
+                const hasQualification = inputs.some(function (input) {
+                    return input.value.trim() !== '';
+                });
+                const qualificationMsg = form.querySelector('[data-repeat-msg]');
+
+                if (qualificationMsg) {
+                    qualificationMsg.textContent = hasQualification ? '' : 'A doctor needs at least one qualification.';
+                }
+                inputs.forEach(function (input) {
+                    input.classList.toggle('is-invalid', !hasQualification && input.value.trim() === '');
+                });
+
+                rows.forEach(function (row, index) {
+                    const input = inputs[index];
+                    if (!input) return;
+
+                    if (input.value.trim() === '') {
+                        if (hasQualification || index > 0) row.remove();
+                    } else {
+                        input.value = input.value.trim();
+                    }
+                });
+            });
+        }
     }, true);
     form.addEventListener('change', function (e) {
         if (e.target.name !== 'Role') return;
@@ -69,6 +103,17 @@
         renumber();
         if (msg) msg.textContent = '';
         input.focus();
+    });
+
+    list.addEventListener('input', function () {
+        const inputs = Array.from(list.querySelectorAll('input[name="Qualifications"]'));
+        const hasQualification = inputs.some(function (input) {
+            return input.value.trim() !== '';
+        });
+        if (msg && hasQualification) msg.textContent = '';
+        inputs.forEach(function (input) {
+            input.classList.toggle('is-invalid', !hasQualification && input.value.trim() === '');
+        });
     });
 
     list.addEventListener('click', function (e) {
