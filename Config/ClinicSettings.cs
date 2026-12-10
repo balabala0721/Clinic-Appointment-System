@@ -39,7 +39,7 @@ public static class ClinicSettings
 /// </summary>
 public static class ClinicInfo
 {
-    public const string Name = "TAR Health Clinic";
+    public const string Name = "WellSpring Clinic";
     public const string Address = "Jalan Genting Kelang, Setapak, 53300 Kuala Lumpur";
     public const string Phone = "03-1234 5678";
     public const string WhatsApp = "012-345 6789";

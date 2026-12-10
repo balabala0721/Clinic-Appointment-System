@@ -77,7 +77,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.UseRateLimiter();
 
-app.MapControllerRoute(name: "default", pattern: "{controller=Account}/{action=Login}/{id?}");
+app.MapControllerRoute(name: "default", pattern: "{controller=Home}/{action=Index}/{id?}");
 // Short links such as /Reports or /Profile open that section's Index page (instead of 404)
 app.MapControllerRoute(name: "section", pattern: "{controller}/{action=Index}/{id?}");
 

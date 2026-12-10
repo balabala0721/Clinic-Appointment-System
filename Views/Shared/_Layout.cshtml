@@ -3,7 +3,7 @@
     - Signed in:  sidebar (role menu from Helpers/AppNav.cs) + content area.
                   Desktop: sidebar always visible. Below 992px: top bar with a menu button
                   that opens the sidebar as a drawer (Bootstrap .offcanvas-lg).
-    - Signed out: centred page without a sidebar (login, register, error pages).
+    - Signed out: centred auth pages, with a full-width public homepage; no sidebar.
     Styles: wwwroot/css/theme.css.  Shared JS: wwwroot/js/clinic.js.
 *@
 @{
@@ -12,6 +12,8 @@
     var displayName = User.Identity?.Name ?? "";
     var home = AppNav.Home(User);
     var showChat = User.IsInRole(Roles.Patient);
+    var isLandingPage = string.Equals(ViewContext.RouteData.Values["controller"]?.ToString(), "Home", StringComparison.OrdinalIgnoreCase)
+        && string.Equals(ViewContext.RouteData.Values["action"]?.ToString(), "Index", StringComparison.OrdinalIgnoreCase);
     var onProfile = string.Equals(ViewContext.RouteData.Values["controller"]?.ToString(), "Profile", StringComparison.OrdinalIgnoreCase);
 }
 <!DOCTYPE html>
@@ -87,9 +89,14 @@
     }
     else
     {
-        <div class="auth-shell">
-            <span class="brand"><span class="brand-mark" aria-hidden="true"><i class="bi bi-heart-pulse"></i></span>@ClinicInfo.Name</span>
-            <main id="main" class="auth-content" tabindex="-1">
+        <div class="auth-shell @(isLandingPage ? "landing-shell" : "")">
+            @if (!isLandingPage)
+            {
+                <a class="brand" asp-controller="Home" asp-action="Index" aria-label="@ClinicInfo.Name home">
+                    <span class="brand-mark" aria-hidden="true"><i class="bi bi-heart-pulse"></i></span>@ClinicInfo.Name
+                </a>
+            }
+            <main id="main" class="auth-content @(isLandingPage ? "landing-page" : "")" tabindex="-1">
                 <partial name="_Alerts" />
                 @RenderBody()
             </main>

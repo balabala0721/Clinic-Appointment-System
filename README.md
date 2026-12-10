@@ -94,7 +94,7 @@ endpoint as the normal form, so every rule is checked again.
 
 ## Temporary test login (Development only)
 
-- Run the app. It opens on **/Account/Login**, which lists every user. Click one to log in as them, with no password.
+- Run the app. It opens on the public homepage at **/**. Select **Log in** to open **/Account/Login** and sign in with a demo account.
 - **Switch user** (top right) logs you out and goes back to the list.
 - **Reset demo appointments & leave** (bottom of the login page) restores the sample appointments after testing.
 - All of this returns 404 outside Development. Delete `AccountController.cs`, `Views/Account/` and
