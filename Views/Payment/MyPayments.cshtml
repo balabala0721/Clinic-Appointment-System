@@ -1,114 +1,133 @@
-﻿@model IEnumerable<ClinicSystem.Models.ViewModels.PaymentVM.PatientPaymentViewModel>
+﻿@model ClinicSystem.Models.ViewModels.PaymentHistoryViewModel
 
 @{
-    ViewData["Title"] = "My Payments";
+    ViewData["Title"] = "My Payment History";
+    var invoices = Model.Invoices;
 }
 
-<div class="container">
-
-    <h2 class="mb-4">My Payment History</h2>
-
-    @if (!Model.Any())
-    {
-        <div class="alert alert-info">
-            You have no payment records.
+<div class="payment-history-page">
+    <header class="page-header">
+        <div>
+            <h1>My Payment History</h1>
+            <p class="page-subtitle">Your clinic bills, payment activity and outstanding balances in one place.</p>
         </div>
+    </header>
+
+    @foreach (var notification in Model.NewBillNotifications)
+    {
+        <div class="alert alert-info d-flex align-items-start gap-3" role="status">
+            <i class="bi bi-bell-fill mt-1" aria-hidden="true"></i>
+            <div><strong>@notification.Title</strong><div>@notification.Message</div></div>
+        </div>
+    }
+
+    @if (invoices.Count == 0)
+    {
+        <section class="card-clean">
+            <div class="empty-state">
+                <div class="empty-icon" aria-hidden="true"><i class="bi bi-receipt"></i></div>
+                <div class="empty-title">No bills yet</div>
+                <p class="empty-text">Bills for your appointments will appear here when they are ready.</p>
+                <a asp-controller="Appointments" asp-action="Book" class="btn btn-primary">Book an appointment</a>
+            </div>
+        </section>
     }
     else
     {
-        <table class="table table-bordered table-hover">
+        var unpaidCount = invoices.Count(invoice => invoice.Status == InvoiceStatus.Unpaid || invoice.Status == InvoiceStatus.PartiallyPaid);
+        var successfulPaymentCount = invoices.Sum(invoice => invoice.Payments.Count(payment => payment.Status == PaymentStatus.Successful && !payment.IsDeleted));
 
-            <thead class="table-light">
-                <tr>
-                    <th>Payment ID</th>
-                    <th>Invoice</th>
-                    <th>Amount</th>
-                    <th>Method</th>
-                    <th>Status</th>
-                    <th>Payment Date</th>
-                    <th>Action</th>
-                </tr>
-            </thead>
+        <section class="payment-history-summary" aria-label="Payment summary">
+            <div class="payment-summary-card">
+                <span class="payment-summary-icon"><i class="bi bi-receipt" aria-hidden="true"></i></span>
+                <div><span class="payment-summary-label">Bills</span><strong>@invoices.Count</strong></div>
+            </div>
+            <div class="payment-summary-card">
+                <span class="payment-summary-icon is-warning"><i class="bi bi-hourglass-split" aria-hidden="true"></i></span>
+                <div><span class="payment-summary-label">Awaiting payment</span><strong>@unpaidCount</strong></div>
+            </div>
+            <div class="payment-summary-card">
+                <span class="payment-summary-icon is-success"><i class="bi bi-check2-circle" aria-hidden="true"></i></span>
+                <div><span class="payment-summary-label">Payments made</span><strong>@successfulPaymentCount</strong></div>
+            </div>
+        </section>
 
-            <tbody>
+        <div class="payment-history-list">
+            @foreach (var invoice in invoices)
+            {
+                var successfulPayments = invoice.Payments
+                    .Where(payment => payment.Status == PaymentStatus.Successful && !payment.IsDeleted)
+                    .OrderByDescending(payment => payment.PaidAt)
+                    .ToList();
+                var paidAmount = successfulPayments.Sum(payment => payment.Amount);
+                var balanceDue = Math.Max(0, invoice.TotalAmount - paidAmount);
+                var statusClass = invoice.Status == InvoiceStatus.Paid ? "is-paid"
+                    : invoice.Status == InvoiceStatus.Cancelled ? "is-cancelled"
+                    : invoice.Status == InvoiceStatus.PartiallyPaid ? "is-partial" : "is-unpaid";
 
-                @foreach (var payment in Model)
-                {
-                    <tr>
+                <article class="card-clean payment-invoice-card @statusClass">
+                    <div class="payment-invoice-heading">
+                        <div class="payment-invoice-ident">
+                            <span class="payment-invoice-icon"><i class="bi bi-file-earmark-text" aria-hidden="true"></i></span>
+                            <div>
+                                <span class="payment-summary-label">Invoice</span>
+                                <h2>@invoice.InvoiceNo</h2>
+                                <span class="small text-muted">Issued @invoice.IssuedAt.ToLocalTime().ToString("dd MMM yyyy")</span>
+                            </div>
+                        </div>
+                        <span class="payment-status @statusClass">
+                            @(invoice.Status == InvoiceStatus.PartiallyPaid ? "Partially paid" : invoice.Status)
+                        </span>
+                    </div>
 
-                        <td>
-                            @payment.PaymentId
-                        </td>
-
-                        <td>
-                            @payment.InvoiceNo
-                        </td>
-
-                        <td>
-                            RM @payment.Amount.ToString("N2")
-                        </td>
-
-                        <td>
-                            @payment.PaymentMethod
-                        </td>
-
-                        <td>
-                            @if (payment.Status == PaymentStatus.Successful)
+                    <div class="payment-invoice-content">
+                        <section class="payment-invoice-items" aria-label="Bill details">
+                            <h3><i class="bi bi-list-ul" aria-hidden="true"></i> Bill details</h3>
+                            @foreach (var item in invoice.Items)
                             {
-                                <span class="badge bg-success">
-                                    Paid
-                                </span>
+                                <div class="payment-line-item">
+                                    <span>@item.Description <span class="text-muted">× @item.Quantity</span></span>
+                                    <strong>RM @((item.Quantity * item.UnitPrice).ToString("N2"))</strong>
+                                </div>
                             }
-                            else if (payment.Status == PaymentStatus.Pending)
+                        </section>
+
+                        <section class="payment-activity" aria-label="Payments made">
+                            <h3><i class="bi bi-clock-history" aria-hidden="true"></i> Payment activity</h3>
+                            @if (successfulPayments.Count == 0)
                             {
-                                <span class="badge bg-warning text-dark">
-                                    Pending
-                                </span>
-                            }
-                            else if (payment.Status == PaymentStatus.Failed)
-                            {
-                                <span class="badge bg-danger">
-                                    Failed
-                                </span>
+                                <p class="payment-no-activity"><i class="bi bi-info-circle" aria-hidden="true"></i> No payments recorded yet.</p>
                             }
                             else
                             {
-                                <span class="badge bg-secondary">
-                                    @payment.Status
-                                </span>
+                                @foreach (var payment in successfulPayments)
+                                {
+                                    <div class="payment-activity-row">
+                                        <div>
+                                            <strong>RM @payment.Amount.ToString("N2")</strong>
+                                            <span>@payment.PaymentMethod · @(payment.PaidAt?.ToLocalTime().ToString("dd MMM yyyy, HH:mm") ?? "Date unavailable")</span>
+                                        </div>
+                                        <a asp-action="PaymentDetails" asp-route-id="@payment.PaymentId" class="btn btn-outline-primary btn-sm">Receipt <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
+                                    </div>
+                                }
                             }
-                        </td>
+                        </section>
+                    </div>
 
-                        <td>
-                            @(payment.PaidAt?.ToLocalTime()
-                                .ToString("dd/MM/yyyy HH:mm") ?? "-")
-                        </td>
-
-                        <td>
-
-                            <a asp-action="PaymentDetails"
-                               asp-route-id="@payment.PaymentId"
-                               class="btn btn-sm btn-primary">
-                                Details
+                    <footer class="payment-invoice-footer">
+                        <div class="payment-balance">
+                            <span>Total bill</span>
+                            <strong>RM @invoice.TotalAmount.ToString("N2")</strong>
+                        </div>
+                        @if (balanceDue > 0 && invoice.Status != InvoiceStatus.Cancelled)
+                        {
+                            <a asp-action="Checkout" asp-route-id="@invoice.InvoiceId" class="btn btn-primary">
+                                <i class="bi bi-lock-fill" aria-hidden="true"></i> Pay balance
                             </a>
-
-                            @if (payment.Status == PaymentStatus.Successful)
-                            {
-                                <a asp-action="RequestCancellation"
-                                   asp-route-id="@payment.PaymentId"
-                                   class="btn btn-sm btn-warning">
-                                    Cancel
-                                </a>
-                            }
-
-                        </td>
-
-                    </tr>
-                }
-
-            </tbody>
-
-        </table>
+                        }
+                    </footer>
+                </article>
+            }
+        </div>
     }
-
 </div>

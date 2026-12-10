@@ -149,13 +149,15 @@
         <div class="success-mark" aria-hidden="true"><i class="bi bi-check-lg"></i></div>
         <h2 class="step-title" id="done-title" tabindex="-1">Appointment booked</h2>
         <p class="text-muted" id="done-message"></p>
+        <p class="small text-muted">Your consultation bill is generated automatically and appears in My Payment History.</p>
         <dl class="summary-list d-inline-grid text-start mb-4">
             <dt>Doctor</dt><dd id="done-doctor"></dd>
             <dt>When</dt><dd id="done-when"></dd>
         </dl>
         <div class="d-flex flex-wrap justify-content-center gap-2">
-            <a class="btn btn-primary" asp-action="My">View my appointments</a>
-            <button type="button" class="btn btn-secondary" data-restart>Book another</button>
+            <a class="btn btn-primary" asp-controller="Payment" asp-action="MyPayments">View bill &amp; pay</a>
+            <a class="btn btn-secondary" asp-action="My">View my appointments</a>
+            <button type="button" class="btn btn-outline-secondary" data-restart>Book another</button>
         </div>
     </section>
 </div>

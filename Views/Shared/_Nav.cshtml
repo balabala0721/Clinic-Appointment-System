@@ -1,5 +1,10 @@
 @* Sidebar menu for the signed-in role. The items (and their group headings) are defined in Helpers/AppNav.cs. *@
+@using ClinicSystem.Data
+@using Microsoft.EntityFrameworkCore
 @inject ScheduleService Schedules
+@inject MedicalVisitService MedicalVisits
+@inject CurrentUserService CurrentUser
+@inject ClinicDbContext Db
 @{
     var controller = ViewContext.RouteData.Values["controller"]?.ToString();
     var action = ViewContext.RouteData.Values["action"]?.ToString();
@@ -10,6 +15,21 @@
     if (items.Any(i => i.CountKey == "pendingLeave"))
     {
         counts["pendingLeave"] = (await Schedules.GetLeavesAsync(LeaveStatus.Pending, null)).Count;
+    }
+    if (items.Any(i => i.CountKey == "newMedicalRecords"))
+    {
+        var doctorId = await CurrentUser.GetDoctorIdAsync();
+        if (!string.IsNullOrWhiteSpace(doctorId))
+        {
+            counts["newMedicalRecords"] = await MedicalVisits.GetNewRecordCountByDoctorIdAsync(doctorId);
+        }
+    }
+    if (items.Any(i => i.CountKey == "newBills"))
+    {
+        counts["newBills"] = await Db.Notifications.CountAsync(notification =>
+            notification.UserId == CurrentUser.UserId &&
+            notification.Type == "NewBill" &&
+            !notification.IsRead);
     }
 
     // Consecutive items with the same Group become one titled list

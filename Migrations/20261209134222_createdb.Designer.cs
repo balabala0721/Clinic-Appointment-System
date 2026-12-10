@@ -12,8 +12,8 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace ClinicSystem.Migrations;
 
 [DbContext(typeof(ClinicDbContext))]
-[Migration("20261204105452_CreateDB")]
-partial class _20261204105452_CreateDB
+[Migration("20261209134222_createdb")]
+partial class _20261209134222_createdb
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -672,6 +672,7 @@ partial class _20261204105452_CreateDB
                     .HasColumnType("nvarchar(16)");
 
                 b.Property<string>("Diagnosis")
+                    .IsRequired()
                     .HasMaxLength(1000)
                     .HasColumnType("nvarchar(1000)");
 
@@ -696,6 +697,7 @@ partial class _20261204105452_CreateDB
                     .HasColumnType("nvarchar(16)");
 
                 b.Property<string>("Symptoms")
+                    .IsRequired()
                     .HasMaxLength(1000)
                     .HasColumnType("nvarchar(1000)");
 
@@ -1020,6 +1022,59 @@ partial class _20261204105452_CreateDB
                 b.ToTable((string)null);
 
                 b.ToView("vw_DrugInventoryReport", (string)null);
+            });
+
+        modelBuilder.Entity("ClinicSystem.Models.ViewModels.PatientMedicalReportView", b =>
+            {
+                b.Property<string>("Diagnosis")
+                    .HasColumnType("nvarchar(max)");
+
+                b.Property<string>("DoctorId")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("nvarchar(16)");
+
+                b.Property<string>("DoctorName")
+                    .IsRequired()
+                    .HasColumnType("nvarchar(max)");
+
+                b.Property<string>("Dosage")
+                    .HasColumnType("nvarchar(max)");
+
+                b.Property<DateOnly?>("FollowUpDate")
+                    .HasColumnType("date");
+
+                b.Property<string>("Frequency")
+                    .HasColumnType("nvarchar(max)");
+
+                b.Property<string>("Instructions")
+                    .HasColumnType("nvarchar(max)");
+
+                b.Property<string>("MedicineName")
+                    .HasColumnType("nvarchar(max)");
+
+                b.Property<string>("PatientId")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("nvarchar(16)");
+
+                b.Property<int?>("Quantity")
+                    .HasColumnType("int");
+
+                b.Property<string>("Treatment")
+                    .HasColumnType("nvarchar(max)");
+
+                b.Property<DateTime>("VisitDate")
+                    .HasColumnType("datetime2");
+
+                b.Property<string>("VisitId")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("nvarchar(16)");
+
+                b.ToTable((string)null);
+
+                b.ToView("vw_PatientMedicalReport", (string)null);
             });
 
         modelBuilder.Entity("ClinicSystem.Models.ViewModels.PaymentReportView", b =>

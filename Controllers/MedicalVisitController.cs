@@ -86,23 +86,43 @@ namespace ClinicSystem.Controllers
 
 
         // =========================================================
-        // DOCTOR - CREATE FORM
+        // ADMIN - CREATE WALK-IN OR BOOKED VISIT RECORD
         // =========================================================
-        [Authorize(Roles = "Doctor")]
+        [Authorize(Roles = Roles.Admin)]
         [HttpGet]
         public IActionResult Create()
         {
-            TempData["Info"] = "Medical visit records are created automatically when an appointment is booked. Select an eligible record to fill it in.";
-            return RedirectToAction(nameof(MyRecords));
+            return View(new MedicalVisit());
         }
 
-        [Authorize(Roles = "Doctor")]
+        [Authorize(Roles = Roles.Admin)]
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult Create(MedicalVisitCreateViewModel model)
+        public async Task<IActionResult> Create(
+            [Bind("AppointmentId,PatientId,DoctorId,Symptoms,Diagnosis,Treatment,FollowUpDate,Notes")] MedicalVisit model)
         {
-            TempData["Info"] = "Medical visit records are created automatically when an appointment is booked. Select an eligible record to fill it in.";
-            return RedirectToAction(nameof(MyRecords));
+            if (string.IsNullOrWhiteSpace(model.AppointmentId))
+            {
+                if (string.IsNullOrWhiteSpace(model.PatientId))
+                    ModelState.AddModelError(nameof(model.PatientId), "Select a patient for this walk-in visit.");
+                if (string.IsNullOrWhiteSpace(model.DoctorId))
+                    ModelState.AddModelError(nameof(model.DoctorId), "Select a doctor for this walk-in visit.");
+            }
+
+            if (!ModelState.IsValid)
+            {
+                return View(model);
+            }
+
+            var result = await _medicalVisitService.CreateForAdminAsync(model, _currentUserService.UserId);
+            if (result.Record == null)
+            {
+                ModelState.AddModelError(string.Empty, result.Error ?? "Unable to create the medical visit record.");
+                return View(model);
+            }
+
+            TempData["Success"] = "Medical visit record created successfully.";
+            return RedirectToAction(nameof(Details), new { id = result.Record.VisitId });
         }
 
         [Authorize(Roles = "Doctor")]
@@ -135,7 +155,7 @@ namespace ClinicSystem.Controllers
                 Notes = record.Notes
             };
             await PopulateFillViewDataAsync(record, doctorId);
-            return View("Create", model);
+            return View("Fill", model);
         }
 
         [Authorize(Roles = "Doctor")]
@@ -197,7 +217,7 @@ namespace ClinicSystem.Controllers
             if (!ModelState.IsValid)
             {
                 await PopulateFillViewDataAsync(record, doctorId);
-                return View("Create", model);
+                return View("Fill", model);
             }
 
             var result = await _medicalVisitService.FillAsync(id, model, prescriptions, doctorId);
@@ -205,7 +225,7 @@ namespace ClinicSystem.Controllers
             {
                 ModelState.AddModelError("", result.Error ?? "Unable to save the medical visit record.");
                 await PopulateFillViewDataAsync(record, doctorId);
-                return View("Create", model);
+                return View("Fill", model);
             }
 
             TempData["Success"] = "Medical visit record saved successfully.";
@@ -215,6 +235,7 @@ namespace ClinicSystem.Controllers
         private async Task PopulateFillViewDataAsync(MedicalVisit record, string doctorId)
         {
             ViewBag.VisitId = record.VisitId;
+            ViewBag.PatientName = record.Patient?.User?.FullName ?? record.PatientId;
             ViewBag.AppointmentText = record.Appointment == null
                 ? record.AppointmentId ?? "Walk-in"
                 : $"{record.AppointmentId} - {record.Appointment.AppointmentDate:dd/MM/yyyy} {record.Appointment.StartTime:hh\\:mm}";
@@ -281,57 +302,207 @@ namespace ClinicSystem.Controllers
 
 
         // =========================================================
-        // ADMIN - EDIT
+        // ADMIN / DOCTOR - EDIT
         // =========================================================
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = "Admin,Doctor")]
         [HttpGet]
         public async Task<IActionResult> Edit(string id)
         {
-            var record =
-                await _medicalVisitService.GetByIdAsync(id);
-
+            var record = await _medicalVisitService.GetByIdAsync(id);
             if (record == null)
             {
                 return NotFound();
             }
 
-            return View(record);
+            if (!_currentUserService.IsInRole("Admin"))
+            {
+                var doctorId = await _currentUserService.GetDoctorIdAsync();
+                if (string.IsNullOrWhiteSpace(doctorId) || record.DoctorId != doctorId)
+                {
+                    return Forbid();
+                }
+            }
+
+            var model = ToEditViewModel(record);
+            await PopulateEditViewDataAsync(record, model);
+            return View(model);
         }
 
 
         // =========================================================
-        // ADMIN - SAVE EDIT
+        // ADMIN / DOCTOR - SAVE EDIT
         // =========================================================
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = "Admin,Doctor")]
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(
             string id,
-            MedicalVisit updatedRecord)
+            MedicalVisitEditViewModel updatedRecord)
         {
-            if (!ModelState.IsValid)
-            {
-                return View(updatedRecord);
-            }
-
-            var success =
-                await _medicalVisitService.UpdateAsync(
-                    id,
-                    updatedRecord);
-
-            if (!success)
+            var record = await _medicalVisitService.GetByIdAsync(id);
+            if (record == null)
             {
                 return NotFound();
             }
 
-            TempData["Success"] =
-                "Medical visit record updated successfully.";
+            if (!_currentUserService.IsInRole("Admin"))
+            {
+                var doctorId = await _currentUserService.GetDoctorIdAsync();
+                if (string.IsNullOrWhiteSpace(doctorId) || record.DoctorId != doctorId)
+                {
+                    return Forbid();
+                }
+            }
 
-            return RedirectToAction(
-                nameof(Details),
-                new { id });
+            updatedRecord.Prescriptions ??= new List<PrescriptionInputViewModel>();
+            var prescriptions = new List<Prescription>();
+            for (var index = 0; index < updatedRecord.Prescriptions.Count; index++)
+            {
+                var input = updatedRecord.Prescriptions[index];
+                var hasDetails = !string.IsNullOrWhiteSpace(input.Dosage) ||
+                    !string.IsNullOrWhiteSpace(input.Frequency) || input.DurationDays.HasValue ||
+                    input.Quantity.HasValue || !string.IsNullOrWhiteSpace(input.Instructions);
+
+                if (string.IsNullOrWhiteSpace(input.DrugId))
+                {
+                    if (hasDetails || !string.IsNullOrWhiteSpace(input.PrescriptionId))
+                    {
+                        ModelState.AddModelError($"Prescriptions[{index}].DrugId", "Select a medicine or remove this prescription.");
+                    }
+                    continue;
+                }
+
+                if (string.IsNullOrWhiteSpace(input.Dosage))
+                    ModelState.AddModelError($"Prescriptions[{index}].Dosage", "Enter the dosage.");
+                if (string.IsNullOrWhiteSpace(input.Frequency))
+                    ModelState.AddModelError($"Prescriptions[{index}].Frequency", "Enter how often the medicine should be taken.");
+                if (!input.Quantity.HasValue || input.Quantity < 1)
+                    ModelState.AddModelError($"Prescriptions[{index}].Quantity", "Enter a quantity greater than zero.");
+
+                prescriptions.Add(new Prescription
+                {
+                    PrescriptionId = input.PrescriptionId ?? "",
+                    DrugId = input.DrugId,
+                    Dosage = input.Dosage ?? "",
+                    Frequency = input.Frequency ?? "",
+                    DurationDays = input.DurationDays,
+                    Quantity = input.Quantity ?? 0,
+                    Instructions = input.Instructions
+                });
+            }
+
+            if (_currentUserService.IsInRole(Roles.Doctor))
+            {
+                if (string.IsNullOrWhiteSpace(updatedRecord.Symptoms))
+                    ModelState.AddModelError(nameof(updatedRecord.Symptoms), "Enter the patient's symptoms.");
+                if (string.IsNullOrWhiteSpace(updatedRecord.Diagnosis))
+                    ModelState.AddModelError(nameof(updatedRecord.Diagnosis), "Enter the diagnosis.");
+            }
+
+            if (!ModelState.IsValid)
+            {
+                CopyRecordDetails(record, updatedRecord);
+                await PopulateEditViewDataAsync(record, updatedRecord);
+                return View(updatedRecord);
+            }
+
+            var result = await _medicalVisitService.UpdateAsync(id, updatedRecord, prescriptions);
+            if (!result.Success)
+            {
+                ModelState.AddModelError(string.Empty, result.Error ?? "Unable to update the medical visit record.");
+                CopyRecordDetails(record, updatedRecord);
+                await PopulateEditViewDataAsync(record, updatedRecord);
+                return View(updatedRecord);
+            }
+
+            TempData["Success"] = "Medical visit record updated successfully.";
+            return RedirectToAction(nameof(Details), new { id });
         }
 
+        private static MedicalVisitEditViewModel ToEditViewModel(MedicalVisit record)
+        {
+            var model = new MedicalVisitEditViewModel
+            {
+                VisitId = record.VisitId,
+                AppointmentId = record.AppointmentId,
+                PatientId = record.PatientId,
+                DoctorId = record.DoctorId,
+                VisitDate = record.VisitDate,
+                Symptoms = record.Symptoms,
+                Diagnosis = record.Diagnosis,
+                Treatment = record.Treatment,
+                FollowUpDate = record.FollowUpDate,
+                Notes = record.Notes,
+                Patient = record.Patient,
+                Doctor = record.Doctor,
+                Appointment = record.Appointment,
+                Prescriptions = record.Prescriptions.Select(prescription => new PrescriptionInputViewModel
+                {
+                    PrescriptionId = prescription.PrescriptionId,
+                    DrugId = prescription.DrugId,
+                    Dosage = prescription.Dosage,
+                    Frequency = prescription.Frequency,
+                    DurationDays = prescription.DurationDays,
+                    Quantity = prescription.Quantity,
+                    Instructions = prescription.Instructions
+                }).ToList()
+            };
+            return model;
+        }
+
+        private static void CopyRecordDetails(MedicalVisit record, MedicalVisitEditViewModel model)
+        {
+            model.VisitId = record.VisitId;
+            model.PatientId = record.PatientId;
+            model.DoctorId = record.DoctorId;
+            model.VisitDate = record.VisitDate;
+            model.Patient = record.Patient;
+            model.Doctor = record.Doctor;
+            model.Appointment = record.Appointment;
+        }
+
+        private async Task PopulateEditViewDataAsync(MedicalVisit record, MedicalVisitEditViewModel model)
+        {
+            ViewBag.Drugs = (await _medicalVisitService.GetDrugsForPrescriptionEditAsync())
+                .Select(drug => new SelectListItem
+                {
+                    Value = drug.DrugID,
+                    Text = $"{drug.DrugName} ({drug.DrugID}) - Stock: {drug.StockQuantity}{(drug.IsActive ? "" : " - Inactive") }"
+                })
+                .ToList();
+            ViewBag.LockedPrescriptionIds = await _medicalVisitService.GetPrescriptionIdsReferencedByInvoicesAsync(record.VisitId);
+        }
+
+
+        // =========================================================
+        // ADMIN - BULK SOFT DELETE
+        // =========================================================
+        [Authorize(Roles = Roles.Admin)]
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> DeleteSelected(List<string> ids)
+        {
+            var selectedIds = ids?
+                .Where(id => !string.IsNullOrWhiteSpace(id))
+                .Distinct(StringComparer.Ordinal)
+                .ToList() ?? new List<string>();
+
+            if (selectedIds.Count == 0)
+            {
+                TempData["Error"] = "Select at least one medical visit record to delete.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            var result = await _medicalVisitService.DeleteManyAsync(selectedIds);
+            if (!result.Success)
+            {
+                TempData["Error"] = "One or more selected medical visit records could not be found. No records were deleted.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            TempData["Success"] = $"Deleted {result.DeletedCount} medical visit record(s).";
+            return RedirectToAction(nameof(Index));
+        }
 
         // =========================================================
         // ADMIN - DELETE CONFIRMATION

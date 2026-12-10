@@ -274,6 +274,8 @@ public class ClinicDbContext : DbContext
             e.HasOne(v => v.Patient).WithMany().HasForeignKey(v => v.PatientId);
             e.HasOne(v => v.Doctor).WithMany().HasForeignKey(v => v.DoctorId);
             e.HasOne<User>().WithMany().HasForeignKey(v => v.CreatedByUserId);
+            e.Property(v => v.Symptoms).IsRequired(false);
+            e.Property(v => v.Diagnosis).IsRequired(false);
             e.Property(v => v.VisitDate).HasDefaultValueSql(UtcNowSql);
         });
 

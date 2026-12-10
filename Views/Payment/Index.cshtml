@@ -2,6 +2,7 @@
 
 @{
     ViewData["Title"] = "Payment Management";
+    var invoiceOptions = ViewBag.InvoiceOptions as List<ClinicSystem.Models.ViewModels.PaymentVM.PaymentInvoiceOptionViewModel> ?? new();
 }
 
 <div class="container">
@@ -15,6 +16,10 @@
                class="btn btn-warning">
                 Cancellation Requests
             </a>
+
+            <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#recordPaymentModal">
+                <i class="bi bi-plus-circle" aria-hidden="true"></i> Record payment
+            </button>
 
             <a asp-action="Summary"
                class="btn btn-info">
@@ -116,6 +121,65 @@
 
     </div>
 
+    <div class="modal fade" id="recordPaymentModal" tabindex="-1" aria-labelledby="recordPaymentModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <div>
+                        <h2 class="modal-title fs-5" id="recordPaymentModalLabel">Record a payment</h2>
+                        <p class="text-muted small mb-0">Add a payment received by the clinic to an outstanding invoice.</p>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                @if (invoiceOptions.Count == 0)
+                {
+                    <div class="modal-body">
+                        <p class="admin-record-payment-empty">There are no outstanding invoices available for payment.</p>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    </div>
+                }
+                else
+                {
+                    <form asp-action="RecordPayment" method="post">
+                        @Html.AntiForgeryToken()
+                        <div class="modal-body d-grid gap-3">
+                            <div>
+                                <label for="record-invoice" class="form-label">Invoice and patient</label>
+                                <select id="record-invoice" name="invoiceId" class="form-select" required>
+                                    <option value="">Select an outstanding invoice</option>
+                                    @foreach (var invoice in invoiceOptions)
+                                    {
+                                        var due = invoice.TotalAmount - invoice.PaidAmount;
+                                        <option value="@invoice.InvoiceId">@invoice.InvoiceNo — @invoice.PatientName (RM @due.ToString("N2") due)</option>
+                                    }
+                                </select>
+                            </div>
+                            <div>
+                                <label for="record-payment-method" class="form-label">Payment method</label>
+                                <select id="record-payment-method" name="paymentMethod" class="form-select" required>
+                                    <option value="">Select method</option>
+                                    @foreach (var method in PaymentStatus.Methods)
+                                    {
+                                        <option value="@method">@method</option>
+                                    }
+                                </select>
+                            </div>
+                            <div>
+                                <label for="record-payment-amount" class="form-label">Amount (RM)</label>
+                                <input id="record-payment-amount" name="amount" type="number" min="0.01" step="0.01" class="form-control" placeholder="0.00" required />
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                            <button type="submit" class="btn btn-primary"><i class="bi bi-check2-circle" aria-hidden="true"></i> Record payment</button>
+                        </div>
+                    </form>
+                }
+            </div>
+        </div>
+    </div>
 
     <!-- Payment Records -->
 
@@ -171,33 +235,48 @@
                             @payment.PaymentMethod
                         </td>
 
-                        <td>
-
-                            @if (payment.Status == "Successful")
-                            {
-                                <span class="badge bg-success">
-                                    Paid
-                                </span>
-                            }
-                            else if (payment.Status == "Pending")
-                            {
-                                <span class="badge bg-warning text-dark">
-                                    Pending
-                                </span>
-                            }
-                            else if (payment.Status == "Failed")
-                            {
-                                <span class="badge bg-danger">
-                                    Failed
-                                </span>
-                            }
-                            else
-                            {
-                                <span class="badge bg-secondary">
-                                    @payment.Status
-                                </span>
-                            }
-
+                        <td class="admin-payment-status-cell">
+                            <div class="admin-payment-status">
+                                <span class="status-badge status-@payment.Status.ToLowerInvariant()">@(payment.Status == PaymentStatus.Successful ? "Paid" : payment.Status)</span>
+                                <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#editPaymentStatus-@payment.PaymentId">
+                                    <i class="bi bi-pencil" aria-hidden="true"></i> Edit
+                                </button>
+                            </div>
+                            <div class="modal fade" id="editPaymentStatus-@payment.PaymentId" tabindex="-1" aria-labelledby="editPaymentStatusLabel-@payment.PaymentId" aria-hidden="true">
+                                <div class="modal-dialog modal-dialog-centered modal-sm">
+                                    <div class="modal-content">
+                                        <form asp-action="UpdatePayment" method="post">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@payment.PaymentId" />
+                                            <div class="modal-header">
+                                                <h2 class="modal-title fs-5" id="editPaymentStatusLabel-@payment.PaymentId">Edit payment status</h2>
+                                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                            </div>
+                                            <div class="modal-body">
+                                                <p class="text-muted small">Payment @payment.PaymentId</p>
+                                                <label class="form-label" for="payment-status-@payment.PaymentId">Status</label>
+                                                <select id="payment-status-@payment.PaymentId" name="status" class="form-select" required>
+                                                    @foreach (var paymentStatus in PaymentStatus.All)
+                                                    {
+                                                        if (payment.Status == paymentStatus)
+                                                        {
+                                                            <option value="@paymentStatus" selected>@(paymentStatus == PaymentStatus.Successful ? "Paid" : paymentStatus)</option>
+                                                        }
+                                                        else
+                                                        {
+                                                            <option value="@paymentStatus">@(paymentStatus == PaymentStatus.Successful ? "Paid" : paymentStatus)</option>
+                                                        }
+                                                    }
+                                                </select>
+                                            </div>
+                                            <div class="modal-footer">
+                                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                                                <button type="submit" class="btn btn-primary"><i class="bi bi-check2" aria-hidden="true"></i> Save status</button>
+                                            </div>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
                         </td>
 
                         <td>

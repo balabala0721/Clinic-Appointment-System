@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage;
+using ClinicSystem.Services;
 
 QuestPDF.Settings.License = QuestPDF.Infrastructure.LicenseType.Community;
 var builder = WebApplication.CreateBuilder(args);
@@ -15,6 +16,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllersWithViews();
 builder.Services.AddScoped<DrugInventoryPdfService>();
 builder.Services.AddScoped<ReportPdfService>();
+builder.Services.AddScoped<PaymentReceiptPdfService>();
 builder.Services.AddHttpContextAccessor();
 
 // ---- Database (one shared DbContext for the whole team)
@@ -38,6 +40,8 @@ builder.Services.AddScoped<ScheduleService>();
 
 // ---- Medical Visit Record service
 builder.Services.AddScoped<MedicalVisitService>();
+builder.Services.AddHttpClient<IPaymentReceiptEmailSender, PaymentReceiptEmailSender>(client =>
+    client.BaseAddress = new Uri("https://api.brevo.com/v3/"));
 
 // ---- AI services
 builder.Services.Configure<GeminiOptions>(builder.Configuration.GetSection("Gemini"));
@@ -59,6 +63,8 @@ builder.Services.AddRateLimiter(o =>
                 QueueLimit = 0
             }));
 });
+
+builder.Services.AddScoped<PaymentReceiptPdfService>();
 
 var app = builder.Build();
 if (!app.Environment.IsDevelopment())
