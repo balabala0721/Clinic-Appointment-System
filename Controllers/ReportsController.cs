@@ -784,19 +784,6 @@ public class ReportsController : Controller
                     rows.Add(new[] { d.DrugId, d.DrugName, d.DrugCategory.ToString(), d.MedicalUses, $"RM {d.UnitPrice:N2}", d.StockQuantity.ToString(), d.MinStockLevel.ToString(), d.StockStatus.ToString(), d.AddedDate.ToString("dd/MM/yyyy") });
                 break;
             }
-            case ReportType.ConsultationReport:
-            {
-                var query = db.MedicalVisits.AsNoTracking()
-                    .Include(v => v.Patient).ThenInclude(p => p!.User)
-                    .Include(v => v.Doctor).ThenInclude(d => d!.User)
-                    .Where(v => v.VisitDate >= start && v.VisitDate < endExclusive && !v.IsDeleted);
-                if (patientId != null) query = query.Where(v => v.PatientId == patientId);
-                if (doctorId != null) query = query.Where(v => v.DoctorId == doctorId);
-                rows.Add(new[] { "Visit ID", "Visit Date", "Patient", "Doctor", "Symptoms", "Diagnosis", "Treatment", "Notes" });
-                foreach (var v in query.OrderBy(v => v.VisitDate))
-                    rows.Add(new[] { v.VisitId.ToString(), v.VisitDate.ToString("dd/MM/yyyy HH:mm"), v.Patient?.User?.FullName ?? "", v.Doctor?.User?.FullName ?? "", v.Symptoms ?? "", v.Diagnosis ?? "", v.Treatment ?? "", v.Notes ?? "" });
-                break;
-            }
             case ReportType.PrescriptionReport:
             {
                 var query = db.Prescriptions.AsNoTracking()

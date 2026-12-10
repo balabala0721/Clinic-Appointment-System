@@ -15,7 +15,6 @@ public static class ReportInfo
     public static string Description(ReportType type) => type switch
     {
         ReportType.AppointmentReport => "Appointments in the period, with patient, doctor and status.",
-        ReportType.ConsultationReport => "Visits in the period: symptoms, diagnosis, treatment and notes.",
         ReportType.PrescriptionReport => "Medicines prescribed in the period, with dose and instructions.",
         ReportType.AppointmentSummaryReport => "How many appointments there were of each status.",
         ReportType.DrugInventoryReport => "Drugs added in the period, with price, stock and stock level.",
@@ -25,7 +24,6 @@ public static class ReportInfo
     public static string Icon(ReportType type) => type switch
     {
         ReportType.AppointmentReport => "bi-calendar-check",
-        ReportType.ConsultationReport => "bi-chat-square-text",
         ReportType.PrescriptionReport => "bi-capsule",
         ReportType.AppointmentSummaryReport => "bi-bar-chart",
         ReportType.DrugInventoryReport => "bi-box-seam",
