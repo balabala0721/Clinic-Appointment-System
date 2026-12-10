@@ -5,6 +5,7 @@
 
 @{
     ViewData["Title"] = "Edit " + Model.FullName;
+    var hasQualificationError = ViewData.ModelState["Qualifications"]?.Errors.Count > 0;
     var qualifications = Model?.Qualifications?.Where(q => !string.IsNullOrWhiteSpace(q)).ToList() ?? new();
     if (qualifications.Count == 0)
     {
@@ -159,14 +160,13 @@
                     @foreach (var q in qualifications)
                     {
                         <div class="repeat-row">
-                            <input type="text" name="Qualifications" value="@q" class="form-control" placeholder="e.g. MBBS (Malaya)" />
+                            <input type="text" name="Qualifications" value="@q" class="form-control @(hasQualificationError && string.IsNullOrWhiteSpace(q) ? "is-invalid" : "")" placeholder="e.g. MBBS (Malaya)" />
                             <button type="button" class="btn btn-secondary btn-icon" data-repeat-remove><i class="bi bi-x-lg"></i></button>
                         </div>
                     }
                 </div>
-                <div class="inline-msg is-error" data-repeat-msg></div>
+                <div class="inline-msg is-error" data-repeat-msg>@ViewData.ModelState["Qualifications"]?.Errors.FirstOrDefault()?.ErrorMessage</div>
                 <button type="button" class="btn btn-link btn-sm px-0" data-repeat-add><i class="bi bi-plus-lg"></i> Add another qualification</button>
-                <span asp-validation-for="Qualifications" class="small d-block"></span>
             </div>
 
             <div class="col-sm-6">

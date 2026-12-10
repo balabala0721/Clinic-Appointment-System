@@ -108,9 +108,22 @@ namespace ClinicSystem.Controllers.Admin
             }
 
             // A doctor must belong to an existing specialisation (database foreign key)
-            if (vm.Role == Role.Doctor && (string.IsNullOrWhiteSpace(vm.SpecialisationId) || !await context.Specialisations.AnyAsync(s => s.SpecialisationId == vm.SpecialisationId)))
+            if (vm.Role == Role.Doctor)
             {
-                ModelState.AddModelError("SpecialisationId", "Choose the doctor's specialisation.");
+                if (string.IsNullOrWhiteSpace(vm.SpecialisationId) || !await context.Specialisations.AnyAsync(s => s.SpecialisationId == vm.SpecialisationId))
+                {
+                    ModelState.AddModelError("SpecialisationId", "Choose the doctor's specialisation.");
+                }
+
+                vm.Qualifications = (vm.Qualifications ?? new())
+                    .Where(q => !string.IsNullOrWhiteSpace(q))
+                    .Select(q => q.Trim())
+                    .ToList();
+
+                if (vm.Qualifications.Count == 0)
+                {
+                    ModelState.AddModelError("Qualifications", "Qualifications is required and at least one qualification.");
+                }
             }
 
             // If role != patient, remove validation of patient
@@ -393,6 +406,19 @@ namespace ClinicSystem.Controllers.Admin
                 || !await context.Specialisations.AnyAsync(s => s.SpecialisationId == vm.SpecialisationId))
             {
                 ModelState.AddModelError("SpecialisationId", "Choose a valid specialisation.");
+            }
+
+            if (vm.Role == Role.Doctor)
+            {
+                vm.Qualifications = (vm.Qualifications ?? new())
+                    .Where(q => !string.IsNullOrWhiteSpace(q))
+                    .Select(q => q.Trim())
+                    .ToList();
+
+                if (vm.Qualifications.Count == 0)
+                {
+                    ModelState.AddModelError("Qualifications", "Qualifications is required and at least one qualification.");
+                }
             }
 
             //// Patient Inforamtion Validation ////
