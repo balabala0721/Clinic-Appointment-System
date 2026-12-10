@@ -202,10 +202,22 @@ namespace ClinicSystem.Controllers.Account
                 ModelState.Remove("YearsOfExperience");
                 ModelState.Remove("ConsultationFee");
             }
-            else if (string.IsNullOrWhiteSpace(vm.SpecialisationId)
-                || !await context.Specialisations.AnyAsync(s => s.SpecialisationId == vm.SpecialisationId))
+            else if (string.IsNullOrWhiteSpace(vm.SpecialisationId) || !await context.Specialisations.AnyAsync(s => s.SpecialisationId == vm.SpecialisationId))
             {
                 ModelState.AddModelError("SpecialisationId", "Choose a valid specialisation.");
+            }
+
+            if (user.Role == Role.Doctor)
+            {
+                vm.Qualifications = (vm.Qualifications ?? new())
+                    .Where(q => !string.IsNullOrWhiteSpace(q))
+                    .Select(q => q.Trim())
+                    .ToList();
+
+                if (vm.Qualifications.Count == 0)
+                {
+                    ModelState.AddModelError("Qualifications", "Qualifications is required and at least one qualification.");
+                }
             }
 
             //// Patient Inforamtion Validation ////

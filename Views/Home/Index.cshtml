@@ -1,0 +1,86 @@
+@{
+    ViewData["Title"] = "Welcome";
+}
+
+<header class="landing-nav">
+    <a class="brand" asp-controller="Home" asp-action="Index" aria-label="@ClinicInfo.Name home">
+        <span class="brand-mark" aria-hidden="true"><i class="bi bi-heart-pulse"></i></span>@ClinicInfo.Name
+    </a>
+    <nav class="landing-nav-actions" aria-label="Account">
+        <a class="landing-login" asp-controller="Account" asp-action="Login">Log in</a>
+        <a class="btn btn-primary" asp-controller="Account" asp-action="Register">Create an account</a>
+    </nav>
+</header>
+
+<div class="landing-content-inner">
+    <section class="landing-hero" aria-labelledby="landing-title">
+        <div class="landing-hero-copy">
+            <span class="landing-eyebrow"><i class="bi bi-heart-pulse" aria-hidden="true"></i> Your health, our priority</span>
+            <h1 id="landing-title">Thoughtful care, made easier.</h1>
+            <p class="landing-lead">From finding the right doctor to keeping track of your appointments, take the next step in your care with @ClinicInfo.Name.</p>
+            <div class="landing-hero-actions">
+                <a class="btn btn-primary btn-lg" asp-controller="Account" asp-action="Register">
+                    Get started <i class="bi bi-arrow-right" aria-hidden="true"></i>
+                </a>
+                <a class="btn btn-outline-secondary btn-lg" asp-controller="Account" asp-action="Login">Log in to your account</a>
+            </div>
+            <p class="landing-reassurance"><i class="bi bi-shield-check" aria-hidden="true"></i> A simple place to manage your clinic visits</p>
+        </div>
+
+        <div class="landing-hero-art" aria-hidden="true">
+            <div class="landing-art-orbit landing-art-orbit-one"></div>
+            <div class="landing-art-orbit landing-art-orbit-two"></div>
+            <div class="landing-art-icon"><i class="bi bi-heart-pulse-fill"></i></div>
+            <div class="landing-note landing-note-top">
+                <span class="landing-note-icon"><i class="bi bi-calendar2-check"></i></span>
+                <span><strong>Care, in one place</strong><small>Appointments and records</small></span>
+            </div>
+            <div class="landing-note landing-note-bottom">
+                <span class="landing-note-icon"><i class="bi bi-person-check"></i></span>
+                <span><strong>Find your doctor</strong><small>Explore our care team</small></span>
+            </div>
+        </div>
+    </section>
+
+    <section class="landing-benefits" aria-labelledby="benefits-title">
+        <div class="landing-section-heading">
+            <span class="landing-eyebrow">Care that works for you</span>
+            <h2 id="benefits-title">A little more ease at every step</h2>
+            <p>Get started online, then keep the details of your care close at hand.</p>
+        </div>
+        <div class="landing-benefit-grid">
+            <article class="landing-benefit-card">
+                <span class="landing-benefit-icon"><i class="bi bi-calendar2-plus" aria-hidden="true"></i></span>
+                <h3>Appointments made simple</h3>
+                <p>Book a visit and keep up with your upcoming appointments from your account.</p>
+            </article>
+            <article class="landing-benefit-card">
+                <span class="landing-benefit-icon"><i class="bi bi-people" aria-hidden="true"></i></span>
+                <h3>Meet our doctors</h3>
+                <p>Explore our care team and find a doctor who can help with your needs.</p>
+            </article>
+            <article class="landing-benefit-card">
+                <span class="landing-benefit-icon"><i class="bi bi-journal-medical" aria-hidden="true"></i></span>
+                <h3>Your care, together</h3>
+                <p>Access your medical visit records and reports in one convenient place.</p>
+            </article>
+        </div>
+    </section>
+
+    <section class="landing-contact" aria-labelledby="contact-title">
+        <div>
+            <span class="landing-eyebrow">We're here to help</span>
+            <h2 id="contact-title">Visit @ClinicInfo.Name</h2>
+            <p><i class="bi bi-geo-alt" aria-hidden="true"></i> @ClinicInfo.Address</p>
+        </div>
+        <div class="landing-contact-details">
+            <p><i class="bi bi-clock" aria-hidden="true"></i> <span><strong>Opening hours</strong><br />@ClinicInfo.OpeningHours</span></p>
+            <p><i class="bi bi-telephone" aria-hidden="true"></i> <span><strong>Call us</strong><br /><a href="tel:@(ClinicInfo.Phone.Replace(" ", ""))">@ClinicInfo.Phone</a></span></p>
+        </div>
+    </section>
+</div>
+
+<footer class="landing-footer">
+    <span>© @DateTime.Now.Year @ClinicInfo.Name</span>
+    <a asp-controller="Account" asp-action="Login">Already have an account? Log in</a>
+</footer>

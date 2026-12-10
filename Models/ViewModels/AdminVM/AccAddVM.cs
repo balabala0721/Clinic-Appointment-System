@@ -88,6 +88,7 @@ namespace ClinicSystem.Models.ViewModels.AdminVM
 
         // Doctors
         [Display(Name = "Specialisation*")]
+        [Required(ErrorMessage = "Specialisation is required.")]
         public string? SpecialisationId { get; set; }
 
         [Display(Name = "Qualifications*")]

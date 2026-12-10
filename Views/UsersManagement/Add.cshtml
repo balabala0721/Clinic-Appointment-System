@@ -4,6 +4,7 @@
 @inject ClinicSystem.Data.ClinicDbContext Db
 @{
     ViewData["Title"] = "Add user";
+    var hasQualificationError = ViewData.ModelState["Qualifications"]?.Errors.Count > 0;
     var qualifications = Model?.Qualifications?.Where(q => !string.IsNullOrWhiteSpace(q)).ToList() ?? new();
     if (qualifications.Count == 0) 
     {
@@ -34,7 +35,7 @@
             @foreach (var (value, icon, title, text) in roleCards)
             {
                 <label class="choice">
-                    <input type="radio" name="Role" value="@value" checked="@(@Model?.Role == value)" />
+                    <input type="radio" name="Role" value="@value" checked="@(Model is null ? value == Role.Patient : Model.Role == value)" />
                     <i class="bi @icon fs-4 text-muted" aria-hidden="true"></i>
                     <span class="min-w-0">
                         <span class="choice-title d-block">@title</span>
@@ -181,7 +182,7 @@
         <p class="form-section-hint">Patients see these when they choose a doctor.</p>
         <div class="row g-3">
             <div class="col-md-12">
-                <label asp-for="SpecialisationId" class="form-label">Specialisation</label>
+                <label asp-for="SpecialisationId" class="form-label"></label>
                 <select asp-for="SpecialisationId" class="form-select">
                     <option value="">--- Choose Specialisation ---</option>
                     @foreach (var s in specialisations) 
@@ -193,19 +194,18 @@
             </div>
 
             <div class="col-12">
-                <span class="form-label d-block" id="qual-label">Qualifications</span>
+                <span class="form-label d-block" id="qual-label"></span>Qualifications*
                 <div data-repeat-list role="group" aria-labelledby="qual-label">
                     @foreach (var q in qualifications)
                     {
                         <div class="repeat-row">
-                            <input type="text" name="Qualifications" value="@q" class="form-control" placeholder="e.g. MBBS (Malaya)" />
+                            <input type="text" name="Qualifications" value="@q" class="form-control @(hasQualificationError && string.IsNullOrWhiteSpace(q) ? "is-invalid" : "")" placeholder="e.g. MBBS (Malaya)" />
                             <button type="button" class="btn btn-secondary btn-icon" data-repeat-remove><i class="bi bi-x-lg" aria-hidden="true"></i></button>
                         </div>
                     }
                 </div>
-                <div class="inline-msg is-error" data-repeat-msg aria-live="polite"></div>
+                <div class="inline-msg is-error" data-repeat-msg aria-live="polite">@ViewData.ModelState["Qualifications"]?.Errors.FirstOrDefault()?.ErrorMessage</div>
                 <button type="button" class="btn btn-link btn-sm px-0" data-repeat-add><i class="bi bi-plus-lg" aria-hidden="true"></i> Add another qualification</button>
-                <span asp-validation-for="Qualifications" class="small d-block"></span>
             </div>
 
             <div class="col-sm-6">
