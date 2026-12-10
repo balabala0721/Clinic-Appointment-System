@@ -35,7 +35,7 @@
             @foreach (var (value, icon, title, text) in roleCards)
             {
                 <label class="choice">
-                    <input type="radio" name="Role" value="@value" checked="@(@Model?.Role == value)" />
+                    <input type="radio" name="Role" value="@value" checked="@(Model is null ? value == Role.Patient : Model.Role == value)" />
                     <i class="bi @icon fs-4 text-muted" aria-hidden="true"></i>
                     <span class="min-w-0">
                         <span class="choice-title d-block">@title</span>
