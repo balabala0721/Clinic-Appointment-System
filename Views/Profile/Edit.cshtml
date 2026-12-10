@@ -4,6 +4,7 @@
 @inject ClinicSystem.Data.ClinicDbContext Db
 @{
     ViewData["Title"] = "Edit Profile";
+    var hasQualificationError = ViewData.ModelState["Qualifications"]?.Errors.Count > 0;
     var specialisations = await Db.Specialisations.AsNoTracking().OrderBy(s => s.Name).ToListAsync();
 }
 
@@ -210,7 +211,7 @@
                                     foreach (var qualification in Model.Qualifications)
                                     {
                                         <div class="repeat-row qualification-row mb-2 d-flex gap-2 align-items-center">
-                                            <input type="text" name="Qualifications" value="@qualification" class="form-control qualification-input" required />
+                                            <input type="text" name="Qualifications" value="@qualification" class="form-control qualification-input @(hasQualificationError && string.IsNullOrWhiteSpace(qualification) ? "is-invalid" : "")" />
                                             <button class="btn-close" type="button" data-repeat-remove aria-label="Remove qualification"></button>
                                         </div>
                                     }
@@ -218,13 +219,12 @@
                                 else
                                 {
                                     <div class="repeat-row qualification-row mb-2 d-flex gap-2 align-items-center">
-                                        <input type="text" name="Qualifications" class="form-control qualification-input" required />
+                                        <input type="text" name="Qualifications" class="form-control qualification-input @(hasQualificationError ? "is-invalid" : "")" />
                                         <button class="btn-close" type="button" data-repeat-remove aria-label="Remove qualification"></button>
                                     </div>
                                 }
                             </div>
-                            <div class="inline-msg is-error" data-repeat-msg aria-live="polite"></div>
-                            <span asp-validation-for="Qualifications" class="fst-italic"></span>
+                            <div class="inline-msg is-error" data-repeat-msg aria-live="polite">@ViewData.ModelState["Qualifications"]?.Errors.FirstOrDefault()?.ErrorMessage</div>
                             <div class="col-md-2">
                                 <button id="add-qua-btn" type="button" data-repeat-add class="btn btn-outline-primary btn-sm mt-1 px-3 text-nowrap">+ Add another</button>
                             </div>
