@@ -36,7 +36,7 @@ public static class AppNav
             new("Find the right doctor", "bi-search", "DoctorRecommendation", "Index"),
             new("Medical records", "bi-journal-medical", "MedicalVisit", "MyRecords", new[] { "MyRecords", "Details" }),
             new("My reports", "bi-file-earmark-text", "Reports", "Index"),
-            new("Bills & payments", "bi-receipt", "Payment", "MyInvoices", new[] { "MyInvoices", "Checkout", "MyPayments", "PaymentDetails", "RequestCancellation" }),
+            new("My payment history", "bi-receipt", "Payment", "MyPayments", new[] { "MyPayments", "MyInvoices", "Checkout", "PaymentDetails", "RequestCancellation" }, CountKey: "newBills"),
             new("My profile", "bi-person", "Profile", "Index"),
         },
         Roles.Doctor => new NavItem[]
@@ -44,7 +44,7 @@ public static class AppNav
             new("Today", "bi-house", "Dashboard", "Index"),
             new("Appointments", "bi-list-check", "Appointments", "Doctor", new[] { "Doctor" }),
             new("Schedule & leave", "bi-calendar-week", "DoctorSchedules", "Mine", new[] { "Mine" }),
-            new("Medical records", "bi-journal-medical", "MedicalVisit", "MyRecords", new[] { "MyRecords", "Details" }),
+            new("Medical records", "bi-journal-medical", "MedicalVisit", "MyRecords", new[] { "MyRecords", "Details" }, CountKey: "newMedicalRecords"),
             new("Drugs", "bi-capsule", "Drugs", "Index"),
             new("Reports", "bi-file-earmark-text", "Reports", "Index"),
         },

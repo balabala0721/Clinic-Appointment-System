@@ -7,6 +7,7 @@
     var isPatient = User.IsInRole(Roles.Patient);
     ViewData["Title"] = isPatient ? "My medical records" : "Medical records";
     var records = (Model ?? new()).OrderByDescending(r => r.VisitDate).ToList();
+    var newRecords = isDoctor ? records.Where(r => r.UpdatedAt == null).ToList() : new();
     const string rows = "#records-table tbody tr";
 }
 
@@ -22,10 +23,36 @@
     @if (isAdmin)
     {
         <div class="page-actions">
+            @if (records.Count > 0)
+            {
+                <form asp-action="DeleteSelected" method="post" id="records-form"></form>
+                <button type="submit" form="records-form" class="btn btn-outline-danger" data-record-delete disabled
+                        data-confirm="The selected medical visit records will be removed from view. This action cannot be undone."
+                        data-confirm-title="Delete selected medical records?" data-confirm-ok="Delete records">
+                    <i class="bi bi-trash" aria-hidden="true"></i> Delete selected <span data-record-count>(0)</span>
+                </button>
+            }
             <a asp-action="Create" class="btn btn-primary"><i class="bi bi-plus-lg" aria-hidden="true"></i> Add visit record</a>
         </div>
     }
 </div>
+
+@if (newRecords.Count > 0)
+{
+    <section class="alert alert-info" role="status" aria-labelledby="new-records-title">
+        <h2 class="h5" id="new-records-title"><i class="bi bi-bell" aria-hidden="true"></i> New medical records (@newRecords.Count)</h2>
+        <p>These appointment records are waiting for you to review and complete.</p>
+        <ul class="list-unstyled mb-0">
+            @foreach (var record in newRecords)
+            {
+                <li class="d-flex flex-wrap align-items-center justify-content-between gap-2 py-1">
+                    <span>@(record.Patient?.User?.FullName ?? record.PatientId) · @Ui.Date(ClinicClock.FromUtc(record.VisitDate))</span>
+                    <a asp-action="Details" asp-route-id="@record.VisitId" class="btn btn-secondary btn-sm">Open record</a>
+                </li>
+            }
+        </ul>
+    </section>
+}
 
 @if (records.Count == 0)
 {
@@ -66,6 +93,10 @@ else
         <table class="table table-stack" id="records-table">
             <thead>
                 <tr>
+                    @if (isAdmin)
+                    {
+                        <th scope="col" class="selection-cell"><input type="checkbox" class="form-check-input" data-record-select-all aria-label="Select all medical visit records" /></th>
+                    }
                     <th scope="col">Visit date</th>
                     @if (!isPatient) { <th scope="col">Patient</th> }
                     @if (!isDoctor) { <th scope="col">Doctor</th> }
@@ -78,6 +109,10 @@ else
                 @foreach (var r in records)
                 {
                     <tr>
+                        @if (isAdmin)
+                        {
+                            <td class="selection-cell"><input type="checkbox" class="form-check-input" name="ids" value="@r.VisitId" form="records-form" data-record-select aria-label="Select visit record @r.VisitId" /></td>
+                        }
                         <td data-label="Visit date"><strong>@Ui.Date(ClinicClock.FromUtc(r.VisitDate))</strong><span class="cell-sub">@Ui.Time(ClinicClock.FromUtc(r.VisitDate))</span></td>
                         @if (!isPatient)
                         {
@@ -100,4 +135,34 @@ else
             <div class="empty-title">No records match your search</div>
         </div>
     </div>
+}
+
+@section Scripts {
+    @if (isAdmin && records.Count > 0)
+    {
+        <script>
+            (function () {
+                const form = document.getElementById('records-form');
+                const boxes = Array.from(document.querySelectorAll('[data-record-select]'));
+                const selectAll = document.querySelector('[data-record-select-all]');
+                const deleteButton = document.querySelector('[data-record-delete]');
+                const count = document.querySelector('[data-record-count]');
+                if (!form || boxes.length === 0 || !selectAll || !deleteButton || !count) return;
+
+                function updateSelection() {
+                    const selected = boxes.filter(box => box.checked).length;
+                    deleteButton.disabled = selected === 0;
+                    count.textContent = '(' + selected + ')';
+                    selectAll.checked = selected === boxes.length;
+                    selectAll.indeterminate = selected > 0 && selected < boxes.length;
+                }
+
+                selectAll.addEventListener('change', function () {
+                    boxes.forEach(box => box.checked = selectAll.checked);
+                    updateSelection();
+                });
+                boxes.forEach(box => box.addEventListener('change', updateSelection));
+            })();
+        </script>
+    }
 }

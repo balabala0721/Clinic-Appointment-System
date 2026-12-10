@@ -27,6 +27,20 @@ public class AppointmentService
         if (slot == null)
             return ServiceResult<Appointment>.Fail("That time slot is not available. Please choose another.");
 
+        var consultationFee = await _db.Doctors
+            .Where(doctor => doctor.DoctorId == doctorId)
+            .Select(doctor => (decimal?)doctor.ConsultationFee)
+            .SingleOrDefaultAsync();
+        if (!consultationFee.HasValue)
+            return ServiceResult<Appointment>.Fail("The selected doctor could not be found.");
+
+        var patientUserId = await _db.Patients
+            .Where(patient => patient.PatientId == patientId)
+            .Select(patient => patient.UserId)
+            .SingleOrDefaultAsync();
+        if (patientUserId == null)
+            return ServiceResult<Appointment>.Fail("Patient profile not found.");
+
         var activeCount = await _db.Appointments.CountAsync(a =>
             a.PatientId == patientId &&
             AppointmentStatus.Changeable.Contains(a.Status) &&
@@ -56,11 +70,13 @@ public class AppointmentService
         if (!await TrySaveAsync())
             return ServiceResult<Appointment>.Fail("Sorry, someone just booked that slot. Please choose another.");
 
-        AddMedicalVisitForAppointment(appointment, bookedByUserId);
+        var visit = AddMedicalVisitForAppointment(appointment, bookedByUserId);
+        AddConsultationInvoice(appointment, visit, consultationFee.Value);
+        AddNewBillNotification(patientUserId, appointment.AppointmentId);
         await _db.SaveChangesAsync();
         await tx.CommitAsync();
 
-        return ServiceResult<Appointment>.Ok(appointment, "Appointment booked.");
+        return ServiceResult<Appointment>.Ok(appointment, "Appointment booked. A new bill is ready in My Payment History.");
     }
 
     /// <summary>
@@ -81,11 +97,26 @@ public class AppointmentService
         if (await PatientHasClashAsync(old.PatientId, newDate, slot.Start, slot.End, ignoreAppointmentId: old.AppointmentId))
             return ServiceResult<Appointment>.Fail("You already have another appointment at that time.");
 
+        var consultationFee = await _db.Doctors
+            .Where(doctor => doctor.DoctorId == old.DoctorId)
+            .Select(doctor => (decimal?)doctor.ConsultationFee)
+            .SingleOrDefaultAsync();
+        if (!consultationFee.HasValue)
+            return ServiceResult<Appointment>.Fail("The doctor for this appointment could not be found.");
+
+        var patientUserId = await _db.Patients
+            .Where(patient => patient.PatientId == old.PatientId)
+            .Select(patient => patient.UserId)
+            .SingleOrDefaultAsync();
+        if (patientUserId == null)
+            return ServiceResult<Appointment>.Fail("Patient profile not found.");
+
         await using var tx = await _db.Database.BeginTransactionAsync();
 
         old.Status = AppointmentStatus.Cancelled;
         old.CancelReason = "Rescheduled";
         old.UpdatedAt = DateTime.UtcNow;
+        await CancelUnpaidInvoiceAsync(old.AppointmentId);
 
         var replacement = new Appointment
         {
@@ -108,7 +139,9 @@ public class AppointmentService
         if (!await TrySaveAsync())
             return ServiceResult<Appointment>.Fail("Sorry, someone just booked that slot. Please choose another.");
 
-        AddMedicalVisitForAppointment(replacement, actingUserId);
+        var visit = AddMedicalVisitForAppointment(replacement, actingUserId);
+        AddConsultationInvoice(replacement, visit, consultationFee.Value);
+        AddNewBillNotification(patientUserId, replacement.AppointmentId);
         await _db.SaveChangesAsync();
         await tx.CommitAsync();
         return ServiceResult<Appointment>.Ok(replacement, "Appointment rescheduled.");
@@ -120,10 +153,13 @@ public class AppointmentService
         var check = CheckCanChange(appt, ownerPatientId);
         if (!check.Success) return check;
 
+        await using var tx = await _db.Database.BeginTransactionAsync();
         appt!.Status = AppointmentStatus.Cancelled;
         appt.CancelReason = Trim(reason, 300) ?? "Cancelled by " + (ownerPatientId == null ? "clinic" : "patient");
         appt.UpdatedAt = DateTime.UtcNow;
+        await CancelUnpaidInvoiceAsync(appt.AppointmentId);
         await _db.SaveChangesAsync();
+        await tx.CommitAsync();
         return ServiceResult.Ok("Appointment cancelled.");
     }
 
@@ -147,6 +183,8 @@ public class AppointmentService
 
         appt.Status = newStatus;
         appt.UpdatedAt = DateTime.UtcNow;
+        if (AppointmentStatus.ReleasesSlot.Contains(newStatus))
+            await CancelUnpaidInvoiceAsync(appt.AppointmentId);
         await _db.SaveChangesAsync();
         return ServiceResult.Ok($"Status changed to {newStatus}.");
     }
@@ -193,16 +231,76 @@ public class AppointmentService
 
     // ---------------------------------------------------------------- helpers
 
-    private void AddMedicalVisitForAppointment(Appointment appointment, string createdByUserId)
+    private MedicalVisit AddMedicalVisitForAppointment(Appointment appointment, string createdByUserId)
     {
-        _db.MedicalVisits.Add(new MedicalVisit
+        var visit = new MedicalVisit
         {
             AppointmentId = appointment.AppointmentId,
             PatientId = appointment.PatientId,
             DoctorId = appointment.DoctorId,
             VisitDate = appointment.AppointmentDate.ToDateTime(appointment.StartTime),
             CreatedByUserId = createdByUserId
+        };
+        _db.MedicalVisits.Add(visit);
+        return visit;
+    }
+
+    private void AddConsultationInvoice(Appointment appointment, MedicalVisit visit, decimal consultationFee)
+    {
+        var invoice = new Invoice
+        {
+            InvoiceNo = "INV-" + appointment.AppointmentId,
+            Visit = visit,
+            PatientId = appointment.PatientId,
+            Subtotal = consultationFee,
+            TotalAmount = consultationFee,
+            Status = consultationFee == 0 ? InvoiceStatus.Paid : InvoiceStatus.Unpaid,
+            IssuedAt = DateTime.UtcNow,
+            Items = new List<InvoiceItem>
+            {
+                new()
+                {
+                    ItemType = InvoiceItemType.Consultation,
+                    Description = "Consultation fee",
+                    Quantity = 1,
+                    UnitPrice = consultationFee
+                }
+            }
+        };
+        _db.Invoices.Add(invoice);
+    }
+
+    private void AddNewBillNotification(string patientUserId, string appointmentId)
+    {
+        _db.Notifications.Add(new Notification
+        {
+            UserId = patientUserId,
+            Type = "NewBill",
+            Title = "New bill available.",
+            Message = $"Your bill for appointment {appointmentId} is ready in My Payment History.",
+            CreatedAt = DateTime.UtcNow
         });
+    }
+
+    private async Task CancelUnpaidInvoiceAsync(string appointmentId)
+    {
+        var invoice = await _db.Invoices
+            .Include(item => item.Visit)
+            .FirstOrDefaultAsync(item =>
+                item.Visit != null &&
+                item.Visit.AppointmentId == appointmentId &&
+                !item.IsDeleted &&
+                item.Status == InvoiceStatus.Unpaid);
+
+        if (invoice == null)
+            return;
+
+        var hasSuccessfulPayment = await _db.Payments.AnyAsync(payment =>
+            payment.InvoiceId == invoice.InvoiceId &&
+            payment.Status == PaymentStatus.Successful &&
+            !payment.IsDeleted);
+        if (!hasSuccessfulPayment)
+            invoice.Status = InvoiceStatus.Cancelled;
     }
 
     /// <summary>

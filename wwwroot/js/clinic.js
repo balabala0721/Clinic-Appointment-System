@@ -233,6 +233,17 @@ $(function () {
         if ($.trim($(this).parent().text()).length > 0) this.setAttribute('aria-hidden', 'true');
     });
 
+    function updateCharacterCount(field) {
+        const counter = field.parentElement.querySelector('[data-character-count]');
+        if (!counter) return;
+        const limit = Number(field.getAttribute('data-character-limit'));
+        counter.textContent = field.value.length + ' / ' + limit + ' characters';
+    }
+    $('[data-character-limit]').each(function () {
+        updateCharacterCount(this);
+        this.addEventListener('input', () => updateCharacterCount(this));
+    });
+
     // Confirmation for destructive form posts: <button data-confirm="..."> or <form data-confirm="...">
     $(document).on('submit', 'form', function (e) {
         const form = this;

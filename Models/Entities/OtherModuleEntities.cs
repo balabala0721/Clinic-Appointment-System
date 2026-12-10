@@ -19,11 +19,25 @@ public class MedicalVisit
     public string PatientId { get; set; } = "";
     public string DoctorId { get; set; } = "";
     public DateTime VisitDate { get; set; }
-    [MaxLength(1000)] public string? Symptoms { get; set; }
-    [MaxLength(1000)] public string? Diagnosis { get; set; }
-    [MaxLength(1000)] public string? Treatment { get; set; }
+    [Required(ErrorMessage = "Enter the patient's symptoms.")]
+    [MaxLength(1000)]
+    [RegularExpression(@"^(?=[\s\S]{2,}$)(?=[\s\S]*[A-Za-z])[\s\S]*$", ErrorMessage = "Enter at least 2 characters and include at least one letter.")]
+    public string? Symptoms { get; set; }
+
+    [Required(ErrorMessage = "Enter the diagnosis.")]
+    [MaxLength(1000)]
+    [RegularExpression(@"^(?=[\s\S]{2,}$)(?=[\s\S]*[A-Za-z])[\s\S]*$", ErrorMessage = "Enter at least 2 characters and include at least one letter.")]
+    public string? Diagnosis { get; set; }
+
+    [MaxLength(1000)]
+    [RegularExpression(@"^(?=[\s\S]{2,}$)(?=[\s\S]*[A-Za-z])[\s\S]*$", ErrorMessage = "Enter at least 2 characters and include at least one letter.")]
+    public string? Treatment { get; set; }
+
     public DateOnly? FollowUpDate { get; set; }
-    [MaxLength(2000)] public string? Notes { get; set; }
+
+    [MaxLength(2000)]
+    [RegularExpression(@"^(?=[\s\S]{2,}$)(?=[\s\S]*[A-Za-z])[\s\S]*$", ErrorMessage = "Enter at least 2 characters and include at least one letter.")]
+    public string? Notes { get; set; }
     public string CreatedByUserId { get; set; } = "";
     public DateTime? UpdatedAt { get; set; }
     public bool IsDeleted { get; set; }

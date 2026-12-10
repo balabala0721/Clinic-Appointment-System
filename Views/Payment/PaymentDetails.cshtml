@@ -4,138 +4,72 @@
     ViewData["Title"] = "Payment Details";
 }
 
-<div class="container">
-
-    <div class="card shadow-sm">
-
-        <div class="card-header">
-            <h4 class="mb-0">Payment Details</h4>
+<div class="payment-receipt-page">
+    <header class="page-header payment-receipt-actions">
+        <div>
+            <h1>Payment receipt</h1>
+            <p class="page-subtitle">Your payment record and receipt details.</p>
         </div>
-
-        <div class="card-body">
-
-            <dl class="row">
-
-                <dt class="col-sm-4">
-                    Payment ID
-                </dt>
-
-                <dd class="col-sm-8">
-                    @Model.PaymentId
-                </dd>
-
-
-                <dt class="col-sm-4">
-                    Invoice ID
-                </dt>
-
-                <dd class="col-sm-8">
-                    @Model.InvoiceId
-                </dd>
-
-
-                <dt class="col-sm-4">
-                    Invoice Number
-                </dt>
-
-                <dd class="col-sm-8">
-                    @Model.InvoiceNo
-                </dd>
-
-
-                <dt class="col-sm-4">
-                    Visit ID
-                </dt>
-
-                <dd class="col-sm-8">
-                    @Model.VisitId
-                </dd>
-
-
-                <dt class="col-sm-4">
-                    Amount
-                </dt>
-
-                <dd class="col-sm-8">
-                    RM @Model.Amount.ToString("N2")
-                </dd>
-
-
-                <dt class="col-sm-4">
-                    Payment Method
-                </dt>
-
-                <dd class="col-sm-8">
-                    @Model.PaymentMethod
-                </dd>
-
-
-                <dt class="col-sm-4">
-                    Payment Status
-                </dt>
-
-                <dd class="col-sm-8">
-
-                    @if (Model.Status == PaymentStatus.Successful)
-                    {
-                        <span class="badge bg-success">
-                            Paid
-                        </span>
-                    }
-                    else
-                    {
-                        <span class="badge bg-secondary">
-                            @Model.Status
-                        </span>
-                    }
-
-                </dd>
-
-
-                <dt class="col-sm-4">
-                    Transaction Reference
-                </dt>
-
-                <dd class="col-sm-8">
-                    @Model.TransactionRef
-                </dd>
-
-
-                <dt class="col-sm-4">
-                    Receipt Number
-                </dt>
-
-                <dd class="col-sm-8">
-                    @Model.ReceiptNo
-                </dd>
-
-
-                <dt class="col-sm-4">
-                    Payment Date
-                </dt>
-
-                <dd class="col-sm-8">
-                    @(Model.PaidAt?.ToLocalTime()
-                        .ToString("dd/MM/yyyy HH:mm") ?? "-")
-                </dd>
-
-            </dl>
-
-            <a asp-action="MyPayments"
-               class="btn btn-secondary">
-                Back
-            </a>
-
+        <div class="page-actions">
             @if (Model.Status == PaymentStatus.Successful)
             {
-                <a asp-action="RequestCancellation"
-                   asp-route-id="@Model.PaymentId"
-                   class="btn btn-warning">
-                    Request Cancellation
+                <button type="button" class="btn btn-primary" onclick="window.print()">
+                    <i class="bi bi-printer" aria-hidden="true"></i> Print receipt
+                </button>
+                <a asp-action="DownloadReceipt" asp-route-id="@Model.PaymentId" class="btn btn-outline-secondary">
+                    <i class="bi bi-download" aria-hidden="true"></i> Download PDF receipt
                 </a>
+                <form asp-action="EmailReceipt" asp-route-id="@Model.PaymentId" method="post" class="m-0 payment-receipt-actions">
+                    <button type="submit" class="btn btn-outline-primary">
+                        <i class="bi bi-envelope" aria-hidden="true"></i> Email receipt
+                    </button>
+                </form>
             }
-
+            <a asp-action="MyPayments" class="btn btn-secondary payment-receipt-actions">Back to payment history</a>
         </div>
-    </div>
+    </header>
 
+    <article class="card-clean payment-receipt-card">
+        <div class="payment-receipt-brand">
+            <span class="payment-receipt-mark"><i class="bi bi-heart-pulse" aria-hidden="true"></i></span>
+            <div><strong>@ClinicInfo.Name</strong><span>@ClinicInfo.Address</span></div>
+        </div>
+
+        <div class="payment-receipt-title">
+            <div>
+                <span class="payment-summary-label">Payment receipt</span>
+                <h2>@Model.ReceiptNo</h2>
+            </div>
+            @if (Model.Status == PaymentStatus.Successful)
+            {
+                <span class="payment-status is-paid"><i class="bi bi-check-circle-fill" aria-hidden="true"></i> Paid</span>
+            }
+            else
+            {
+                <span class="payment-status is-cancelled">@Model.Status</span>
+            }
+        </div>
+
+        <div class="payment-receipt-amount">
+            <span>Amount paid</span>
+            <strong>RM @Model.Amount.ToString("N2")</strong>
+        </div>
+
+        <dl class="payment-receipt-details">
+            <div><dt>Invoice number</dt><dd>@Model.InvoiceNo</dd></div>
+            <div><dt>Payment date</dt><dd>@(Model.PaidAt?.ToLocalTime().ToString("dd MMM yyyy, HH:mm") ?? "-")</dd></div>
+            <div><dt>Payment method</dt><dd>@Model.PaymentMethod</dd></div>
+            <div><dt>Transaction reference</dt><dd>@(Model.TransactionRef ?? "-")</dd></div>
+            <div><dt>Visit reference</dt><dd>@Model.VisitId</dd></div>
+            <div><dt>Payment ID</dt><dd>@Model.PaymentId</dd></div>
+        </dl>
+
+        <footer class="payment-receipt-footer">
+            <span>Thank you for choosing @ClinicInfo.Name.</span>
+            @if (Model.Status == PaymentStatus.Successful)
+            {
+                <a asp-action="RequestCancellation" asp-route-id="@Model.PaymentId" class="btn btn-outline-secondary payment-receipt-actions">Request cancellation</a>
+            }
+        </footer>
+    </article>
 </div>

@@ -1,0 +1,62 @@
+@model ClinicSystem.Models.ViewModels.MedicalVisitCreateViewModel
+@{
+    ViewData["Title"] = "Complete visit record";
+    var visitId = ViewBag.VisitId as string ?? "";
+}
+
+<a asp-action="Details" asp-route-id="@visitId" class="back-link"><i class="bi bi-arrow-left" aria-hidden="true"></i> Back to visit record</a>
+<div class="page-header">
+    <div>
+        <h1>Complete visit record</h1>
+        <p class="page-subtitle">@ViewBag.PatientName · @ViewBag.AppointmentText</p>
+    </div>
+</div>
+
+<form asp-action="Fill" asp-route-id="@visitId" method="post" class="card-clean">
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+    <section class="form-section" aria-labelledby="sec-notes">
+        <h2 class="form-section-title" id="sec-notes">Doctor's notes</h2>
+        <p class="form-section-hint">Symptoms and diagnosis are required to complete the medical record.</p>
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label asp-for="Symptoms" class="form-label">Symptoms <span class="text-danger" aria-hidden="true">*</span></label>
+                <textarea asp-for="Symptoms" class="form-control" rows="4" maxlength="1000" minlength="2" data-character-limit="1000" placeholder="What the patient reported"></textarea>
+                <span asp-validation-for="Symptoms" class="small"></span>
+                <div class="form-text" data-character-count>0 / 1000 characters</div>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="Diagnosis" class="form-label">Diagnosis <span class="text-danger" aria-hidden="true">*</span></label>
+                <textarea asp-for="Diagnosis" class="form-control" rows="4" maxlength="1000" minlength="2" data-character-limit="1000" placeholder="What the doctor found"></textarea>
+                <span asp-validation-for="Diagnosis" class="small"></span>
+                <div class="form-text" data-character-count>0 / 1000 characters</div>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="Treatment" class="form-label">Treatment <span class="optional">(optional)</span></label>
+                <textarea asp-for="Treatment" class="form-control" rows="4" maxlength="1000" minlength="2" data-character-limit="1000" placeholder="Treatment given or advised"></textarea>
+                <span asp-validation-for="Treatment" class="small"></span>
+                <div class="form-text" data-character-count>0 / 1000 characters</div>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="Notes" class="form-label">Other notes <span class="optional">(optional)</span></label>
+                <textarea asp-for="Notes" class="form-control" rows="4" maxlength="2000" minlength="2" data-character-limit="2000"></textarea>
+                <span asp-validation-for="Notes" class="small"></span>
+                <div class="form-text" data-character-count>0 / 2000 characters</div>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="FollowUpDate" class="form-label">Follow-up visit <span class="optional">(optional)</span></label>
+                <input asp-for="FollowUpDate" type="date" class="form-control field-narrow" min="@ClinicClock.Today.ToString("yyyy-MM-dd")" />
+                <span asp-validation-for="FollowUpDate" class="small"></span>
+            </div>
+        </div>
+    </section>
+
+    <div class="form-actions">
+        <button type="submit" class="btn btn-primary" data-busy-text="Saving...">Save record</button>
+        <a asp-action="Details" asp-route-id="@visitId" class="btn btn-secondary">Cancel</a>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

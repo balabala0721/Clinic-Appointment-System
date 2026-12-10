@@ -2,145 +2,100 @@
 
 @{
     ViewData["Title"] = "Payment Cancellation Requests";
+    var requests = Model.ToList();
+    var pendingCount = requests.Count(request => request.Status == LeaveStatus.Pending);
 }
 
-<div class="container">
-
-    <h2 class="mb-4">
-        Payment Cancellation Requests
-    </h2>
-
-    @if (!Model.Any())
-    {
-        <div class="alert alert-info">
-            No cancellation requests found.
+<div class="admin-cancellation-page">
+    <header class="page-header admin-cancellation-header">
+        <div>
+            <span class="admin-cancellation-eyebrow"><i class="bi bi-shield-check" aria-hidden="true"></i> Payment administration</span>
+            <h1>Cancellation requests</h1>
+            <p class="page-subtitle">Review patient requests and record a clear decision.</p>
         </div>
+        <div class="page-actions">
+            <a asp-action="Index" class="btn btn-outline-secondary"><i class="bi bi-arrow-left" aria-hidden="true"></i> Back to payments</a>
+        </div>
+    </header>
+
+    <section class="admin-cancellation-summary" aria-label="Request totals">
+        <article class="admin-cancellation-stat">
+            <span class="admin-cancellation-stat-icon"><i class="bi bi-inbox" aria-hidden="true"></i></span>
+            <div><span>Total requests</span><strong>@requests.Count</strong></div>
+        </article>
+        <article class="admin-cancellation-stat is-pending">
+            <span class="admin-cancellation-stat-icon"><i class="bi bi-hourglass-split" aria-hidden="true"></i></span>
+            <div><span>Awaiting review</span><strong>@pendingCount</strong></div>
+        </article>
+    </section>
+
+    @if (requests.Count == 0)
+    {
+        <section class="card-clean admin-cancellation-empty">
+            <span class="admin-cancellation-empty-icon"><i class="bi bi-check2-circle" aria-hidden="true"></i></span>
+            <h2>All caught up</h2>
+            <p>There are no payment cancellation requests to review.</p>
+        </section>
     }
     else
     {
-        <div class="table-responsive">
+        <section class="admin-cancellation-list" aria-label="Cancellation requests">
+            @foreach (var request in requests)
+            {
+                var patientName = request.Payment?.Invoice?.Patient?.User?.FullName ?? "Patient unavailable";
+                var statusClass = request.Status == LeaveStatus.Pending ? "status-pending" :
+                    request.Status == LeaveStatus.Approved ? "status-approved" : "status-rejected";
 
-            <table class="table table-bordered">
+                <article class="card-clean admin-cancellation-card">
+                    <div class="admin-cancellation-card-head">
+                        <div class="admin-cancellation-patient">
+                            <span class="admin-cancellation-avatar" aria-hidden="true"><i class="bi bi-person"></i></span>
+                            <div>
+                                <h2>@patientName</h2>
+                                <span>Requested @request.CreatedAt.ToLocalTime().ToString("dd MMM yyyy, HH:mm")</span>
+                            </div>
+                        </div>
+                        <span class="status-badge @statusClass">@request.Status</span>
+                    </div>
 
-                <thead class="table-light">
+                    <div class="admin-cancellation-meta">
+                        <div><span>Request ID</span><strong>@request.RequestId</strong></div>
+                        <div><span>Payment ID</span><strong>@request.PaymentId</strong></div>
+                    </div>
 
-                    <tr>
-                        <th>Request ID</th>
-                        <th>Payment ID</th>
-                        <th>Patient</th>
-                        <th>Reason</th>
-                        <th>Status</th>
-                        <th>Requested Date</th>
-                        <th>Action</th>
-                    </tr>
+                    <section class="admin-cancellation-reason" aria-label="Patient's reason">
+                        <span>Reason for cancellation</span>
+                        <p>@request.Reason</p>
+                    </section>
 
-                </thead>
-
-                <tbody>
-
-                    @foreach (var request in Model)
+                    @if (request.Status == LeaveStatus.Pending)
                     {
-                        <tr>
-
-                            <td>
-                                @request.RequestId
-                            </td>
-
-                            <td>
-                                @request.PaymentId
-                            </td>
-
-                            <td>
-                                @request.Payment?
-                                .Invoice?
-                                .Patient?
-                                .User?
-                                .FullName
-                            </td>
-
-                            <td>
-                                @request.Reason
-                            </td>
-
-                            <td>
-                                @request.Status
-                            </td>
-
-                            <td>
-                                @request.CreatedAt
-                                .ToLocalTime()
-                                .ToString("dd/MM/yyyy HH:mm")
-                            </td>
-
-                            <td>
-
-                                @if (request.Status == LeaveStatus.Pending)
-                                {
-                                    <form asp-action="ReviewCancellation"
-                                          method="post"
-                                          class="mb-2">
-
-                                        @Html.AntiForgeryToken()
-
-                                        <input type="hidden"
-                                               name="id"
-                                               value="@request.RequestId" />
-
-                                        <input type="hidden"
-                                               name="decision"
-                                               value="Approved" />
-
-                                        <button type="submit"
-                                                class="btn btn-success btn-sm">
-                                            Approve
-                                        </button>
-
-                                    </form>
-
-
-                                    <form asp-action="ReviewCancellation"
-                                          method="post">
-
-                                        @Html.AntiForgeryToken()
-
-                                        <input type="hidden"
-                                               name="id"
-                                               value="@request.RequestId" />
-
-                                        <input type="hidden"
-                                               name="decision"
-                                               value="Rejected" />
-
-                                        <input type="text"
-                                               name="rejectionReason"
-                                               class="form-control form-control-sm mb-2"
-                                               placeholder="Rejection reason"
-                                               required />
-
-                                        <button type="submit"
-                                                class="btn btn-danger btn-sm">
-                                            Reject
-                                        </button>
-
-                                    </form>
-                                }
-                                else
-                                {
-                                    <span class="text-muted">
-                                        Reviewed
-                                    </span>
-                                }
-
-                            </td>
-
-                        </tr>
+                        <div class="admin-cancellation-actions">
+                            <form asp-action="ReviewCancellation" method="post">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@request.RequestId" />
+                                <input type="hidden" name="decision" value="Approved" />
+                                <button type="submit" class="btn btn-success"><i class="bi bi-check-lg" aria-hidden="true"></i> Approve request</button>
+                            </form>
+                            <form asp-action="ReviewCancellation" method="post" class="admin-cancellation-reject-form">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@request.RequestId" />
+                                <input type="hidden" name="decision" value="Rejected" />
+                                <label class="visually-hidden" for="rejection-@request.RequestId">Reason for rejecting this request</label>
+                                <input id="rejection-@request.RequestId" type="text" name="rejectionReason" class="form-control" placeholder="Explain why you are rejecting" required />
+                                <button type="submit" class="btn btn-outline-danger"><i class="bi bi-x-lg" aria-hidden="true"></i> Reject</button>
+                            </form>
+                        </div>
                     }
-
-                </tbody>
-
-            </table>
-
-        </div>
+                    else if (!string.IsNullOrWhiteSpace(request.RejectionReason))
+                    {
+                        <section class="admin-cancellation-reason is-review-note" aria-label="Review note">
+                            <span>Rejection note</span>
+                            <p>@request.RejectionReason</p>
+                        </section>
+                    }
+                </article>
+            }
+        </section>
     }
-
 </div>

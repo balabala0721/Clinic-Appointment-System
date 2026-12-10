@@ -1,11 +1,13 @@
-﻿@model ClinicSystem.Models.Entities.MedicalVisit
-@* Admin: change the notes of a visit. Patient, doctor and date can't change here. *@
+﻿@model ClinicSystem.Models.ViewModels.MedicalVisitEditViewModel
+@using Microsoft.AspNetCore.Mvc.Rendering
+@* Admin or the owning doctor can change visit notes and prescribed medicines. *@
 @{
     ViewData["Title"] = "Edit visit record";
-    // After a failed save the model only carries the notes, so fall back to the id in the URL
     var id = string.IsNullOrEmpty(Model.VisitId) ? ViewContext.RouteData.Values["id"]?.ToString() : Model.VisitId;
     var patientName = Model.Patient?.User?.FullName ?? Model.PatientId;
     var doctorName = Model.Doctor?.User?.FullName ?? Model.DoctorId;
+    var drugs = (IEnumerable<SelectListItem>)ViewBag.Drugs;
+    var lockedPrescriptionIds = (HashSet<string>)ViewBag.LockedPrescriptionIds;
 }
 
 <a asp-action="Details" asp-route-id="@id" class="back-link"><i class="bi bi-arrow-left" aria-hidden="true"></i> Back to the record</a>
@@ -19,15 +21,136 @@
     </div>
 </div>
 
-<form asp-action="Edit" asp-route-id="@id" method="post" class="card-clean" novalidate>
+<form asp-action="Edit" asp-route-id="@id" method="post" class="card-clean">
     <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
     <partial name="_VisitNotesFields" model="Model" />
+
+    <section class="form-section" aria-labelledby="sec-prescriptions">
+        <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+            <div>
+                <h2 class="form-section-title" id="sec-prescriptions">Medicines prescribed</h2>
+                <p class="form-section-hint">Changes to quantities update medicine stock. Prescriptions already linked to an invoice cannot be removed.</p>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" id="add-prescription"><i class="bi bi-plus-lg" aria-hidden="true"></i> Add medicine</button>
+        </div>
+        <div id="prescription-rows">
+            @for (var i = 0; i < Model.Prescriptions.Count; i++)
+            {
+                var prescriptionId = Model.Prescriptions[i].PrescriptionId;
+                var isLocked = !string.IsNullOrEmpty(prescriptionId) && lockedPrescriptionIds.Contains(prescriptionId);
+                <div class="border rounded p-3 mt-3" data-prescription-row>
+                    <input asp-for="Prescriptions[i].PrescriptionId" type="hidden" />
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label asp-for="Prescriptions[i].DrugId" class="form-label">Medicine</label>
+                            <select asp-for="Prescriptions[i].DrugId" asp-items="drugs" class="form-select">
+                                <option value="">Select medicine</option>
+                            </select>
+                            @Html.ValidationMessage($"Prescriptions[{i}].DrugId", null, new { @class = "small text-danger" })
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="Prescriptions[i].Dosage" class="form-label">Dose</label>
+                            <input asp-for="Prescriptions[i].Dosage" class="form-control" placeholder="e.g. 1 tablet" />
+                            @Html.ValidationMessage($"Prescriptions[{i}].Dosage", null, new { @class = "small text-danger" })
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="Prescriptions[i].Frequency" class="form-label">How often</label>
+                            <input asp-for="Prescriptions[i].Frequency" class="form-control" placeholder="e.g. Twice daily" />
+                            @Html.ValidationMessage($"Prescriptions[{i}].Frequency", null, new { @class = "small text-danger" })
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="Prescriptions[i].DurationDays" class="form-label">Duration (days)</label>
+                            <input asp-for="Prescriptions[i].DurationDays" class="form-control" type="number" min="1" />
+                            @Html.ValidationMessage($"Prescriptions[{i}].DurationDays", null, new { @class = "small text-danger" })
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="Prescriptions[i].Quantity" class="form-label">Quantity</label>
+                            <input asp-for="Prescriptions[i].Quantity" class="form-control" type="number" min="1" />
+                            @Html.ValidationMessage($"Prescriptions[{i}].Quantity", null, new { @class = "small text-danger" })
+                        </div>
+                        <div class="col-md-10">
+                            <label asp-for="Prescriptions[i].Instructions" class="form-label">Instructions <span class="optional">(optional)</span></label>
+                            <input asp-for="Prescriptions[i].Instructions" class="form-control" />
+                        </div>
+                        <div class="col-md-2 d-flex align-items-end">
+                            @if (isLocked)
+                            {
+                                <span class="form-text">Billed</span>
+                            }
+                            else
+                            {
+                                <button type="button" class="btn btn-outline-danger w-100" data-remove-prescription>Remove</button>
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    </section>
+
     <div class="form-actions">
         <button type="submit" class="btn btn-primary" data-busy-text="Saving...">Save changes</button>
         <a asp-action="Details" asp-route-id="@id" class="btn btn-secondary">Cancel</a>
     </div>
 </form>
 
+<template id="prescription-template">
+    <div class="border rounded p-3 mt-3" data-prescription-row>
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label class="form-label" for="Prescriptions___index___DrugId">Medicine</label>
+                <select class="form-select" name="Prescriptions[__index__].DrugId" id="Prescriptions___index___DrugId">
+                    <option value="">Select medicine</option>
+                    @foreach (var drug in drugs)
+                    {
+                        <option value="@drug.Value">@drug.Text</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" for="Prescriptions___index___Dosage">Dose</label>
+                <input class="form-control" name="Prescriptions[__index__].Dosage" id="Prescriptions___index___Dosage" maxlength="50" placeholder="e.g. 1 tablet" />
+            </div>
+            <div class="col-md-4">
+                <label class="form-label" for="Prescriptions___index___Frequency">How often</label>
+                <input class="form-control" name="Prescriptions[__index__].Frequency" id="Prescriptions___index___Frequency" maxlength="50" placeholder="e.g. Twice daily" />
+            </div>
+            <div class="col-md-4">
+                <label class="form-label" for="Prescriptions___index___DurationDays">Duration (days)</label>
+                <input class="form-control" type="number" min="1" name="Prescriptions[__index__].DurationDays" id="Prescriptions___index___DurationDays" />
+            </div>
+            <div class="col-md-4">
+                <label class="form-label" for="Prescriptions___index___Quantity">Quantity</label>
+                <input class="form-control" type="number" min="1" name="Prescriptions[__index__].Quantity" id="Prescriptions___index___Quantity" />
+            </div>
+            <div class="col-md-10">
+                <label class="form-label" for="Prescriptions___index___Instructions">Instructions <span class="optional">(optional)</span></label>
+                <input class="form-control" name="Prescriptions[__index__].Instructions" id="Prescriptions___index___Instructions" maxlength="300" />
+            </div>
+            <div class="col-md-2 d-flex align-items-end">
+                <button type="button" class="btn btn-outline-danger w-100" data-remove-prescription>Remove</button>
+            </div>
+        </div>
+    </div>
+</template>
+
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <script>
+        (function () {
+            const rows = document.getElementById('prescription-rows');
+            const template = document.getElementById('prescription-template');
+            let nextIndex = @Model.Prescriptions.Count;
+
+            document.getElementById('add-prescription').addEventListener('click', function () {
+                const html = template.innerHTML.replace(/__index__/g, String(nextIndex++));
+                rows.insertAdjacentHTML('beforeend', html);
+            });
+
+            rows.addEventListener('click', function (event) {
+                const button = event.target.closest('[data-remove-prescription]');
+                if (button) button.closest('[data-prescription-row]').remove();
+            });
+        })();
+    </script>
 }
