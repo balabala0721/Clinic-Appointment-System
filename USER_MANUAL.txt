@@ -1,0 +1,472 @@
+===============================================================================
+                    TAR HEALTH CLINIC - CLINIC SYSTEM
+                               USER MANUAL
+
+   Module 1: Appointment Management   (incl. AI Support Chat)
+   Module 2: Doctor Schedule Management (incl. AI "Find the right doctor")
+   Also covered: role home pages (dashboards)
+===============================================================================
+
+CONTENTS
+  1. Getting started
+  2. Home pages (dashboards)
+  3. Appointment Management
+       3.1 Patient - Book an appointment
+       3.2 Patient - My appointments (reschedule / cancel)
+       3.3 Patient - AI Support Chat
+       3.4 Doctor  - Appointments
+       3.5 Admin   - Manage appointments
+       3.6 Appointment statuses
+  4. Doctor Schedule Management
+       4.1 Patient - Find the right doctor (AI)
+       4.2 Patient - View a doctor's weekly hours
+       4.3 Doctor  - Schedule & leave
+       4.4 Admin   - Doctor schedules (weekly timetables)
+       4.5 Admin   - Recording leave
+       4.6 Admin   - Leave requests
+       4.7 Admin   - Conflicts
+  5. Booking rules at a glance
+  6. Messages you may see and what to do
+  7. Frequently asked questions
+
+
+-------------------------------------------------------------------------------
+1. GETTING STARTED
+-------------------------------------------------------------------------------
+1. Open the clinic website and log in with your email and password.
+2. After logging in you land on your Home page. What you see depends on
+   your role: Patient, Doctor or Admin.
+3. Use the menu on the left to move between pages.
+     - On a computer the menu is always visible. If it is longer than the
+       screen, scroll inside the menu itself; the page stays where it is.
+     - On a phone or small tablet, tap the menu button (three lines) at the
+       top left to open the menu, and the X to close it.
+4. Green messages at the top right confirm that an action worked. Red
+   messages explain why it did not. They disappear by themselves.
+5. Actions that cannot be undone (cancelling, marking a no-show, removing a
+   working day, rejecting leave) always ask you to confirm first.
+
+Menu items in these modules, by role:
+
+  Patient : Home, Book appointment, My appointments, Find the right doctor
+  Doctor  : Today, Appointments, Schedule & leave
+  Admin   : Overview, Appointments, Doctor schedules, Leave requests,
+            Conflicts
+
+(The other menu items, such as Medical records, Drugs, Reports, Bills &
+payments and Users Accounts, belong to other modules and have their own
+manuals.)
+
+
+-------------------------------------------------------------------------------
+2. HOME PAGES (DASHBOARDS)
+-------------------------------------------------------------------------------
+Patient - "Home"
+  - Next appointment: date, time and doctor of your next visit, with a
+    "Reschedule or cancel" button.
+  - Also coming up: your other upcoming appointments.
+  - Not sure who to see?: shortcut to "Find the right doctor".
+  - Recent bills: your latest bills (bills appear after a consultation).
+  - If you have nothing booked, a "Book appointment" button is shown.
+
+Doctor - "Today"
+  - Patients today, Still to see, Checked in (waiting) and Completed counts.
+  - Today's appointments list, where you can mark each patient Completed or
+    No-show directly.
+  - "View my week" opens your weekly schedule.
+  - If you see "Your account isn't linked to a doctor profile yet", ask the
+    administrator to link your account.
+
+Admin - "Overview"
+  - Appointments today, Leave waiting for review, Schedule conflicts and
+    Drugs low on stock. Tiles turn amber/red when something needs attention;
+    click a tile to go straight to that list.
+  - Appointments per day chart (last 7 days and the coming week; cancelled
+    and no-show appointments are not counted).
+  - Status breakdown of appointments in the last 30 days.
+  - Leave to review: the newest leave requests, with "Open review queue".
+
+
+-------------------------------------------------------------------------------
+3. APPOINTMENT MANAGEMENT
+-------------------------------------------------------------------------------
+
+3.1 PATIENT - BOOK AN APPOINTMENT
+---------------------------------
+Menu: Book appointment
+
+Booking takes five steps. A progress bar at the top shows where you are,
+and you can go back to any earlier step. Nothing is booked until you press
+"Confirm booking".
+
+  Step 1 - Specialisation
+    Choose the kind of doctor you need (e.g. General Practice).
+    Not sure? Choose "Any doctor", or use "Find the right doctor" (4.1).
+
+  Step 2 - Doctor
+    Choose a doctor. Each card shows the consultation fee.
+    "See this doctor's weekly hours" shows when the doctor works.
+    If you chose "Any doctor", you can pick "See everyone available".
+
+  Step 3 - Date
+    Pick one of the next 7 days, or use "Or choose another date" to pick
+    any date up to 30 days ahead.
+
+  Step 4 - Time
+    Only free times are shown. Times that are already booked, during the
+    doctor's break, during the doctor's leave, or less than 1 hour from now
+    are not offered. If no times are shown, try another date.
+
+  Step 5 - Check and confirm
+    Check the doctor, date, time and fee. Optionally type a reason for
+    your visit (up to 300 characters, e.g. "Fever and sore throat since
+    Monday"); it helps the doctor prepare. Press "Confirm booking".
+
+When it succeeds you see "Appointment booked", with buttons to
+"View my appointments" or "Book another". New bookings are confirmed
+straight away.
+
+Tip: if you came from "Find the right doctor" and chose a time there, the
+doctor and time are already filled in for you.
+
+
+3.2 PATIENT - MY APPOINTMENTS (RESCHEDULE / CANCEL)
+---------------------------------------------------
+Menu: My appointments
+
+The page has two tabs:
+  - Upcoming: appointments that have not happened yet.
+  - Past: your visit history, including cancelled and no-show visits.
+
+To RESCHEDULE an upcoming appointment:
+  1. Press "Reschedule" on the appointment.
+  2. Choose a new date ("New date with <doctor>") and then a free time.
+  3. Press "Confirm new time". Press "Keep current time" to back out.
+  The appointment stays with the same doctor. Your old time is released
+  and the new time is confirmed in one step, so you never lose your slot
+  if the change fails.
+
+To CANCEL an upcoming appointment:
+  1. Press "Cancel" on the appointment.
+  2. Confirm in the box that appears.
+
+You can reschedule or cancel online up to 2 hours before the appointment.
+After that, please call the clinic (03-1234 5678).
+
+
+3.3 PATIENT - AI SUPPORT CHAT
+-----------------------------
+The round chat button at the bottom right of every patient page opens the
+clinic's support assistant. Type a question and press Send (or Enter).
+
+What it can help with:
+  - Clinic information: opening hours, address, phone, payment methods,
+    parking, walk-in and late-arrival policies.
+  - How to use this website, with buttons that take you to the right page.
+  - Booking, rescheduling and cancelling appointments, in plain language,
+    e.g. "Book me with a GP tomorrow morning" or "Move my Friday
+    appointment to next week".
+  - Which kind of doctor to see for your symptoms.
+  - Your own bills and payment status.
+
+Important:
+  - The assistant only SUGGESTS changes. It shows a card with a "Confirm"
+    button; nothing is booked, moved or cancelled until you press it.
+    The same rules as the normal pages apply.
+  - It can only see YOUR appointments and bills. It never reads your
+    medical records; it gives you a link to that page instead.
+  - If you describe emergency symptoms (e.g. chest pain, difficulty
+    breathing, fainting, severe bleeding), it immediately tells you to call
+    999 or go to the nearest emergency department.
+  - Messages are limited to 500 characters.
+  - The minimise button hides the chat but keeps the conversation;
+    "Start a new chat" clears it.
+  - If it says "The assistant is busy right now", wait a minute and try
+    again, or use the Book appointment page. (Each user can send about 10
+    AI requests per minute.)
+
+
+3.4 DOCTOR - APPOINTMENTS
+-------------------------
+Menu: Appointments
+
+Shows your own patients only. By default it lists TODAY's appointments.
+  - Filter by Date and Status, then press "Apply".
+  - "Today" returns to today's list.
+  - "Show all dates" lists every date.
+  - Each row shows the time, patient, reason for visit and status.
+
+Recording the outcome of a consultation:
+  - "Completed": the patient was seen.
+  - "No-show": the patient did not come (you will be asked to confirm).
+  These buttons only work on the day of the appointment or later; you
+  cannot mark a future appointment.
+
+The "Schedule & leave" button at the top opens your weekly schedule (4.3).
+
+
+3.5 ADMIN - MANAGE APPOINTMENTS
+-------------------------------
+Menu: Appointments
+
+Search:
+  Filter by Date, Doctor, Patient name (e.g. "Ali") and Status, then press
+  "Apply". "Clear" removes all filters. Results show 25 per page; use the
+  page buttons at the bottom to move between pages.
+
+Changing status - each row shows only the buttons that are allowed next:
+  Confirm   - Pending -> Confirmed
+  Check in  - patient has arrived (Confirmed -> Checked in)
+  Complete  - consultation finished (Checked in -> Completed)
+  Cancel    - asks for confirmation
+  No-show   - asks for confirmation; only on/after the appointment date
+
+Rescheduling for a patient (e.g. after a phone call):
+  1. Press "Reschedule" on the row.
+  2. Choose the new date and a free time.
+  3. Press "Confirm new time".
+  Admins can reschedule or cancel at any time before the appointment
+  starts; the 2-hour limit only applies to patients.
+
+
+3.6 APPOINTMENT STATUSES
+------------------------
+  Pending     Booked, waiting for the clinic to confirm.
+  Confirmed   Booked and confirmed (online bookings start here).
+  Checked in  Patient has arrived at the clinic.
+  Completed   Consultation finished.
+  Cancelled   Cancelled by the patient or clinic, or replaced by a
+              rescheduled appointment.
+  No-show     Patient did not attend.
+
+  Pending   -> Confirmed or Cancelled
+  Confirmed -> Checked in, Cancelled or No-show
+  Checked in-> Completed
+  Completed, Cancelled and No-show are final.
+
+  Only Pending and Confirmed appointments can be rescheduled or cancelled.
+  Cancelled and No-show appointments free up the time slot for others.
+
+
+-------------------------------------------------------------------------------
+4. DOCTOR SCHEDULE MANAGEMENT
+-------------------------------------------------------------------------------
+
+4.1 PATIENT - FIND THE RIGHT DOCTOR (AI)
+----------------------------------------
+Menu: Find the right doctor
+
+  1. Describe your symptoms in the box (up to 500 characters), e.g.
+     "Sore throat and fever for 3 days, my child is 5 years old".
+     Do not include your name or IC number.
+  2. Press the button to get a suggestion.
+  3. You will see:
+       - the suggested specialisation and why,
+       - how soon you should be seen (routine / soon / urgent),
+       - up to 3 doctors with their fee and their earliest free times
+         in the next 14 days.
+  4. Click a time to go straight to booking with that doctor and time
+     already chosen.
+
+This is a suggestion to help you choose a doctor, not a medical diagnosis.
+If your symptoms sound like an emergency, the page tells you to call 999
+instead of suggesting a doctor. If recommendations are unavailable, you can
+still browse doctors and book directly.
+
+
+4.2 PATIENT - VIEW A DOCTOR'S WEEKLY HOURS
+------------------------------------------
+From the booking page, press "See this doctor's weekly hours". The week
+view shows Monday to Sunday with the doctor's working hours, break, days
+marked "Not working" and days marked "On leave". Use "Previous week" and
+"Next week" to move between weeks.
+
+
+4.3 DOCTOR - SCHEDULE & LEAVE
+-----------------------------
+Menu: Schedule & leave
+
+Your week:
+  - Monday to Sunday with your working hours, break and booked patients.
+  - Days off show "Not working"; approved leave shows "On leave".
+  - "Previous week" / "Next week" move between weeks.
+  - Your timetable is set by the administrator. Contact them to change
+    your regular hours.
+
+Requesting leave:
+  1. Fill in "Request leave":
+       From / To     the first and last day of leave.
+       Start / End   for part of a day only. Leave both times empty for
+                     full-day leave. If you fill one, fill both.
+       Reason        e.g. "Medical conference".
+  2. Press "Send request".
+  The request goes to the administrator. Leave cannot start in the past.
+
+My leave requests:
+  Lists your current and upcoming requests with their status:
+  Pending (waiting), Approved or Rejected. Patients cannot book you during
+  approved leave.
+
+
+4.4 ADMIN - DOCTOR SCHEDULES (WEEKLY TIMETABLES)
+------------------------------------------------
+Menu: Doctor schedules
+
+The list shows every doctor with their working days.
+  - Filter by Doctor name (e.g. "Tan") or Specialisation, then "Apply".
+  - "No schedule set" means patients cannot book that doctor yet.
+  - "View week" shows the doctor's week as patients see it.
+  - "Manage" opens the doctor's timetable.
+  - A banner links to "Review conflicts" when bookings clash.
+
+Adding a working day (Manage page, "Weekly timetable"):
+  1. Choose the Day (Monday-Sunday).
+  2. Enter Start time and End time.
+  3. Optionally enter "Break from" and "Break until". Leave both empty if
+     there is no break. The break must be inside working hours.
+  4. Set the Appointment length in minutes (default 15). Free times are
+     created in steps of this length.
+  5. Set "Starting" (the date this timetable begins) and optionally "Until"
+     (the date it ends). Leave "Until" empty if it has no end date.
+  6. Save.
+
+  One day can only have one timetable for the same date range. To change a
+  doctor's hours from a future date, set an "Until" date on the current row
+  and add a new row starting after it.
+
+Editing a working day: press "Edit" on the row, change the fields and save.
+"Cancel edit" discards your changes.
+
+Removing a working day: press the remove button on the row and confirm.
+Patients can no longer book that day. Existing appointments are kept and
+any that now fall outside working hours appear under Conflicts.
+
+After every save, the message tells you if existing appointments now clash
+(e.g. "Schedule saved. 2 existing appointment(s) now clash - see
+Conflicts").
+
+
+4.5 ADMIN - RECORDING LEAVE
+---------------------------
+On a doctor's Manage page, use "Record leave" (From, To, optional start
+and end time, Reason). Leave recorded here is approved straight away.
+"Upcoming leave" lists the doctor's current and future leave.
+
+
+4.6 ADMIN - LEAVE REQUESTS
+--------------------------
+Menu: Leave requests (the number next to it is how many are waiting)
+
+  - Use the status filter to see Pending, Approved or Rejected requests.
+  - Each request shows the doctor, dates, time (or full day) and reason.
+  - "Approve" blocks those times for booking.
+  - "Reject" asks for confirmation first.
+  - A request can only be reviewed once.
+
+Approving leave does NOT cancel existing bookings. Patients already booked
+during that leave appear under Conflicts so you can contact them.
+
+
+4.7 ADMIN - CONFLICTS
+---------------------
+Menu: Conflicts
+
+Lists booked appointments that no longer fit the doctor's schedule, with
+the date, time, doctor, patient, patient's phone number and the problem:
+  - "Doctor on leave"
+  - "Outside doctor's working hours"
+
+For each one, call the patient and then either reschedule or cancel the
+appointment from Appointments (3.5). When everything is resolved the page
+shows "No conflicts - All booked appointments fit the current schedules."
+
+
+-------------------------------------------------------------------------------
+5. BOOKING RULES AT A GLANCE
+-------------------------------------------------------------------------------
+  - Book at least 1 hour in advance, and at most 30 days ahead.
+  - A patient can hold up to 3 upcoming appointments at a time.
+  - A patient cannot have two appointments at the same time.
+  - Patients can reschedule or cancel online up to 2 hours before.
+  - Only Pending and Confirmed appointments can be changed.
+  - Online bookings are confirmed immediately.
+  - Times shown are clinic time (Malaysia, GMT+8).
+  - Clinic opening hours: Mon-Fri 9:00-21:00, Sat 9:00-12:00, closed
+    Sundays and public holidays. Individual doctors' hours may differ.
+
+
+-------------------------------------------------------------------------------
+6. MESSAGES YOU MAY SEE AND WHAT TO DO
+-------------------------------------------------------------------------------
+"That time slot is not available. Please choose another."
+    Someone booked it, or the doctor is not working then. Pick another time.
+
+"Sorry, someone just booked that slot. Please choose another."
+    Another patient booked the same time a moment before you.
+
+"You already have 3 upcoming appointments. Cancel one before booking
+ another."
+    Cancel an upcoming appointment first, or wait until one has passed.
+
+"You already have another appointment at that time."
+    Choose a time that does not overlap your other appointment.
+
+"Appointments can't be changed online less than 2 hours before. Please call
+ the clinic."
+    Call 03-1234 5678.
+
+"This appointment has already started."
+    It can no longer be changed.
+
+"Can't mark a future appointment as Completed / NoShow."
+    Wait until the day of the appointment.
+
+"This doctor already has a timetable for that day in the same date range."
+    Edit the existing row, or give it an "Until" date first.
+
+"Break must be inside working hours." / "End time must be after start time."
+ / "Working hours are shorter than one slot."
+    Check the times on the timetable form.
+
+"Set both times for partial-day leave, or neither."
+    Fill in both start and end time, or leave both empty for a full day.
+
+"Leave can't start in the past."
+    Choose today or a later date.
+
+"The assistant is busy right now..." / "Recommendations are unavailable
+ right now..."
+    The AI service is temporarily unavailable. Try again in a minute, or
+    book directly from the Book appointment page.
+
+
+-------------------------------------------------------------------------------
+7. FREQUENTLY ASKED QUESTIONS
+-------------------------------------------------------------------------------
+Q: Why can't I see any times for a doctor?
+A: The doctor may not work that day, be on leave, or be fully booked.
+   Times less than 1 hour away are also hidden. Try another date, or choose
+   "Any doctor".
+
+Q: Can I change the doctor when I reschedule?
+A: No. Rescheduling keeps the same doctor. To see a different doctor, cancel
+   and book again.
+
+Q: I rescheduled. Why does my old appointment show as Cancelled?
+A: That is normal. The old time is cancelled (reason "Rescheduled") and a
+   new appointment is created for the new time.
+
+Q: Does the AI chat book appointments by itself?
+A: No. It only suggests; you must press "Confirm".
+
+Q: (Doctor) How do I change my working hours?
+A: Ask the administrator. Doctors can request leave but cannot edit their
+   own timetable.
+
+Q: (Admin) I approved leave but the patients are still booked.
+A: Approving leave never cancels bookings automatically. Use the Conflicts
+   page to contact and reschedule those patients.
+
+===============================================================================
+                                End of manual
+===============================================================================
