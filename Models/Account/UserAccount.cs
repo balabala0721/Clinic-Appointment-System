@@ -24,21 +24,21 @@ namespace ClinicSystem.Models.Account
     public class User
     {
         [Key]
-        public string UserId { get; set; } = " ";
+        public string UserId { get; set; } = "";
 
         [Required]
         [MaxLength(100)]
-        public string FullName { get; set; } = " ";
+        public string FullName { get; set; } = "";
 
         [Required]
         [MaxLength(50)]
-        public string Email { get; set; } = " ";
+        public string Email { get; set; } = "";
 
         public string? PhoneNo { get; set; }
 
         [Required]
         [MaxLength(256)]
-        public string PasswordHash { get; set; } = " ";
+        public string PasswordHash { get; set; } = "";
 
         [Required]
         public Role Role { get; set; } = Role.Patient;

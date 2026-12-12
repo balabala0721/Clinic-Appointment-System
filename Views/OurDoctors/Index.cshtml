@@ -63,6 +63,8 @@ else
                         <h2 class="h5 mb-1">@doctor.User.FullName</h2>
                         <div class="text-muted">@doctor.Specialisation.Name</div>
                     </div>
+                    <p class="mb-2"><strong>Email:</strong> @doctor.User.Email</p>
+                    <p class="mb-2"><strong>Phone:</strong> @doctor.User.PhoneNo</p>
                     <p class="mb-2"><strong>Qualifications:</strong> @doctor.Qualifications</p>
                     <p class="mb-2"><strong>Experience:</strong> @doctor.YearsOfExperience years</p>
                     <p class="mb-2"><strong>Consultation fee:</strong> RM @doctor.ConsultationFee.ToString("0.00")</p>

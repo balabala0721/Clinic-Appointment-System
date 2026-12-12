@@ -35,11 +35,11 @@ namespace ClinicSystem.Models.Account
     public class Patient
     {
         [Key]
-        public string PatientId { get; set; } = " ";
+        public string PatientId { get; set; } = "";
 
         [Required]
         [ForeignKey("User")]
-        public string UserId { get; set; } = " ";
+        public string UserId { get; set; } = "";
 
         public User User { get; set; } = null!;
 
