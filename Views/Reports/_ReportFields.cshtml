@@ -59,7 +59,7 @@
     </div>
 </section>
 
-@if (isAdmin || isDoctor)
+@if (isAdmin || isDoctor || isPatient)
 {
     <section class="form-section" aria-labelledby="sec-appt-filters" data-show-for="AppointmentReport" hidden>
         <h2 class="form-section-title" id="sec-appt-filters">3. Narrow it down <span class="optional fw-normal text-muted">(optional)</span></h2>
@@ -119,10 +119,6 @@
                     <option value="OutOfStock">Out of stock</option>
                 </select>
                 <span asp-validation-for="DrugStockAvailability" class="small"></span>
-            </div>
-            <div class="col-md-4">
-                <label asp-for="DrugMedicalUses" class="form-label">Used for</label>
-                <input asp-for="DrugMedicalUses" class="form-control" placeholder="e.g. fever" />
             </div>
             <div class="col-sm-6 col-md-4">
                 <label asp-for="DrugMinPrice" class="form-label">Price from (RM)</label>

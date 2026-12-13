@@ -160,8 +160,7 @@ public class DrugsController : Controller
         ViewBag.TotalPages = totalPages;
         ViewBag.TotalCount = totalCount;
         ViewBag.LowStockCount = await db.Drugs.CountAsync(d => d.IsActive && d.StockQuantity < d.MinStockLevel);
-        ViewBag.DrugCategories = new SelectList(
-            Enum.GetValues<DrugCategory>(), category);
+        ViewBag.DrugCategories = Enum.GetValues<DrugCategory>();
 
         ViewBag.MinPrice = minPrice;
         ViewBag.MaxPrice = maxPrice;

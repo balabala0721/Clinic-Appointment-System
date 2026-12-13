@@ -35,14 +35,13 @@
     else
     {
         <table class="table table-stack">
-            <thead><tr><th scope="col">Drug</th><th scope="col">Category</th><th scope="col">Used for</th><th scope="col">Price</th><th scope="col">In stock</th><th scope="col">Stock level</th><th scope="col">Added</th></tr></thead>
+            <thead><tr><th scope="col">Drug</th><th scope="col">Category</th><th scope="col">Price</th><th scope="col">In stock</th><th scope="col">Stock level</th><th scope="col">Added</th></tr></thead>
             <tbody>
                 @foreach (var d in drugs)
                 {
                     <tr>
                         <td data-label="Drug"><a asp-controller="Drugs" asp-action="Details" asp-route-id="@d.DrugId" class="row-link">@d.DrugName</a><span class="cell-sub">@d.DrugId</span></td>
                         <td data-label="Category">@Ui.Humanize(d.DrugCategory)</td>
-                        <td data-label="Used for">@d.MedicalUses</td>
                         <td data-label="Price">@Ui.Money(d.UnitPrice)</td>
                         <td data-label="In stock">@d.StockQuantity <span class="cell-sub d-inline">/ min @d.MinStockLevel</span></td>
                         <td data-label="Stock level">@Ui.StatusBadge(d.StockStatus.ToString())</td>

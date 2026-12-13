@@ -10,8 +10,6 @@ namespace ClinicSystem.Models.ViewModels
 
         public DrugCategory DrugCategory { get; set; }
 
-        public string MedicalUses { get; set; } = "";
-
         public decimal UnitPrice { get; set; }
 
         public int StockQuantity { get; set; }

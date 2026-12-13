@@ -9,7 +9,6 @@
     if (!string.IsNullOrEmpty(Model.AppointmentPatientId)) filters.Add(("Patient", Model.AppointmentPatientId));
     if (!string.IsNullOrEmpty(Model.DrugCategory)) filters.Add(("Category", Ui.Humanize(Model.DrugCategory)));
     if (!string.IsNullOrEmpty(Model.DrugStockAvailability)) filters.Add(("Stock level", Ui.Humanize(Model.DrugStockAvailability)));
-    if (!string.IsNullOrEmpty(Model.DrugMedicalUses)) filters.Add(("Used for", Model.DrugMedicalUses));
     if (Model.DrugMinPrice.HasValue) filters.Add(("Price from", Ui.Money(Model.DrugMinPrice.Value)));
     if (Model.DrugMaxPrice.HasValue) filters.Add(("Price to", Ui.Money(Model.DrugMaxPrice.Value)));
 }

@@ -63,9 +63,9 @@
         <label class="form-label" for="f-cat">Category</label>
         <select id="f-cat" name="category" class="form-select">
             <option value="">All categories</option>
-            @foreach (SelectListItem c in ViewBag.DrugCategories)
+            @foreach (DrugCategory category in ViewBag.DrugCategories)
             {
-                <option value="@c.Value" selected="@(c.Value == q["category"].ToString())">@Ui.Humanize(c.Text)</option>
+                <option value="@category" selected="@(q["category"] == category.ToString())">@Ui.Humanize(category)</option>
             }
         </select>
     </div>

@@ -16,7 +16,7 @@ partial class ClinicDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261204105452_CreateDB";
+    public override string LastMigrationId => "20261211104211_RemoveDrugMedicalUsesFromReportHistory";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -507,9 +507,6 @@ partial class ClinicDbContextModelSnapshot : ModelSnapshot
                     .HasPrecision(10, 2)
                     .HasColumnType("decimal(10,2)");
 
-                b.Property<string>("DrugMedicalUses")
-                    .HasColumnType("nvarchar(max)");
-
                 b.Property<decimal?>("DrugMinPrice")
                     .HasPrecision(10, 2)
                     .HasColumnType("decimal(10,2)");
@@ -998,10 +995,6 @@ partial class ClinicDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("nvarchar(16)");
 
                 b.Property<string>("DrugName")
-                    .IsRequired()
-                    .HasColumnType("nvarchar(max)");
-
-                b.Property<string>("MedicalUses")
                     .IsRequired()
                     .HasColumnType("nvarchar(max)");
 

@@ -40,8 +40,6 @@ public class GeneratedReportHistory
 
     public decimal? DrugMaxPrice { get; set; }
 
-    public string? DrugMedicalUses { get; set; }
-
     public string? DrugStockAvailability { get; set; }
 
     [ForeignKey(nameof(UserId))]

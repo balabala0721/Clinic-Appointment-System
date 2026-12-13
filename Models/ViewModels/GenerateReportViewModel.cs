@@ -30,8 +30,6 @@ namespace ClinicSystem.Models.ViewModels
         [Range(typeof(decimal), "0", "99999999.99", ErrorMessage = "Enter a maximum price between RM 0.00 and RM 99,999,999.99.")]
         public decimal? DrugMaxPrice { get; set; }
 
-        public string? DrugMedicalUses { get; set; }
-
         public string? DrugStockAvailability { get; set; }
 
         public IEnumerable<ValidationResult> Validate(

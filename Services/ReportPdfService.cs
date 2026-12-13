@@ -31,7 +31,7 @@ public class ReportPdfService
                     column.Item().BorderBottom(2).BorderColor(Colors.Blue.Darken2).PaddingBottom(9)
                         .Column(brand =>
                         {
-                            brand.Item().Text("TAR Health Clinic")
+                            brand.Item().Text("WellSpring Clinic")
                                 .FontSize(10).Bold().FontColor(Colors.Blue.Darken2);
                             brand.Item().PaddingTop(4).Text(title)
                                 .FontSize(18).Bold().FontColor(Colors.Grey.Darken4);
@@ -93,7 +93,7 @@ public class ReportPdfService
                 page.Footer().PaddingTop(8).BorderTop(0.5f).BorderColor(Colors.Grey.Lighten2)
                     .Row(row =>
                     {
-                        row.RelativeItem().Text("TAR Health Clinic | Clinic Management System | Confidential")
+                        row.RelativeItem().Text("WellSpring Clinic | Clinic Management System | Confidential")
                             .FontSize(8).FontColor(Colors.Grey.Darken1);
                         row.ConstantItem(100).AlignRight().Text(text =>
                         {

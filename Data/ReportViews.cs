@@ -38,7 +38,7 @@ public static class ReportViews
 
     private const string DrugInventoryReport = """
         CREATE VIEW vw_DrugInventoryReport AS
-        SELECT DrugID AS DrugId, DrugName, DrugCategory, MedicalUses,
+        SELECT DrugID AS DrugId, DrugName, DrugCategory, 
                UnitPrice, StockQuantity, MinStockLevel, AddedDate,
                CASE
                    WHEN StockQuantity = 0 THEN 'OutOfStock'
