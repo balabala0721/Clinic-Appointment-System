@@ -2,106 +2,302 @@
 
 @{
     ViewData["Title"] = "Payment Cancellation Requests";
+    var pendingCount = Model.Count(request => request.Status == LeaveStatus.Pending);
+    var approvedCount = Model.Count(request => request.Status == LeaveStatus.Approved);
+    var rejectedCount = Model.Count(request => request.Status == LeaveStatus.Rejected);
 }
 
-<div class="page-header">
-    <div>
-        <h1>Payment cancellation requests</h1>
-        <p class="page-subtitle">Review patient requests and record the clinic's decision.</p>
-    </div>
-    <a asp-action="Index" class="btn btn-outline-secondary">
-        <i class="bi bi-arrow-left" aria-hidden="true"></i> Back to payments
-    </a>
+<div class="payment-cancellations-page">
+    <header class="page-header">
+        <div>
+            <h1>Payment cancellation requests</h1>
+            <p class="page-subtitle">Review patient requests and record the clinic's decision.</p>
+        </div>
+        <a asp-action="Index" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left" aria-hidden="true"></i> Back to payments
+        </a>
+    </header>
+
+    @if (Model.Count == 0)
+    {
+        <section class="card-clean">
+            <div class="empty-state">
+                <div class="empty-icon" aria-hidden="true"><i class="bi bi-check2-circle"></i></div>
+                <div class="empty-title">No cancellation requests</div>
+                <p class="empty-text">New patient requests will appear here.</p>
+            </div>
+        </section>
+    }
+    else
+    {
+        <section class="cancel-request-summary" aria-label="Cancellation request summary">
+            <div class="cancel-summary-card">
+                <span class="cancel-summary-icon"><i class="bi bi-inbox" aria-hidden="true"></i></span>
+                <div><span>Total requests</span><strong>@Model.Count</strong></div>
+            </div>
+            <div class="cancel-summary-card is-pending">
+                <span class="cancel-summary-icon"><i class="bi bi-hourglass-split" aria-hidden="true"></i></span>
+                <div><span>Awaiting review</span><strong>@pendingCount</strong></div>
+            </div>
+            <div class="cancel-summary-card is-approved">
+                <span class="cancel-summary-icon"><i class="bi bi-check2-circle" aria-hidden="true"></i></span>
+                <div><span>Approved</span><strong>@approvedCount</strong></div>
+            </div>
+            <div class="cancel-summary-card is-rejected">
+                <span class="cancel-summary-icon"><i class="bi bi-x-circle" aria-hidden="true"></i></span>
+                <div><span>Rejected</span><strong>@rejectedCount</strong></div>
+            </div>
+        </section>
+
+        <section class="cancel-request-list" aria-label="Payment cancellation requests">
+            @foreach (var request in Model)
+            {
+                var payment = request.Payment;
+                var invoice = payment?.Invoice;
+                var patientName = invoice?.Patient?.User?.FullName ?? "Patient unavailable";
+                var statusClass = request.Status == LeaveStatus.Pending ? "is-pending"
+                    : request.Status == LeaveStatus.Approved ? "is-approved" : "is-rejected";
+                var statusIcon = request.Status == LeaveStatus.Pending ? "bi-hourglass-split"
+                    : request.Status == LeaveStatus.Approved ? "bi-check2-circle" : "bi-x-circle";
+                <article class="card-clean cancel-request-card @statusClass">
+                    <header class="cancel-request-header">
+                        <div class="cancel-request-ident">
+                            <span class="cancel-request-icon"><i class="bi bi-receipt" aria-hidden="true"></i></span>
+                            <div>
+                                <span class="cancel-request-label">Invoice</span>
+                                <h2>@(invoice?.InvoiceNo ?? "Unavailable")</h2>
+                                <p>@patientName</p>
+                            </div>
+                        </div>
+                        <span class="cancel-request-status @statusClass"><i class="bi @statusIcon" aria-hidden="true"></i>@request.Status</span>
+                    </header>
+
+                    <div class="cancel-request-payment">
+                        <div><span>Requested amount</span><strong>RM @(payment?.Amount.ToString("N2") ?? "0.00")</strong></div>
+                        <div><span>Payment method</span><strong>@(payment?.PaymentMethod ?? "Unknown method")</strong></div>
+                        <div><span>Payment ID</span><strong>@request.PaymentId</strong></div>
+                    </div>
+
+                    <dl class="cancel-request-details">
+                        <div><dt>Submitted</dt><dd>@request.CreatedAt.ToLocalTime().ToString("dd MMM yyyy, HH:mm")</dd></div>
+                        <div class="is-wide"><dt>Patient's reason</dt><dd>@request.Reason</dd></div>
+                        @if (!string.IsNullOrWhiteSpace(request.RejectionReason))
+                        {
+                            <div class="is-wide"><dt>Rejection reason</dt><dd>@request.RejectionReason</dd></div>
+                        }
+                    </dl>
+
+                    @if (request.Status == LeaveStatus.Pending)
+                    {
+                        <div class="cancel-request-actions">
+                            <form asp-action="ReviewCancellation" method="post">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@request.RequestId" />
+                                <input type="hidden" name="decision" value="Approved" />
+                                <button type="submit" class="btn btn-success"><i class="bi bi-check-lg" aria-hidden="true"></i> Approve request</button>
+                            </form>
+                            <form asp-action="ReviewCancellation" method="post" class="cancel-reject-form">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@request.RequestId" />
+                                <input type="hidden" name="decision" value="Rejected" />
+                                <label class="visually-hidden" for="rejection-@request.RequestId">Reason for rejection</label>
+                                <input id="rejection-@request.RequestId" name="rejectionReason" maxlength="500" class="form-control" placeholder="Reason for rejection" required />
+                                <button type="submit" class="btn btn-outline-danger"><i class="bi bi-x-lg" aria-hidden="true"></i> Reject request</button>
+                            </form>
+                        </div>
+                    }
+                </article>
+            }
+        </section>
+    }
 </div>
 
-@if (Model.Count == 0)
-{
-    <section class="card-clean">
-        <div class="empty-state">
-            <div class="empty-icon" aria-hidden="true"><i class="bi bi-check2-circle"></i></div>
-            <div class="empty-title">No cancellation requests</div>
-            <p class="empty-text">New patient requests will appear here.</p>
-        </div>
-    </section>
-}
-else
-{
-    <section class="cancel-request-list" aria-label="Payment cancellation requests">
-        @foreach (var request in Model)
-        {
-            var payment = request.Payment;
-            var invoice = payment?.Invoice;
-            var patientName = invoice?.Patient?.User?.FullName ?? "Patient unavailable";
-            <article class="card-clean cancel-request-card">
-                <header class="cancel-request-header">
-                    <div>
-                        <h2>Invoice @(invoice?.InvoiceNo ?? "Unavailable")</h2>
-                        <p>@patientName · RM @(payment?.Amount.ToString("N2") ?? "0.00") · @(payment?.PaymentMethod ?? "Unknown method")</p>
-                    </div>
-                    <span class="badge @(request.Status == LeaveStatus.Pending ? "text-bg-warning" : request.Status == LeaveStatus.Approved ? "text-bg-success" : "text-bg-secondary")">@request.Status</span>
-                </header>
-
-                <dl class="cancel-request-details">
-                    <div><dt>Payment ID</dt><dd>@request.PaymentId</dd></div>
-                    <div><dt>Submitted</dt><dd>@request.CreatedAt.ToLocalTime().ToString("dd MMM yyyy, HH:mm")</dd></div>
-                    <div class="is-wide"><dt>Patient's reason</dt><dd>@request.Reason</dd></div>
-                    @if (!string.IsNullOrWhiteSpace(request.RejectionReason))
-                    {
-                        <div class="is-wide"><dt>Rejection reason</dt><dd>@request.RejectionReason</dd></div>
-                    }
-                </dl>
-
-                @if (request.Status == LeaveStatus.Pending)
-                {
-                    <div class="cancel-request-actions">
-                        <form asp-action="ReviewCancellation" method="post">
-                            @Html.AntiForgeryToken()
-                            <input type="hidden" name="id" value="@request.RequestId" />
-                            <input type="hidden" name="decision" value="Approved" />
-                            <button type="submit" class="btn btn-success">Approve request</button>
-                        </form>
-                        <form asp-action="ReviewCancellation" method="post" class="cancel-reject-form">
-                            @Html.AntiForgeryToken()
-                            <input type="hidden" name="id" value="@request.RequestId" />
-                            <input type="hidden" name="decision" value="Rejected" />
-                            <label class="visually-hidden" for="rejection-@request.RequestId">Reason for rejection</label>
-                            <input id="rejection-@request.RequestId" name="rejectionReason" maxlength="500" class="form-control" placeholder="Reason for rejection" required />
-                            <button type="submit" class="btn btn-outline-danger">Reject request</button>
-                        </form>
-                    </div>
-                }
-            </article>
-        }
-    </section>
-}
-
 <style>
+    .payment-cancellations-page {
+        width: 100%;
+        max-width: 1180px;
+        margin: 0 auto;
+        padding-bottom: 2rem;
+    }
+
+    .payment-cancellations-page > .page-header {
+        align-items: flex-start;
+        margin-bottom: 1.5rem;
+    }
+
+    .cancel-request-summary {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 1rem;
+        margin-bottom: 1.25rem;
+    }
+
+    .cancel-summary-card {
+        display: flex;
+        align-items: center;
+        gap: .85rem;
+        min-width: 0;
+        padding: 1rem 1.1rem;
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius-lg);
+        background: var(--color-surface);
+        box-shadow: var(--shadow-sm);
+    }
+
+    .cancel-summary-icon,
+    .cancel-request-icon {
+        display: grid;
+        flex: 0 0 auto;
+        place-items: center;
+        width: 2.6rem;
+        height: 2.6rem;
+        border-radius: var(--radius);
+        background: var(--color-primary-soft);
+        color: var(--color-primary);
+        font-size: 1.1rem;
+    }
+
+    .cancel-summary-card > div {
+        display: grid;
+        gap: .1rem;
+    }
+
+    .cancel-summary-card > div span,
+    .cancel-request-label {
+        color: var(--color-text-muted);
+        font-size: var(--text-sm);
+    }
+
+    .cancel-summary-card > div strong {
+        color: var(--color-text);
+        font-size: 1.35rem;
+        line-height: 1.2;
+    }
+
+    .cancel-summary-card.is-pending .cancel-summary-icon {
+        background: var(--color-warning-soft);
+        color: var(--color-warning-text);
+    }
+
+    .cancel-summary-card.is-approved .cancel-summary-icon {
+        background: var(--color-success-soft);
+        color: var(--color-success-text);
+    }
+
+    .cancel-summary-card.is-rejected .cancel-summary-icon {
+        background: var(--color-danger-soft);
+        color: var(--color-danger-text);
+    }
+
     .cancel-request-list {
         display: grid;
         gap: 1rem;
     }
 
-    .cancel-request-card {
+    .payment-cancellations-page .cancel-request-card {
+        position: relative;
         display: grid;
         gap: 1rem;
+        overflow: hidden;
+        padding: 1.1rem 1.25rem 1.1rem 1.5rem;
+        border-color: var(--color-border);
+        box-shadow: var(--shadow-sm);
+    }
+
+    .cancel-request-card::before {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 4px;
+        background: var(--color-warning);
+        content: "";
+    }
+
+    .cancel-request-card.is-approved::before {
+        background: var(--color-success);
+    }
+
+    .cancel-request-card.is-rejected::before {
+        background: var(--color-danger);
+    }
+
+    .cancel-request-header,
+    .cancel-request-ident {
+        display: flex;
+        align-items: center;
+        gap: .85rem;
     }
 
     .cancel-request-header {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: flex-start;
         justify-content: space-between;
-        gap: .75rem;
+        min-width: 0;
     }
 
-    .cancel-request-header h2 {
+    .cancel-request-ident {
+        min-width: 0;
+    }
+
+    .cancel-request-ident > div {
+        min-width: 0;
+    }
+
+    .cancel-request-ident h2 {
+        margin: .1rem 0;
+        font-size: 1.05rem;
+        overflow-wrap: anywhere;
+    }
+
+    .cancel-request-ident p {
         margin: 0;
-        font-size: 1.1rem;
+        color: var(--color-text-muted);
     }
 
-    .cancel-request-header p {
-        margin: .25rem 0 0;
-        color: var(--color-text-muted, #56636f);
+    .cancel-request-status {
+        display: inline-flex;
+        flex: 0 0 auto;
+        align-items: center;
+        gap: .35rem;
+        padding: .35rem .7rem;
+        border-radius: var(--radius-pill);
+        background: var(--color-warning-soft);
+        color: var(--color-warning-text);
+        font-size: var(--text-sm);
+        font-weight: var(--weight-bold);
+    }
+
+    .cancel-request-status.is-approved {
+        background: var(--color-success-soft);
+        color: var(--color-success-text);
+    }
+
+    .cancel-request-status.is-rejected {
+        background: var(--color-danger-soft);
+        color: var(--color-danger-text);
+    }
+
+    .cancel-request-payment {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: .75rem;
+        padding: .85rem 1rem;
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius);
+        background: var(--color-bg);
+    }
+
+    .cancel-request-payment > div {
+        display: grid;
+        gap: .15rem;
+        min-width: 0;
+    }
+
+    .cancel-request-payment span {
+        color: var(--color-text-muted);
+        font-size: var(--text-xs);
+    }
+
+    .cancel-request-payment strong {
+        overflow-wrap: anywhere;
+        font-size: var(--text-sm);
     }
 
     .cancel-request-details {
@@ -116,10 +312,11 @@ else
     }
 
     .cancel-request-details dt {
-        color: var(--color-text-muted, #56636f);
-        font-size: .75rem;
-        font-weight: 700;
+        color: var(--color-text-muted);
+        font-size: var(--text-xs);
+        font-weight: var(--weight-bold);
         text-transform: uppercase;
+        letter-spacing: .035em;
     }
 
     .cancel-request-details dd {
@@ -132,10 +329,77 @@ else
         display: flex;
         flex-wrap: wrap;
         align-items: center;
-        gap: .5rem;
+        gap: .6rem;
+    }
+
+    .cancel-request-actions {
+        padding-top: .9rem;
+        border-top: 1px solid var(--color-border);
+    }
+
+    .cancel-request-actions form:first-child {
+        flex: 0 0 auto;
+    }
+
+    .cancel-reject-form {
+        flex: 1 1 26rem;
     }
 
     .cancel-reject-form .form-control {
         flex: 1 1 16rem;
+        min-width: 0;
+    }
+
+    @@media (max-width: 767.98px) {
+        .cancel-request-summary {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: .65rem;
+        }
+
+        .cancel-summary-card {
+            padding: .8rem;
+        }
+
+        .cancel-request-payment {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+
+    @@media (max-width: 479.98px) {
+        .payment-cancellations-page > .page-header {
+            align-items: stretch;
+        }
+
+        .payment-cancellations-page > .page-header > .btn {
+            align-self: flex-start;
+        }
+
+        .cancel-request-summary {
+            grid-template-columns: 1fr 1fr;
+        }
+
+        .cancel-request-card {
+            padding-right: 1rem;
+        }
+
+        .cancel-request-header {
+            align-items: flex-start;
+            flex-direction: column;
+        }
+
+        .cancel-request-payment {
+            grid-template-columns: 1fr;
+        }
+
+        .cancel-request-actions,
+        .cancel-reject-form {
+            align-items: stretch;
+            flex-direction: column;
+        }
+
+        .cancel-request-actions > form,
+        .cancel-reject-form > * {
+            width: 100%;
+        }
     }
 </style>
