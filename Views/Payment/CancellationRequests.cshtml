@@ -31,37 +31,55 @@
     }
     else
     {
-        <div class="cancel-summary" role="status">
-            <span class="cancel-chip cancel-pending">Pending <strong>@pending</strong></span>
-            <span class="cancel-chip cancel-approved">Approved <strong>@approved</strong></span>
-            <span class="cancel-chip cancel-rejected">Rejected <strong>@rejected</strong></span>
-        </div>
+        <section class="cancel-summary" aria-label="Cancellation request summary">
+            <div class="cancel-summary-card">
+                <span class="cancel-summary-icon"><i class="bi bi-inbox" aria-hidden="true"></i></span>
+                <div><span>Total requests</span><strong>@Model.Count</strong></div>
+            </div>
+            <div class="cancel-summary-card is-pending">
+                <span class="cancel-summary-icon"><i class="bi bi-hourglass-split" aria-hidden="true"></i></span>
+                <div><span>Pending</span><strong>@pending</strong></div>
+            </div>
+            <div class="cancel-summary-card is-approved">
+                <span class="cancel-summary-icon"><i class="bi bi-check2-circle" aria-hidden="true"></i></span>
+                <div><span>Approved</span><strong>@approved</strong></div>
+            </div>
+            <div class="cancel-summary-card is-rejected">
+                <span class="cancel-summary-icon"><i class="bi bi-x-circle" aria-hidden="true"></i></span>
+                <div><span>Rejected</span><strong>@rejected</strong></div>
+            </div>
+        </section>
 
         <section class="cancel-list" aria-label="Cancellation requests">
             @foreach (var request in Model)
             {
-                var statusClass = request.Status == LeaveStatus.Pending ? "cancel-pending"
-                    : request.Status == LeaveStatus.Approved ? "cancel-approved" : "cancel-rejected";
-                <article class="card-clean cancel-card @statusClass-card">
-                    <div class="cancel-card-head">
-                        <div>
-                            <h2>Invoice @request.InvoiceNo</h2>
-                            <p>
-                                RM @request.Amount.ToString("N2") · @request.PaymentMethod
+                var statusClass = request.Status == LeaveStatus.Pending ? "is-pending"
+                    : request.Status == LeaveStatus.Approved ? "is-approved" : "is-rejected";
+                var statusIcon = request.Status == LeaveStatus.Pending ? "bi-hourglass-split"
+                    : request.Status == LeaveStatus.Approved ? "bi-check2-circle" : "bi-x-circle";
+                <article class="card-clean cancel-card @statusClass">
+                    <header class="cancel-card-head">
+                        <div class="cancel-card-ident">
+                            <span class="cancel-card-icon"><i class="bi bi-receipt" aria-hidden="true"></i></span>
+                            <div>
+                                <span class="cancel-card-label">Invoice</span>
+                                <h2>@request.InvoiceNo</h2>
                                 @if (!string.IsNullOrWhiteSpace(request.ReceiptNo))
                                 {
-                                    <text> · Receipt @request.ReceiptNo</text>
+                                    <p>Receipt @request.ReceiptNo</p>
                                 }
-                            </p>
+                            </div>
                         </div>
-                        <span class="cancel-chip @statusClass">@request.Status</span>
+                        <span class="cancel-status @statusClass"><i class="bi @statusIcon" aria-hidden="true"></i>@request.Status</span>
+                    </header>
+
+                    <div class="cancel-payment-summary">
+                        <div><span>Requested amount</span><strong>RM @request.Amount.ToString("N2")</strong></div>
+                        <div><span>Payment method</span><strong>@request.PaymentMethod</strong></div>
+                        <div><span>Submitted</span><strong>@request.CreatedAt.ToLocalTime().ToString("dd MMM yyyy, HH:mm")</strong></div>
                     </div>
 
                     <dl class="cancel-details">
-                        <div>
-                            <dt>Submitted</dt>
-                            <dd>@request.CreatedAt.ToLocalTime().ToString("dd MMM yyyy, HH:mm")</dd>
-                        </div>
                         <div class="is-wide">
                             <dt>Your reason</dt>
                             <dd>@request.Reason</dd>
@@ -84,18 +102,18 @@
 
                     @if (request.Status == LeaveStatus.Approved)
                     {
-                        <p class="cancel-note">Approved. The original receipt stays on record, and the clinic will arrange any refund with you.</p>
+                        <p class="cancel-note is-approved"><i class="bi bi-info-circle" aria-hidden="true"></i> The original receipt stays on record, and the clinic will arrange any refund with you.</p>
                     }
                     else if (request.Status == LeaveStatus.Pending)
                     {
-                        <p class="cancel-note">Waiting for the clinic to review your request.</p>
+                        <p class="cancel-note"><i class="bi bi-clock" aria-hidden="true"></i> Waiting for the clinic to review your request.</p>
                     }
 
-                    <div class="cancel-actions">
+                    <footer class="cancel-actions">
                         <a asp-action="PaymentDetails" asp-route-id="@request.PaymentId" class="btn btn-outline-primary btn-sm">
                             View receipt <i class="bi bi-arrow-up-right" aria-hidden="true"></i>
                         </a>
-                    </div>
+                    </footer>
                 </article>
             }
         </section>
@@ -103,36 +121,76 @@
 </div>
 
 <style>
+    .my-cancellations-page {
+        max-width: 1180px;
+    }
+
+    .my-cancellations-page > .page-header {
+        align-items: flex-start;
+    }
+
     .cancel-summary {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 1rem;
+        margin-bottom: 1.25rem;
+    }
+
+    .cancel-summary-card {
         display: flex;
-        flex-wrap: wrap;
-        gap: .5rem;
-        margin-bottom: 1rem;
-    }
-
-    .cancel-chip {
-        display: inline-flex;
         align-items: center;
-        gap: .35rem;
-        padding: .25rem .7rem;
-        border-radius: 999px;
-        font-size: .85rem;
-        font-weight: 600;
+        gap: .85rem;
+        min-width: 0;
+        padding: 1rem 1.1rem;
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius-lg);
+        background: var(--color-surface);
+        box-shadow: var(--shadow-sm);
     }
 
-    .cancel-pending {
-        background: #fff3cd;
-        color: #664d03;
+    .cancel-summary-icon,
+    .cancel-card-icon {
+        display: grid;
+        flex: 0 0 auto;
+        place-items: center;
+        width: 2.6rem;
+        height: 2.6rem;
+        border-radius: var(--radius);
+        background: var(--color-primary-soft);
+        color: var(--color-primary);
+        font-size: 1.1rem;
     }
 
-    .cancel-approved {
-        background: #d1e7dd;
-        color: #0f5132;
+    .cancel-summary-card > div {
+        display: grid;
+        gap: .1rem;
     }
 
-    .cancel-rejected {
-        background: #f8d7da;
-        color: #842029;
+    .cancel-summary-card > div span,
+    .cancel-card-label {
+        color: var(--color-text-muted);
+        font-size: var(--text-sm);
+    }
+
+    .cancel-summary-card > div strong {
+        color: var(--color-text);
+        font-size: 1.35rem;
+        line-height: 1.2;
+    }
+
+    .cancel-summary-card.is-pending .cancel-summary-icon {
+        background: var(--color-warning-soft);
+        color: var(--color-warning-text);
+    }
+
+    .cancel-summary-card.is-approved .cancel-summary-icon {
+        background: var(--color-success-soft);
+        color: var(--color-success-text);
+    }
+
+    .cancel-summary-card.is-rejected .cancel-summary-icon {
+        background: var(--color-danger-soft);
+        color: var(--color-danger-text);
     }
 
     .cancel-list {
@@ -140,71 +198,178 @@
         gap: 1rem;
     }
 
-    .cancel-card {
-        border-left: 4px solid #adb5bd;
+    .my-cancellations-page .cancel-card {
+        position: relative;
+        display: grid;
+        gap: 1rem;
+        overflow: hidden;
+        padding: 1.1rem 1.25rem 1.1rem 1.5rem;
+        border-color: var(--color-border);
+        box-shadow: var(--shadow-sm);
     }
 
-    .cancel-pending-card {
-        border-left-color: #ffc107;
+    .cancel-card::before {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 4px;
+        background: var(--color-warning);
+        content: "";
     }
 
-    .cancel-approved-card {
-        border-left-color: #198754;
+    .cancel-card.is-approved::before {
+        background: var(--color-success);
     }
 
-    .cancel-rejected-card {
-        border-left-color: #dc3545;
+    .cancel-card.is-rejected::before {
+        background: var(--color-danger);
+    }
+
+    .cancel-card-head,
+    .cancel-card-ident {
+        display: flex;
+        align-items: center;
+        gap: .85rem;
     }
 
     .cancel-card-head {
-        display: flex;
         justify-content: space-between;
-        align-items: flex-start;
-        gap: 1rem;
+        min-width: 0;
     }
 
-        .cancel-card-head h2 {
-            font-size: 1.05rem;
-            margin: 0;
-        }
+    .cancel-card-ident {
+        min-width: 0;
+    }
 
-        .cancel-card-head p {
-            margin: .15rem 0 0;
-            color: #6c757d;
-            font-size: .9rem;
-        }
+    .cancel-card-ident > div {
+        min-width: 0;
+    }
+
+    .cancel-card-ident h2 {
+        margin: .1rem 0;
+        font-size: 1.05rem;
+        overflow-wrap: anywhere;
+    }
+
+    .cancel-card-ident p {
+        margin: 0;
+        color: var(--color-text-muted);
+        font-size: var(--text-sm);
+    }
+
+    .cancel-status {
+        display: inline-flex;
+        flex: 0 0 auto;
+        align-items: center;
+        gap: .35rem;
+        padding: .35rem .7rem;
+        border-radius: var(--radius-pill);
+        background: var(--color-warning-soft);
+        color: var(--color-warning-text);
+        font-size: var(--text-sm);
+        font-weight: var(--weight-bold);
+    }
+
+    .cancel-status.is-approved {
+        background: var(--color-success-soft);
+        color: var(--color-success-text);
+    }
+
+    .cancel-status.is-rejected {
+        background: var(--color-danger-soft);
+        color: var(--color-danger-text);
+    }
+
+    .cancel-payment-summary {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: .75rem;
+        padding: .85rem 1rem;
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius);
+        background: var(--color-bg);
+    }
+
+    .cancel-payment-summary > div {
+        display: grid;
+        gap: .15rem;
+        min-width: 0;
+    }
+
+    .cancel-payment-summary span {
+        color: var(--color-text-muted);
+        font-size: var(--text-xs);
+    }
+
+    .cancel-payment-summary strong {
+        overflow-wrap: anywhere;
+        font-size: var(--text-sm);
+    }
 
     .cancel-details {
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
         gap: .75rem 1.25rem;
-        margin: 1rem 0 .5rem;
+        margin: 0;
     }
 
-        .cancel-details .is-wide {
-            grid-column: 1 / -1;
-        }
+    .cancel-details .is-wide {
+        grid-column: 1 / -1;
+    }
 
-        .cancel-details dt {
-            font-size: .75rem;
-            text-transform: uppercase;
-            letter-spacing: .04em;
-            color: #6c757d;
-            font-weight: 600;
-        }
+    .cancel-details dt {
+        color: var(--color-text-muted);
+        font-size: var(--text-xs);
+        font-weight: var(--weight-bold);
+        text-transform: uppercase;
+        letter-spacing: .035em;
+    }
 
-        .cancel-details dd {
-            margin: 0;
-            overflow-wrap: anywhere;
-        }
+    .cancel-details dd {
+        margin: 0;
+        overflow-wrap: anywhere;
+    }
 
     .cancel-note {
-        margin: .25rem 0 0;
-        font-size: .9rem;
-        color: #495057;
+        display: flex;
+        align-items: flex-start;
+        gap: .5rem;
+        margin: 0;
+        color: var(--color-text-muted);
+        font-size: var(--text-sm);
+    }
+
+    .cancel-note.is-approved {
+        color: var(--color-success-text);
     }
 
     .cancel-actions {
-        margin-top: .75rem;
+        padding-top: .9rem;
+        border-top: 1px solid var(--color-border);
+    }
+
+    @@media (max-width: 767.98px) {
+        .cancel-summary {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: .65rem;
+        }
+
+        .cancel-summary-card {
+            padding: .8rem;
+        }
+
+        .cancel-payment-summary {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+
+    @@media (max-width: 479.98px) {
+        .cancel-card-head {
+            align-items: flex-start;
+            flex-direction: column;
+        }
+
+        .cancel-payment-summary {
+            grid-template-columns: 1fr;
+        }
     }
 </style>
