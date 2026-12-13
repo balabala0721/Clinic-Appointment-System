@@ -138,6 +138,7 @@ namespace ClinicSystem.Controllers.Admin
             // If role != doctor, remove validation of doctor
             if (vm.Role != Role.Doctor)
             {
+                ModelState.Remove("SpecialisationId");
                 ModelState.Remove("Qualifications");
                 ModelState.Remove("YearsOfExperience");
                 ModelState.Remove("ConsultationFee");

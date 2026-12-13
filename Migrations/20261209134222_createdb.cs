@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace ClinicSystem.Migrations;
 
 /// <inheritdoc />
-public partial class _20261204105452_CreateDB : Migration
+public partial class _20261209134222_createdb : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
@@ -322,8 +322,8 @@ public partial class _20261204105452_CreateDB : Migration
                 PatientId = table.Column<string>(type: "nvarchar(16)", maxLength: 16, nullable: false),
                 DoctorId = table.Column<string>(type: "nvarchar(16)", maxLength: 16, nullable: false),
                 VisitDate = table.Column<DateTime>(type: "datetime2", nullable: false, defaultValueSql: "SYSUTCDATETIME()"),
-                Symptoms = table.Column<string>(type: "nvarchar(1000)", maxLength: 1000, nullable: true),
-                Diagnosis = table.Column<string>(type: "nvarchar(1000)", maxLength: 1000, nullable: true),
+                Symptoms = table.Column<string>(type: "nvarchar(1000)", maxLength: 1000, nullable: false),
+                Diagnosis = table.Column<string>(type: "nvarchar(1000)", maxLength: 1000, nullable: false),
                 Treatment = table.Column<string>(type: "nvarchar(1000)", maxLength: 1000, nullable: true),
                 FollowUpDate = table.Column<DateOnly>(type: "date", nullable: true),
                 Notes = table.Column<string>(type: "nvarchar(2000)", maxLength: 2000, nullable: true),

@@ -2,24 +2,28 @@
 @* The doctor's notes - shared by Create and Edit. Field names match the controllers' [Bind] lists. *@
 <div class="row g-3">
     <div class="col-md-6">
-        <label asp-for="Symptoms" class="form-label">Symptoms</label>
-        <textarea asp-for="Symptoms" class="form-control" rows="4" placeholder="What the patient reported"></textarea>
+        <label asp-for="Symptoms" class="form-label">Symptoms <span class="text-danger" aria-hidden="true">*</span></label>
+        <textarea asp-for="Symptoms" class="form-control" rows="4" maxlength="1000" minlength="2" data-character-limit="1000" placeholder="What the patient reported" required aria-required="true"></textarea>
         <span asp-validation-for="Symptoms" class="small"></span>
+        <div class="form-text" data-character-count>0 / 1000 characters</div>
     </div>
     <div class="col-md-6">
-        <label asp-for="Diagnosis" class="form-label">Diagnosis</label>
-        <textarea asp-for="Diagnosis" class="form-control" rows="4" placeholder="What the doctor found"></textarea>
+        <label asp-for="Diagnosis" class="form-label">Diagnosis <span class="text-danger" aria-hidden="true">*</span></label>
+        <textarea asp-for="Diagnosis" class="form-control" rows="4" maxlength="1000" minlength="2" data-character-limit="1000" placeholder="What the doctor found" required aria-required="true"></textarea>
         <span asp-validation-for="Diagnosis" class="small"></span>
+        <div class="form-text" data-character-count>0 / 1000 characters</div>
     </div>
     <div class="col-md-6">
         <label asp-for="Treatment" class="form-label">Treatment</label>
-        <textarea asp-for="Treatment" class="form-control" rows="4" placeholder="Treatment given or advised"></textarea>
+        <textarea asp-for="Treatment" class="form-control" rows="4" maxlength="1000" minlength="2" data-character-limit="1000" placeholder="Treatment given or advised"></textarea>
         <span asp-validation-for="Treatment" class="small"></span>
+        <div class="form-text" data-character-count>0 / 1000 characters</div>
     </div>
     <div class="col-md-6">
         <label asp-for="Notes" class="form-label">Other notes <span class="optional">(optional)</span></label>
-        <textarea asp-for="Notes" class="form-control" rows="4"></textarea>
+        <textarea asp-for="Notes" class="form-control" rows="4" maxlength="2000" minlength="2" data-character-limit="2000"></textarea>
         <span asp-validation-for="Notes" class="small"></span>
+        <div class="form-text" data-character-count>0 / 2000 characters</div>
     </div>
     <div class="col-md-6">
         <label asp-for="FollowUpDate" class="form-label">Follow-up visit <span class="optional">(optional)</span></label>

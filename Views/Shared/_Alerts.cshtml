@@ -6,6 +6,7 @@
 @{
     var ok = (TempData["Success"] ?? TempData["SuccessMessage"]) as string;
     var err = (TempData["Error"] ?? TempData["ErrorMessage"]) as string;
+    var warning = TempData["Warning"] as string;
 }
 @if (!string.IsNullOrEmpty(ok))
 {
@@ -14,5 +15,9 @@
 @if (!string.IsNullOrEmpty(err))
 {
     <div class="alert alert-danger" role="alert" data-server-error><i class="bi bi-exclamation-circle" aria-hidden="true"></i><div>@err</div></div>
+}
+@if (!string.IsNullOrEmpty(warning))
+{
+    <div class="alert alert-warning" role="status"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i><div>@warning</div></div>
 }
 <div id="ajax-alert" class="alert d-none" role="alert"></div>
