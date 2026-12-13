@@ -3,6 +3,7 @@
 @* Admin or the owning doctor can change visit notes and prescribed medicines. *@
 @{
     ViewData["Title"] = "Edit visit record";
+    ViewData["NotesRequired"] = User.IsInRole(Roles.Doctor);
     var id = string.IsNullOrEmpty(Model.VisitId) ? ViewContext.RouteData.Values["id"]?.ToString() : Model.VisitId;
     var patientName = Model.Patient?.User?.FullName ?? Model.PatientId;
     var doctorName = Model.Doctor?.User?.FullName ?? Model.DoctorId;
@@ -39,6 +40,7 @@
                 var prescriptionId = Model.Prescriptions[i].PrescriptionId;
                 var isLocked = !string.IsNullOrEmpty(prescriptionId) && lockedPrescriptionIds.Contains(prescriptionId);
                 <div class="border rounded p-3 mt-3" data-prescription-row>
+                    <input type="hidden" name="Prescriptions.Index" value="@i" />
                     <input asp-for="Prescriptions[i].PrescriptionId" type="hidden" />
                     <div class="row g-3">
                         <div class="col-md-6">
@@ -96,6 +98,7 @@
 
 <template id="prescription-template">
     <div class="border rounded p-3 mt-3" data-prescription-row>
+        <input type="hidden" name="Prescriptions.Index" value="__index__" />
         <div class="row g-3">
             <div class="col-md-6">
                 <label class="form-label" for="Prescriptions___index___DrugId">Medicine</label>
@@ -140,16 +143,21 @@
         (function () {
             const rows = document.getElementById('prescription-rows');
             const template = document.getElementById('prescription-template');
+            const addButton = document.querySelector('button#add-prescription');
+            if (!rows || !template || !addButton) return;
+
             let nextIndex = @Model.Prescriptions.Count;
 
-            document.getElementById('add-prescription').addEventListener('click', function () {
+            addButton.addEventListener('click', function () {
                 const html = template.innerHTML.replace(/__index__/g, String(nextIndex++));
                 rows.insertAdjacentHTML('beforeend', html);
             });
 
             rows.addEventListener('click', function (event) {
+                if (!(event.target instanceof Element)) return;
                 const button = event.target.closest('[data-remove-prescription]');
-                if (button) button.closest('[data-prescription-row]').remove();
+                const row = button && button.closest('[data-prescription-row]');
+                if (row) row.remove();
             });
         })();
     </script>

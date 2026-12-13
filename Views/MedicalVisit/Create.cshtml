@@ -91,7 +91,7 @@
 
     <section class="form-section" aria-labelledby="sec-notes">
         <h2 class="form-section-title" id="sec-notes">2. Doctor's notes</h2>
-        <p class="form-section-hint">Symptoms and diagnosis are required. Patients can read these notes in their medical records.</p>
+        <p class="form-section-hint">All clinical notes are optional. You can save the record now and the doctor can complete it later. Patients can read these notes in their medical records.</p>
         <partial name="_VisitNotesFields" model="Model" />
     </section>
 
@@ -106,25 +106,52 @@
     <script>
         // Walk-ins need no booking selection. Linking a booking fills and locks patient and doctor.
         (function () {
-            const $booking = $('[data-booking]');
-            const $linkBooking = $('[data-link-booking]');
-            const $patient = $('[data-person="patient"]'), $doctor = $('[data-person="doctor"]');
-            if (!$booking.length || !$linkBooking.length) return;
+            const selects = Array.from(document.querySelectorAll('select'));
+            const inputs = Array.from(document.querySelectorAll('input'));
+            const divs = Array.from(document.querySelectorAll('div'));
+            const booking = selects.find(element => element.matches('[data-booking]'));
+            const linkBooking = inputs.find(element => element.matches('[data-link-booking]'));
+            const patient = selects.find(element => element.matches('[data-person="patient"]'));
+            const doctor = selects.find(element => element.matches('[data-person="doctor"]'));
+            const bookingContainer = divs.find(element => element.matches('[data-booking-container]'));
+            const bookingNote = divs.find(element => element.matches('[data-booking-note]'));
+
+            if (!booking || !linkBooking || !patient || !doctor) return;
+
+            const bookingControl = booking;
+            const linkBookingControl = linkBooking;
+            const patientControl = patient;
+            const doctorControl = doctor;
 
             function sync() {
-                const useBooking = $linkBooking.is(':checked');
-                const $opt = $booking.find('option:selected');
-                const linked = useBooking && !!$booking.val();
-                $('[data-booking-container]').prop('hidden', !useBooking);
-                if (!useBooking) $booking.val('');
-                if (linked) { $patient.val($opt.data('patient')); $doctor.val($opt.data('doctor')); }
-                $patient.add($doctor).toggleClass('pe-none bg-body-tertiary', linked).attr('aria-readonly', linked ? 'true' : null)
-                        .attr('tabindex', linked ? '-1' : null);
-                $('[data-booking-note]').prop('hidden', !linked);
+                const useBooking = linkBookingControl.checked;
+                const selectedOption = bookingControl.selectedOptions[0];
+                const linked = useBooking && bookingControl.value !== '';
+
+                if (bookingContainer) bookingContainer.hidden = !useBooking;
+                if (!useBooking) bookingControl.value = '';
+                if (linked && selectedOption) {
+                    patientControl.value = selectedOption.dataset.patient || '';
+                    doctorControl.value = selectedOption.dataset.doctor || '';
+                }
+
+                [patientControl, doctorControl].forEach(function (element) {
+                    element.classList.toggle('pe-none', linked);
+                    element.classList.toggle('bg-body-tertiary', linked);
+                    if (linked) {
+                        element.setAttribute('aria-readonly', 'true');
+                        element.setAttribute('tabindex', '-1');
+                    } else {
+                        element.removeAttribute('aria-readonly');
+                        element.removeAttribute('tabindex');
+                    }
+                });
+
+                if (bookingNote) bookingNote.hidden = !linked;
             }
 
-            $linkBooking.on('change', sync);
-            $booking.on('change', sync);
+            linkBookingControl.addEventListener('change', sync);
+            bookingControl.addEventListener('change', sync);
             sync();
         })();
     </script>

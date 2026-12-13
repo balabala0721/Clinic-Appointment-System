@@ -40,8 +40,8 @@ builder.Services.AddScoped<ScheduleService>();
 
 // ---- Medical Visit Record service
 builder.Services.AddScoped<MedicalVisitService>();
-builder.Services.AddHttpClient<IPaymentReceiptEmailSender, PaymentReceiptEmailSender>(client =>
-    client.BaseAddress = new Uri("https://api.brevo.com/v3/"));
+// Receipt e-mail: Gmail/SMTP sender (settings under "ReceiptEmail"). The old Brevo sender is still in Services/ if needed.
+builder.Services.AddScoped<IPaymentReceiptEmailSender, SmtpPaymentReceiptEmailSender>();
 
 // ---- AI services
 builder.Services.Configure<GeminiOptions>(builder.Configuration.GetSection("Gemini"));

@@ -354,6 +354,7 @@ namespace ClinicSystem.Controllers
                 }
             }
 
+            CopyRecordDetails(record, updatedRecord);
             updatedRecord.Prescriptions ??= new List<PrescriptionInputViewModel>();
             var prescriptions = new List<Prescription>();
             for (var index = 0; index < updatedRecord.Prescriptions.Count; index++)
@@ -453,9 +454,12 @@ namespace ClinicSystem.Controllers
         private static void CopyRecordDetails(MedicalVisit record, MedicalVisitEditViewModel model)
         {
             model.VisitId = record.VisitId;
+            model.AppointmentId = record.AppointmentId;
             model.PatientId = record.PatientId;
             model.DoctorId = record.DoctorId;
             model.VisitDate = record.VisitDate;
+            model.CreatedByUserId = record.CreatedByUserId;
+            model.IsDeleted = record.IsDeleted;
             model.Patient = record.Patient;
             model.Doctor = record.Doctor;
             model.Appointment = record.Appointment;

@@ -20,213 +20,102 @@
 }
 
 <div class="visit-detail-screen">
-<a asp-action="@(isAdmin ? "Index" : "MyRecords")" class="back-link"><i class="bi bi-arrow-left" aria-hidden="true"></i> @(isPatient ? "My medical records" : "Medical records")</a>
-<div class="page-header">
-    <div>
-        <h1>Visit on @Ui.DayDate(DateOnly.FromDateTime(visitAt))</h1>
-        <p class="page-subtitle">
-            @(isPatient ? $"Seen by {doctorName}" : $"{patientName} · seen by {doctorName}") at @Ui.Time(visitAt)
-        </p>
-    </div>
-    <div class="page-actions">
-        <button type="button" class="btn btn-secondary" onclick="window.print()"><i class="bi bi-printer" aria-hidden="true"></i> Print record</button>
-        @if (isAdmin || isDoctor)
-        {
-            <a asp-action="Edit" asp-route-id="@Model.VisitId" class="btn btn-secondary"><i class="bi bi-pencil" aria-hidden="true"></i> Edit</a>
-        }
-        @if (isAdmin)
-        {
-            <form asp-action="Delete" asp-route-id="@Model.VisitId" method="post" class="m-0"
-                  data-confirm="The visit record for @patientName on @Ui.Date(visitAt) will be deleted. Patients and doctors will no longer see it."
-                  data-confirm-title="Delete this visit record?" data-confirm-ok="Delete record">
-                <button class="btn btn-outline-danger"><i class="bi bi-trash" aria-hidden="true"></i> Delete</button>
-            </form>
-        }
-    </div>
-</div>
-
-<div class="row g-4">
-    <div class="col-lg-8">
-        <section class="card-clean h-100" aria-labelledby="sec-notes">
-            <h2 class="section-title" id="sec-notes">Doctor's notes</h2>
-            <dl class="detail-grid">
-                <div class="is-wide"><dt>Symptoms</dt><dd class="record-text">@Text(Model.Symptoms)</dd></div>
-                <div class="is-wide"><dt>Diagnosis</dt><dd class="record-text">@Text(Model.Diagnosis)</dd></div>
-                <div class="is-wide"><dt>Treatment</dt><dd class="record-text">@Text(Model.Treatment)</dd></div>
-                <div class="is-wide"><dt>Other notes</dt><dd class="record-text">@Text(Model.Notes, "None")</dd></div>
-            </dl>
-        </section>
-    </div>
-    <div class="col-lg-4">
-        <section class="card-clean @(Model.FollowUpDate.HasValue ? "card-feature" : "") mb-4" aria-labelledby="sec-follow">
-            <h2 class="section-title" id="sec-follow">Follow-up</h2>
-            @if (Model.FollowUpDate.HasValue)
+    <a asp-action="@(isAdmin ? "Index" : "MyRecords")" class="back-link"><i class="bi bi-arrow-left" aria-hidden="true"></i> @(isPatient ? "My medical records" : "Medical records")</a>
+    <div class="page-header">
+        <div>
+            <h1>Visit on @Ui.DayDate(DateOnly.FromDateTime(visitAt))</h1>
+            <p class="page-subtitle">
+                @(isPatient ? $"Seen by {doctorName}" : $"{patientName} · seen by {doctorName}") at @Ui.Time(visitAt)
+            </p>
+        </div>
+        <div class="page-actions">
+            <button type="button" class="btn btn-secondary" onclick="window.print()"><i class="bi bi-printer" aria-hidden="true"></i> Print record</button>
+            @if (isAdmin || isDoctor)
             {
-                <p class="h4 mb-1">@Ui.DayDate(Model.FollowUpDate.Value)</p>
-                @if (isPatient)
-                {
-                    <a class="btn btn-primary btn-sm mt-2" asp-controller="Appointments" asp-action="Book">Book follow-up</a>
-                }
+                <a asp-action="Edit" asp-route-id="@Model.VisitId" class="btn btn-secondary"><i class="bi bi-pencil" aria-hidden="true"></i> Edit</a>
             }
-            else
+            @if (isAdmin)
             {
-                <p class="mb-0 text-muted">No follow-up visit needed.</p>
+                <form asp-action="Delete" asp-route-id="@Model.VisitId" method="post" class="m-0"
+                      data-confirm="The visit record for @patientName on @Ui.Date(visitAt) will be deleted. Patients and doctors will no longer see it."
+                      data-confirm-title="Delete this visit record?" data-confirm-ok="Delete record">
+                    <button class="btn btn-outline-danger"><i class="bi bi-trash" aria-hidden="true"></i> Delete</button>
+                </form>
             }
-        </section>
-        <section class="card-clean" aria-labelledby="sec-visit">
-            <h2 class="section-title" id="sec-visit">Visit details</h2>
-            <dl class="detail-grid">
-                @if (!isPatient)
-                {
-                    <div class="is-wide"><dt>Patient</dt><dd>@patientName <span class="cell-sub">@Model.PatientId</span></dd></div>
-                }
-                <div class="is-wide"><dt>Doctor</dt><dd>@doctorName</dd></div>
-                <div><dt>Booking</dt><dd>@(Model.AppointmentId ?? "Walk-in")</dd></div>
-                <div><dt>Record no.</dt><dd>@Model.VisitId</dd></div>
-            </dl>
-        </section>
-    </div>
-</div>
-
-<section class="card-clean card-table mt-4" aria-labelledby="sec-rx">
-    <h2 class="section-title px-4 pt-4" id="sec-rx">Medicines prescribed</h2>
-    @if (Model.Prescriptions.Count == 0)
-    {
-        <div class="empty-state is-compact">
-            <div class="empty-icon" aria-hidden="true"><i class="bi bi-capsule"></i></div>
-            <div class="empty-title">No medicines were prescribed</div>
         </div>
-    }
-    else
-    {
-        <table class="table table-stack">
-            <thead><tr><th scope="col">Medicine</th><th scope="col">Dose</th><th scope="col">How often</th><th scope="col">For</th><th scope="col">Quantity</th><th scope="col">Instructions</th></tr></thead>
-            <tbody>
-                @foreach (var rx in Model.Prescriptions)
-                {
-                    <tr>
-                        <td data-label="Medicine"><strong>@(rx.Drug?.DrugName ?? rx.DrugId)</strong></td>
-                        <td data-label="Dose">@rx.Dosage</td>
-                        <td data-label="How often">@rx.Frequency</td>
-                        <td data-label="For">@(rx.DurationDays.HasValue ? $"{rx.DurationDays} {(rx.DurationDays == 1 ? "day" : "days")}" : "-")</td>
-                        <td data-label="Quantity">@rx.Quantity</td>
-                        <td data-label="Instructions">@(string.IsNullOrWhiteSpace(rx.Instructions) ? "-" : rx.Instructions)</td>
-                    </tr>
-                }
-            </tbody>
-        </table>
-    }
-</section>
-</div>
-
-<article class="visit-print" aria-label="Printable medical visit record">
-    <header class="print-header">
-        <div class="print-brand">
-            <span class="print-brand-mark" aria-hidden="true"><i class="bi bi-heart-pulse"></i></span>
-            <div>
-                <strong>@ClinicInfo.Name</strong>
-                <span>Medical Clinic</span>
-            </div>
-        </div>
-        <div class="print-document-meta">
-            <span>MEDICAL RECORD</span>
-            <strong>@Model.VisitId</strong>
-        </div>
-    </header>
-
-    <div class="print-clinic-line">
-        @ClinicInfo.Address &nbsp;|&nbsp; Tel: @ClinicInfo.Phone &nbsp;|&nbsp; @ClinicInfo.Email
     </div>
 
-    <section class="print-patient-card" aria-label="Patient information">
-        <div class="print-field print-field-wide">
-            <span>Patient name</span>
-            <strong>@patientName</strong>
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <section class="card-clean h-100" aria-labelledby="sec-notes">
+                <h2 class="section-title" id="sec-notes">Doctor's notes</h2>
+                <dl class="detail-grid">
+                    <div class="is-wide"><dt>Symptoms</dt><dd class="record-text">@Text(Model.Symptoms)</dd></div>
+                    <div class="is-wide"><dt>Diagnosis</dt><dd class="record-text">@Text(Model.Diagnosis)</dd></div>
+                    <div class="is-wide"><dt>Treatment</dt><dd class="record-text">@Text(Model.Treatment)</dd></div>
+                    <div class="is-wide"><dt>Other notes</dt><dd class="record-text">@Text(Model.Notes, "None")</dd></div>
+                </dl>
+            </section>
         </div>
-        <div class="print-field">
-            <span>Patient ID</span>
-            <strong>@Model.PatientId</strong>
+        <div class="col-lg-4">
+            <section class="card-clean @(Model.FollowUpDate.HasValue ? "card-feature" : "") mb-4" aria-labelledby="sec-follow">
+                <h2 class="section-title" id="sec-follow">Follow-up</h2>
+                @if (Model.FollowUpDate.HasValue)
+                {
+                    <p class="h4 mb-1">@Ui.DayDate(Model.FollowUpDate.Value)</p>
+                    @if (isPatient)
+                    {
+                        <a class="btn btn-primary btn-sm mt-2" asp-controller="Appointments" asp-action="Book">Book follow-up</a>
+                    }
+                }
+                else
+                {
+                    <p class="mb-0 text-muted">No follow-up visit needed.</p>
+                }
+            </section>
+            <section class="card-clean" aria-labelledby="sec-visit">
+                <h2 class="section-title" id="sec-visit">Visit details</h2>
+                <dl class="detail-grid">
+                    @if (!isPatient)
+                    {
+                        <div class="is-wide"><dt>Patient</dt><dd>@patientName <span class="cell-sub">@Model.PatientId</span></dd></div>
+                    }
+                    <div class="is-wide"><dt>Doctor</dt><dd>@doctorName</dd></div>
+                    <div><dt>Booking</dt><dd>@(Model.AppointmentId ?? "Walk-in")</dd></div>
+                    <div><dt>Record no.</dt><dd>@Model.VisitId</dd></div>
+                </dl>
+            </section>
         </div>
-        <div class="print-field">
-            <span>IC / Passport</span>
-            <strong>@(Model.Patient?.IdNumber ?? "-")</strong>
-        </div>
-        <div class="print-field">
-            <span>Date of birth</span>
-            <strong>@(Model.Patient?.DateOfBirth.HasValue == true ? Ui.Date(Model.Patient.DateOfBirth.Value.ToDateTime(TimeOnly.MinValue)) : "-")</strong>
-        </div>
-        <div class="print-field">
-            <span>Gender</span>
-            <strong>@(Model.Patient?.Gender?.ToString() ?? "-")</strong>
-        </div>
-    </section>
+    </div>
 
-    <section class="print-meta-grid" aria-label="Visit information">
-        <div><span>Visit date</span><strong>@Ui.DayDate(DateOnly.FromDateTime(visitAt))</strong></div>
-        <div><span>Visit time</span><strong>@Ui.Time(visitAt)</strong></div>
-        <div><span>Doctor</span><strong>@doctorName</strong></div>
-        <div><span>Booking no.</span><strong>@(Model.AppointmentId ?? "Walk-in")</strong></div>
-    </section>
-
-    <section class="print-section">
-        <h2>Clinical findings</h2>
-        <dl class="print-details">
-            <div><dt>Symptoms</dt><dd>@PlainText(Model.Symptoms)</dd></div>
-            <div><dt>Diagnosis</dt><dd>@PlainText(Model.Diagnosis)</dd></div>
-            <div><dt>Treatment</dt><dd>@PlainText(Model.Treatment)</dd></div>
-            <div><dt>Additional notes</dt><dd>@PlainText(Model.Notes, "None")</dd></div>
-        </dl>
-    </section>
-
-    <section class="print-section">
-        <h2>Prescription</h2>
+    <section class="card-clean card-table mt-4" aria-labelledby="sec-rx">
+        <h2 class="section-title px-4 pt-4" id="sec-rx">Medicines prescribed</h2>
         @if (Model.Prescriptions.Count == 0)
         {
-            <p class="print-empty">No medicines were prescribed.</p>
+            <div class="empty-state is-compact">
+                <div class="empty-icon" aria-hidden="true"><i class="bi bi-capsule"></i></div>
+                <div class="empty-title">No medicines were prescribed</div>
+            </div>
         }
         else
         {
-            <table class="print-table">
-                <thead>
-                    <tr>
-                        <th>Medicine</th>
-                        <th>Dose</th>
-                        <th>Frequency</th>
-                        <th>Duration</th>
-                        <th>Quantity</th>
-                        <th>Instructions</th>
-                    </tr>
-                </thead>
+            <table class="table table-stack">
+                <thead><tr><th scope="col">Medicine</th><th scope="col">Dose</th><th scope="col">How often</th><th scope="col">For</th><th scope="col">Quantity</th><th scope="col">Instructions</th></tr></thead>
                 <tbody>
                     @foreach (var rx in Model.Prescriptions)
                     {
                         <tr>
-                            <td><strong>@(rx.Drug?.DrugName ?? rx.DrugId)</strong></td>
-                            <td>@rx.Dosage</td>
-                            <td>@rx.Frequency</td>
-                            <td>@(rx.DurationDays.HasValue ? $"{rx.DurationDays} {(rx.DurationDays == 1 ? "day" : "days")}" : "-")</td>
-                            <td>@rx.Quantity</td>
-                            <td>@(string.IsNullOrWhiteSpace(rx.Instructions) ? "-" : rx.Instructions)</td>
+                            <td data-label="Medicine"><strong>@(rx.Drug?.DrugName ?? rx.DrugId)</strong></td>
+                            <td data-label="Dose">@rx.Dosage</td>
+                            <td data-label="How often">@rx.Frequency</td>
+                            <td data-label="For">@(rx.DurationDays.HasValue ? $"{rx.DurationDays} {(rx.DurationDays == 1 ? "day" : "days")}" : "-")</td>
+                            <td data-label="Quantity">@rx.Quantity</td>
+                            <td data-label="Instructions">@(string.IsNullOrWhiteSpace(rx.Instructions) ? "-" : rx.Instructions)</td>
                         </tr>
                     }
                 </tbody>
             </table>
         }
     </section>
+</div>
 
-    <section class="print-followup">
-        <span>Follow-up</span>
-        <strong>@(Model.FollowUpDate.HasValue ? Ui.DayDate(Model.FollowUpDate.Value) : "No follow-up visit needed")</strong>
-    </section>
-
-    <footer class="print-footer">
-        <div class="print-signature">
-            <div class="print-signature-line"></div>
-            <strong>@doctorName</strong>
-            <span>Attending doctor</span>
-        </div>
-        <div class="print-printed-date">
-            Printed on @Ui.DayDate(DateOnly.FromDateTime(ClinicClock.Now)) at @Ui.Time(ClinicClock.Now)
-        </div>
-    </footer>
-</article>

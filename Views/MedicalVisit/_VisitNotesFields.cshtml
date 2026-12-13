@@ -1,34 +1,53 @@
 @model ClinicSystem.Models.Entities.MedicalVisit
-@* The doctor's notes - shared by Create and Edit. Field names match the controllers' [Bind] lists. *@
+@* The doctor's notes - shared by Create and Edit. Field names match the controllers' [Bind] lists.
+   Symptoms and diagnosis are optional unless the page sets ViewData["NotesRequired"] = true
+   (doctors completing a record). Admins can create a record without any clinical notes. *@
+@{
+    var notesRequired = ViewData["NotesRequired"] as bool? ?? false;
+}
 <div class="row g-3">
     <div class="col-md-6">
-        <label asp-for="Symptoms" class="form-label">Symptoms <span class="text-danger" aria-hidden="true">*</span></label>
-        <textarea asp-for="Symptoms" class="form-control" rows="4" maxlength="1000" minlength="2" data-character-limit="1000" placeholder="What the patient reported" required aria-required="true"></textarea>
-        <span asp-validation-for="Symptoms" class="small"></span>
-        <div class="form-text" data-character-count>0 / 1000 characters</div>
-    </div>
-    <div class="col-md-6">
-        <label asp-for="Diagnosis" class="form-label">Diagnosis <span class="text-danger" aria-hidden="true">*</span></label>
-        <textarea asp-for="Diagnosis" class="form-control" rows="4" maxlength="1000" minlength="2" data-character-limit="1000" placeholder="What the doctor found" required aria-required="true"></textarea>
-        <span asp-validation-for="Diagnosis" class="small"></span>
-        <div class="form-text" data-character-count>0 / 1000 characters</div>
-    </div>
-    <div class="col-md-6">
-        <label asp-for="Treatment" class="form-label">Treatment</label>
-        <textarea asp-for="Treatment" class="form-control" rows="4" maxlength="1000" minlength="2" data-character-limit="1000" placeholder="Treatment given or advised"></textarea>
-        <span asp-validation-for="Treatment" class="small"></span>
-        <div class="form-text" data-character-count>0 / 1000 characters</div>
-    </div>
-    <div class="col-md-6">
-        <label asp-for="Notes" class="form-label">Other notes <span class="optional">(optional)</span></label>
-        <textarea asp-for="Notes" class="form-control" rows="4" maxlength="2000" minlength="2" data-character-limit="2000"></textarea>
-        <span asp-validation-for="Notes" class="small"></span>
-        <div class="form-text" data-character-count>0 / 2000 characters</div>
-    </div>
-    <div class="col-md-6">
-        <label asp-for="FollowUpDate" class="form-label">Follow-up visit <span class="optional">(optional)</span></label>
-        <input asp-for="FollowUpDate" type="date" class="form-control field-narrow" min="@ClinicClock.Today.ToString("yyyy-MM-dd")" aria-describedby="followup-hint" />
-        <div class="form-text" id="followup-hint">Leave empty if the patient does not need to come back.</div>
-        <span asp-validation-for="FollowUpDate" class="small"></span>
-    </div>
+        <label asp-for="Symptoms" class="form-label">Symptoms @if (notesRequired) {
+            <span class="text-danger" aria-hidden="true">*</span>
+        } else
+        {
+
+            <span class="optional">(optional)</span>
+        }
+    </label>
+    <textarea asp-for="Symptoms" class="form-control" rows="4" maxlength="1000" minlength="2" data-character-limit="1000" placeholder="What the patient reported" required="@notesRequired" aria-required="@(notesRequired ? "true" : "false")"></textarea>
+    <span asp-validation-for="Symptoms" class="small"></span>
+    <div class="form-text" data-character-count>0 / 1000 characters</div>
+</div>
+<div class="col-md-6">
+    <label asp-for="Diagnosis" class="form-label">Diagnosis @if (notesRequired) {
+        <span class="text-danger" aria-hidden="true">*</span>
+    } else
+    {
+
+        <span class="optional">(optional)</span>
+    }
+</label>
+<textarea asp-for="Diagnosis" class="form-control" rows="4" maxlength="1000" minlength="2" data-character-limit="1000" placeholder="What the doctor found" required="@notesRequired" aria-required="@(notesRequired ? "true" : "false")"></textarea>
+<span asp-validation-for="Diagnosis" class="small"></span>
+<div class="form-text" data-character-count>0 / 1000 characters</div>
+</div>
+<div class="col-md-6">
+    <label asp-for="Treatment" class="form-label">Treatment <span class="optional">(optional)</span></label>
+    <textarea asp-for="Treatment" class="form-control" rows="4" maxlength="1000" minlength="2" data-character-limit="1000" placeholder="Treatment given or advised"></textarea>
+    <span asp-validation-for="Treatment" class="small"></span>
+    <div class="form-text" data-character-count>0 / 1000 characters</div>
+</div>
+<div class="col-md-6">
+    <label asp-for="Notes" class="form-label">Other notes <span class="optional">(optional)</span></label>
+    <textarea asp-for="Notes" class="form-control" rows="4" maxlength="2000" minlength="2" data-character-limit="2000"></textarea>
+    <span asp-validation-for="Notes" class="small"></span>
+    <div class="form-text" data-character-count>0 / 2000 characters</div>
+</div>
+<div class="col-md-6">
+    <label asp-for="FollowUpDate" class="form-label">Follow-up visit <span class="optional">(optional)</span></label>
+    <input asp-for="FollowUpDate" type="date" class="form-control field-narrow" min="@ClinicClock.Today.ToString("yyyy-MM-dd")" aria-describedby="followup-hint" />
+    <div class="form-text" id="followup-hint">Leave empty if the patient does not need to come back.</div>
+    <span asp-validation-for="FollowUpDate" class="small"></span>
+</div>
 </div>

@@ -18,17 +18,59 @@ public class PaymentController : Controller
     private readonly CurrentUserService _me;
     private readonly IPaymentReceiptEmailSender _receiptEmailSender;
     private readonly PaymentReceiptPdfService _receiptPdfService;
+    private readonly ILogger<PaymentController> _logger;
+    private readonly IWebHostEnvironment _env;
 
     public PaymentController(
     ClinicDbContext db,
     CurrentUserService me,
     IPaymentReceiptEmailSender receiptEmailSender,
-    PaymentReceiptPdfService receiptPdfService)
+    PaymentReceiptPdfService receiptPdfService,
+    ILogger<PaymentController> logger,
+    IWebHostEnvironment env)
     {
         _db = db;
         _me = me;
         _receiptEmailSender = receiptEmailSender;
         _receiptPdfService = receiptPdfService;
+        _logger = logger;
+        _env = env;
+    }
+
+    // ---------------------------------------------------------
+    // E-receipt helper: emails the PDF receipt to the patient's registered account email.
+    // Never throws - a failed email must not undo a payment that is already saved.
+    // ---------------------------------------------------------
+    private sealed record ReceiptEmailResult(bool Sent, bool NoEmailOnFile, string? Email, string? Error = null);
+
+    // In Development the warning also shows the technical reason, so a failed send is easy to diagnose.
+    private string WithReason(string message, ReceiptEmailResult result) =>
+        _env.IsDevelopment() && !string.IsNullOrWhiteSpace(result.Error)
+            ? $"{message} [Dev reason: {result.Error}]"
+            : message;
+
+    private async Task<ReceiptEmailResult> TrySendReceiptEmailAsync(Payment payment, Invoice invoice, string patientId)
+    {
+        var contact = await _db.Patients
+            .AsNoTracking()
+            .Where(patient => patient.PatientId == patientId)
+            .Select(patient => new { patient.User.FullName, patient.User.Email })
+            .SingleOrDefaultAsync();
+
+        if (contact == null || string.IsNullOrWhiteSpace(contact.Email))
+            return new ReceiptEmailResult(false, true, null);
+
+        try
+        {
+            var pdf = _receiptPdfService.Generate(payment, invoice, contact.FullName);
+            var sent = await _receiptEmailSender.SendAsync(contact.Email, contact.FullName, payment, invoice, pdf);
+            return new ReceiptEmailResult(sent, false, contact.Email, sent ? null : _receiptEmailSender.LastError);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Could not generate or send the e-receipt for payment {PaymentId}.", payment.PaymentId);
+            return new ReceiptEmailResult(false, false, contact.Email, $"{ex.GetType().Name}: {ex.Message}");
+        }
     }
 
     // =========================================================
@@ -91,7 +133,8 @@ public class PaymentController : Controller
         {
             InvoiceId = invoice.InvoiceId,
             InvoiceNo = invoice.InvoiceNo,
-            TotalAmount = remainingAmount
+            TotalAmount = remainingAmount,
+            SavedPaymentMethods = await GetSavedPaymentMethodsAsync(patientId)
         };
 
         return View(vm);
@@ -118,6 +161,33 @@ public class PaymentController : Controller
             ModelState.AddModelError(
                 nameof(vm.PaymentMethod),
                 "Please select a valid payment method.");
+        }
+
+        SavedPaymentMethod? selectedSavedMethod = null;
+        if (!string.IsNullOrWhiteSpace(vm.SelectedSavedPaymentMethodId))
+        {
+            if (vm.PaymentMethod != "Card")
+            {
+                ModelState.AddModelError(nameof(vm.SelectedSavedPaymentMethodId), "Saved cards can only be used for card payments.");
+            }
+            else
+            {
+                selectedSavedMethod = await _db.SavedPaymentMethods.FirstOrDefaultAsync(method =>
+                    method.SavedPaymentMethodId == vm.SelectedSavedPaymentMethodId &&
+                    method.PatientId == patientId);
+                if (selectedSavedMethod == null)
+                    ModelState.AddModelError(nameof(vm.SelectedSavedPaymentMethodId), "That saved card is not available on your account.");
+                else if (IsCardExpired(selectedSavedMethod.ExpiryMonth, selectedSavedMethod.ExpiryYear))
+                    ModelState.AddModelError(nameof(vm.SelectedSavedPaymentMethodId), "That saved card has expired. Choose another card.");
+            }
+        }
+
+        if (vm.SaveCardForFuturePayments)
+        {
+            if (vm.PaymentMethod != "Card" || selectedSavedMethod != null)
+                ModelState.AddModelError(nameof(vm.SaveCardForFuturePayments), "Only a new card can be saved.");
+            else
+                ValidateNewCardMetadata(vm);
         }
 
         var invoice = await _db.Invoices
@@ -157,7 +227,9 @@ public class PaymentController : Controller
 
         if (!ModelState.IsValid)
         {
+            vm.InvoiceNo = invoice.InvoiceNo;
             vm.TotalAmount = remainingAmount;
+            vm.SavedPaymentMethods = await GetSavedPaymentMethodsAsync(patientId);
             return View(vm);
         }
 
@@ -178,33 +250,56 @@ public class PaymentController : Controller
 
         _db.Payments.Add(payment);
 
+        var savedCardWasAdded = false;
+        var savedCardAlreadyExisted = false;
+        if (vm.SaveCardForFuturePayments && selectedSavedMethod == null)
+        {
+            var duplicateCard = await _db.SavedPaymentMethods.AnyAsync(method =>
+                method.PatientId == patientId &&
+                method.CardBrand == vm.CardBrand &&
+                method.LastFour == vm.CardLastFour &&
+                method.ExpiryMonth == vm.CardExpiryMonth &&
+                method.ExpiryYear == vm.CardExpiryYear);
+
+            if (!duplicateCard)
+            {
+                _db.SavedPaymentMethods.Add(new SavedPaymentMethod
+                {
+                    PatientId = patientId,
+                    PaymentMethodId = "demo_pm_" + Guid.NewGuid().ToString("N"),
+                    CardBrand = vm.CardBrand!,
+                    LastFour = vm.CardLastFour!,
+                    ExpiryMonth = vm.CardExpiryMonth!.Value,
+                    ExpiryYear = vm.CardExpiryYear!.Value,
+                    CreatedAt = DateTime.UtcNow
+                });
+                savedCardWasAdded = true;
+            }
+            else
+            {
+                savedCardAlreadyExisted = true;
+            }
+        }
+
         invoice.Status = InvoiceStatus.Paid;
 
         await _db.SaveChangesAsync();
         await transaction.CommitAsync();
 
-        TempData["Success"] = "Demo payment successful. No real money was charged. Your payment record and receipt are ready.";
+        TempData["Success"] = savedCardWasAdded
+            ? "Demo payment successful. No real money was charged. Your payment record and receipt are ready; a demo card reference was saved."
+            : savedCardAlreadyExisted
+                ? "Demo payment successful. No real money was charged. The matching demo card was already saved, so no duplicate was added."
+                : "Demo payment successful. No real money was charged. Your payment record and receipt are ready.";
 
-        if (vm.SendEReceipt)
-        {
-            var patientContact = await _db.Patients
-                .Where(patient => patient.PatientId == patientId)
-                .Select(patient => new { patient.User.FullName, patient.User.Email })
-                .SingleOrDefaultAsync();
-
-            if (patientContact == null || string.IsNullOrWhiteSpace(patientContact.Email))
-            {
-                TempData["Warning"] = "Your payment was successful, but we could not send the e-receipt because no email address was found on your account. Update your profile and try again from payment details.";
-            }
-            else
-            {
-                var pdfReceipt = _receiptPdfService.Generate(payment, invoice, patientContact.FullName);
-                if (await _receiptEmailSender.SendAsync(patientContact.Email, patientContact.FullName, payment, invoice, pdfReceipt))
-                    TempData["Success"] = $"Payment successful. E-receipt sent to {patientContact.Email}. Check your inbox and spam folder.";
-                else
-                    TempData["Warning"] = "Payment successful, but the e-receipt was not sent. Check the Brevo API key and verified sender address in the app's ReceiptEmail settings, then try again from payment details.";
-            }
-        }
+        // Receipt goes out automatically once the payment is saved.
+        var receipt = await TrySendReceiptEmailAsync(payment, invoice, patientId);
+        if (receipt.Sent)
+            TempData["Success"] = $"Demo payment successful. No real money was charged. E-receipt sent to {receipt.Email}. Check your inbox and spam folder.";
+        else if (receipt.NoEmailOnFile)
+            TempData["Warning"] = "Your payment was successful, but we could not send the e-receipt because no email address was found on your account. Update your profile and try again from payment details.";
+        else
+            TempData["Warning"] = WithReason("Payment successful, but the e-receipt could not be emailed right now. You can resend it from payment details.", receipt);
 
         return RedirectToAction(
             nameof(PaymentDetails),
@@ -238,6 +333,21 @@ public class PaymentController : Controller
                 .ToListAsync()
         };
 
+        var paymentIds = model.Invoices
+            .SelectMany(invoice => invoice.Payments)
+            .Select(payment => payment.PaymentId)
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+        if (paymentIds.Count > 0)
+        {
+            model.PaymentsWithActiveCancellationRequests = (await _db.PaymentCancellationRequests
+                .Where(request => paymentIds.Contains(request.PaymentId) &&
+                                  (request.Status == LeaveStatus.Pending || request.Status == LeaveStatus.Approved))
+                .Select(request => request.PaymentId)
+                .ToListAsync())
+                .ToHashSet(StringComparer.Ordinal);
+        }
+
         var invoiceTotalsChanged = false;
         foreach (var invoice in model.Invoices)
             invoiceTotalsChanged |= RecalculateOpenInvoiceTotal(invoice);
@@ -250,6 +360,85 @@ public class PaymentController : Controller
         return View(model);
     }
 
+    [Authorize(Roles = "Patient")]
+    [HttpGet]
+    public async Task<IActionResult> SavedPaymentMethods()
+    {
+        var patientId = await _me.GetPatientIdAsync();
+        if (patientId == null)
+            return Forbid();
+
+        return View(await GetSavedPaymentMethodsAsync(patientId, includeExpired: true));
+    }
+
+    [Authorize(Roles = "Patient")]
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> RemoveSavedPaymentMethod(string id)
+    {
+        var patientId = await _me.GetPatientIdAsync();
+        if (patientId == null)
+            return Forbid();
+
+        var method = await _db.SavedPaymentMethods.FirstOrDefaultAsync(savedMethod =>
+            savedMethod.SavedPaymentMethodId == id && savedMethod.PatientId == patientId);
+        if (method == null)
+            return NotFound();
+
+        _db.SavedPaymentMethods.Remove(method);
+        await _db.SaveChangesAsync();
+        TempData["Success"] = "Saved payment method removed. Previous payment records and receipts were not changed.";
+
+        return RedirectToAction(nameof(SavedPaymentMethods));
+    }
+
+    private async Task<List<SavedPaymentMethodViewModel>> GetSavedPaymentMethodsAsync(
+        string patientId,
+        bool includeExpired = false)
+    {
+        var now = DateTime.UtcNow;
+        var query = _db.SavedPaymentMethods.Where(method => method.PatientId == patientId);
+        if (!includeExpired)
+        {
+            query = query.Where(method => method.ExpiryYear > now.Year ||
+                (method.ExpiryYear == now.Year && method.ExpiryMonth >= now.Month));
+        }
+
+        return await query
+            .OrderByDescending(method => method.CreatedAt)
+            .Select(method => new SavedPaymentMethodViewModel
+            {
+                SavedPaymentMethodId = method.SavedPaymentMethodId,
+                CardBrand = method.CardBrand,
+                LastFour = method.LastFour,
+                ExpiryMonth = method.ExpiryMonth,
+                ExpiryYear = method.ExpiryYear,
+                IsExpired = method.ExpiryYear < now.Year ||
+                    (method.ExpiryYear == now.Year && method.ExpiryMonth < now.Month)
+            })
+            .ToListAsync();
+    }
+
+    private static bool IsCardExpired(int expiryMonth, int expiryYear)
+    {
+        var now = DateTime.UtcNow;
+        return expiryYear < now.Year || (expiryYear == now.Year && expiryMonth < now.Month);
+    }
+
+    private void ValidateNewCardMetadata(MakePaymentViewModel vm)
+    {
+        if (vm.CardBrand is not ("Visa" or "Mastercard"))
+            ModelState.AddModelError(nameof(vm.CardBrand), "Only Visa and Mastercard can be saved in the demo.");
+
+        if (vm.CardLastFour is not { Length: 4 } || !vm.CardLastFour.All(char.IsAsciiDigit))
+            ModelState.AddModelError(nameof(vm.CardLastFour), "The card's last four digits are required.");
+
+        if (!vm.CardExpiryMonth.HasValue || vm.CardExpiryMonth.Value is < 1 or > 12 ||
+            !vm.CardExpiryYear.HasValue || IsCardExpired(vm.CardExpiryMonth.Value, vm.CardExpiryYear.Value))
+        {
+            ModelState.AddModelError(nameof(vm.CardExpiryMonth), "Enter a valid future expiry date.");
+        }
+    }
 
     private static bool RecalculateOpenInvoiceTotal(Invoice invoice)
     {
@@ -346,6 +535,19 @@ public class PaymentController : Controller
         if (payment == null)
             return NotFound();
 
+        var latestRequest = await _db.PaymentCancellationRequests
+            .AsNoTracking()
+            .Where(r => r.PaymentId == id)
+            .OrderByDescending(r => r.CreatedAt)
+            .FirstOrDefaultAsync();
+        if (latestRequest != null)
+        {
+            payment.CancellationStatus = latestRequest.Status;
+            payment.CancellationReason = latestRequest.Reason;
+            payment.CancellationRejectionReason = latestRequest.RejectionReason;
+            payment.CancellationRequestedAt = latestRequest.CreatedAt;
+        }
+
         return View(payment);
     }
 
@@ -373,22 +575,13 @@ public class PaymentController : Controller
             return RedirectToAction(nameof(PaymentDetails), new { id });
         }
 
-        var patientContact = await _db.Patients
-            .Where(patient => patient.PatientId == patientId)
-            .Select(patient => new { patient.User.FullName, patient.User.Email })
-            .SingleOrDefaultAsync();
-        if (patientContact == null || string.IsNullOrWhiteSpace(patientContact.Email))
-        {
+        var receipt = await TrySendReceiptEmailAsync(payment, payment.Invoice, patientId);
+        if (receipt.Sent)
+            TempData["Success"] = $"Receipt sent to {receipt.Email}. Check your inbox and spam folder.";
+        else if (receipt.NoEmailOnFile)
             TempData["Warning"] = "We could not find an email address on your patient account. Please update your profile or contact the clinic.";
-            return RedirectToAction(nameof(PaymentDetails), new { id });
-        }
-
-        var pdfReceipt = _receiptPdfService.Generate(payment, payment.Invoice, patientContact.FullName);
-
-        if (await _receiptEmailSender.SendAsync(patientContact.Email, patientContact.FullName, payment, payment.Invoice, pdfReceipt))
-            TempData["Success"] = $"Receipt sent to {patientContact.Email}. Check your inbox and spam folder.";
         else
-            TempData["Warning"] = "Receipt email was not sent. Check the Brevo API key and verified sender address in the app's ReceiptEmail settings, then try again.";
+            TempData["Warning"] = WithReason("Receipt email was not sent. Please try again later or contact the clinic.", receipt);
 
         return RedirectToAction(nameof(PaymentDetails), new { id });
     }
@@ -422,6 +615,40 @@ public class PaymentController : Controller
         return File(pdf, "application/pdf", $"{payment.ReceiptNo}.pdf");
     }
 
+    // Patient views their own previous cancellation requests and the clinic's decisions
+    [Authorize(Roles = "Patient")]
+    [HttpGet]
+    public async Task<IActionResult> MyCancellationRequests()
+    {
+        var patientId = await _me.GetPatientIdAsync();
+        if (patientId == null)
+            return Forbid();
+
+        var requests = await _db.PaymentCancellationRequests
+            .AsNoTracking()
+            .Where(r => r.Payment != null &&
+                        r.Payment.Invoice != null &&
+                        r.Payment.Invoice.PatientId == patientId)
+            .OrderByDescending(r => r.CreatedAt)
+            .Select(r => new PatientCancellationRequestViewModel
+            {
+                RequestId = r.RequestId,
+                PaymentId = r.PaymentId,
+                InvoiceNo = r.Payment!.Invoice!.InvoiceNo,
+                ReceiptNo = r.Payment.ReceiptNo,
+                Amount = r.Payment.Amount,
+                PaymentMethod = r.Payment.PaymentMethod,
+                Reason = r.Reason,
+                Status = r.Status,
+                RejectionReason = r.RejectionReason,
+                CreatedAt = r.CreatedAt,
+                ReviewedAt = r.ReviewedAt
+            })
+            .ToListAsync();
+
+        return View("CancellationRequests", requests);
+    }
+
     // 6. Patient submits cancellation request
     [Authorize(Roles = "Patient")]
     [HttpGet]
@@ -451,13 +678,14 @@ public class PaymentController : Controller
 
         var existingRequest = await _db.PaymentCancellationRequests
             .AnyAsync(r => r.PaymentId == id &&
-                           r.Status == LeaveStatus.Pending);
+                           (r.Status == LeaveStatus.Pending ||
+                            r.Status == LeaveStatus.Approved));
 
         if (existingRequest)
         {
             TempData["Error"] =
-                "You already have a pending cancellation request.";
-            return RedirectToAction(nameof(MyPayments));
+                "This payment already has a pending or approved cancellation request.";
+            return RedirectToAction(nameof(MyCancellationRequests));
         }
 
         return View(new CancellationRequestViewModel
@@ -488,14 +716,25 @@ public class PaymentController : Controller
             return NotFound();
 
         if (payment.Status != PaymentStatus.Successful)
-            return BadRequest("This payment cannot be cancelled.");
+        {
+            TempData["Error"] = "Only successful payments can be submitted for cancellation.";
+            return RedirectToAction(nameof(MyPayments));
+        }
 
         var existingRequest = await _db.PaymentCancellationRequests
             .AnyAsync(r => r.PaymentId == vm.PaymentId &&
-                           r.Status == LeaveStatus.Pending);
+                           (r.Status == LeaveStatus.Pending ||
+                            r.Status == LeaveStatus.Approved));
 
         if (existingRequest)
-            return BadRequest("A pending request already exists.");
+        {
+            TempData["Error"] = "This payment already has a pending or approved cancellation request.";
+            return RedirectToAction(nameof(MyCancellationRequests));
+        }
+
+        vm.Reason = (vm.Reason ?? "").Trim();
+        if (string.IsNullOrWhiteSpace(vm.Reason))
+            ModelState.AddModelError(nameof(vm.Reason), "Please provide a reason.");
 
         if (!ModelState.IsValid)
             return View(vm);
@@ -514,9 +753,9 @@ public class PaymentController : Controller
         await _db.SaveChangesAsync();
 
         TempData["Success"] =
-            "Your cancellation request has been submitted.";
+            "Your cancellation request has been submitted. The clinic will review it and the result will show on this page.";
 
-        return RedirectToAction(nameof(MyPayments));
+        return RedirectToAction(nameof(MyCancellationRequests));
     }
 
     // =========================================================
@@ -675,7 +914,14 @@ public class PaymentController : Controller
 
         await _db.SaveChangesAsync();
 
-        TempData["Success"] = "Payment record added successfully.";
+        var counterReceipt = await TrySendReceiptEmailAsync(payment, invoice, invoice.PatientId);
+        TempData["Success"] = counterReceipt.Sent
+            ? $"Payment record added. E-receipt emailed to {counterReceipt.Email}."
+            : "Payment record added successfully.";
+        if (!counterReceipt.Sent)
+            TempData["Warning"] = counterReceipt.NoEmailOnFile
+                ? "The patient has no email on file, so no e-receipt was sent."
+                : WithReason("The e-receipt could not be emailed. The patient can resend it from payment details.", counterReceipt);
 
         return RedirectToAction(nameof(Index));
     }
@@ -701,6 +947,7 @@ public class PaymentController : Controller
             return RedirectToAction(nameof(Index));
         }
 
+        var becameSuccessful = status == PaymentStatus.Successful && payment.Status != PaymentStatus.Successful;
         payment.Status = status;
 
         if (status == PaymentStatus.Successful)
@@ -736,6 +983,18 @@ public class PaymentController : Controller
 
         TempData["Success"] = $"Payment status updated to {status}.";
 
+        // Only email when a payment newly turns Successful, so re-saving never spams the patient.
+        if (becameSuccessful && payment.Invoice != null)
+        {
+            var receipt = await TrySendReceiptEmailAsync(payment, payment.Invoice, payment.Invoice.PatientId);
+            if (receipt.Sent)
+                TempData["Success"] = $"Payment status updated to {status}. E-receipt emailed to {receipt.Email}.";
+            else
+                TempData["Warning"] = receipt.NoEmailOnFile
+                    ? "Status updated, but the patient has no email on file, so no e-receipt was sent."
+                    : WithReason("Status updated, but the e-receipt could not be emailed. The patient can resend it from payment details.", receipt);
+        }
+
         return RedirectToAction(nameof(Index));
     }
 
@@ -751,7 +1010,7 @@ public class PaymentController : Controller
             .OrderByDescending(r => r.CreatedAt)
             .ToListAsync();
 
-        return View(requests);
+        return View("AdminCancellationRequests", requests);
     }
 
     // 11. Admin approves or rejects cancellation

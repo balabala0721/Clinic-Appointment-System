@@ -16,8 +16,23 @@ public class MakePaymentViewModel
     [Display(Name = "Payment Method")]
     public string PaymentMethod { get; set; } = "";
 
-    [Display(Name = "Email an e-receipt to my account email")]
-    public bool SendEReceipt { get; set; }
+    public string? SelectedSavedPaymentMethodId { get; set; }
+    public bool SaveCardForFuturePayments { get; set; }
+    public string? CardBrand { get; set; }
+    public string? CardLastFour { get; set; }
+    public int? CardExpiryMonth { get; set; }
+    public int? CardExpiryYear { get; set; }
+    public List<SavedPaymentMethodViewModel> SavedPaymentMethods { get; set; } = new();
+}
+
+public class SavedPaymentMethodViewModel
+{
+    public string SavedPaymentMethodId { get; set; } = "";
+    public string CardBrand { get; set; } = "";
+    public string LastFour { get; set; } = "";
+    public int ExpiryMonth { get; set; }
+    public int ExpiryYear { get; set; }
+    public bool IsExpired { get; set; }
 }
 
 public class PatientPaymentViewModel
@@ -45,6 +60,27 @@ public class PaymentDetailsViewModel
     public string? TransactionRef { get; set; }
     public string? ReceiptNo { get; set; }
     public DateTime? PaidAt { get; set; }
+
+    // Latest cancellation request for this payment (null when the patient never requested one).
+    public string? CancellationStatus { get; set; }
+    public string? CancellationReason { get; set; }
+    public string? CancellationRejectionReason { get; set; }
+    public DateTime? CancellationRequestedAt { get; set; }
+}
+
+public class PatientCancellationRequestViewModel
+{
+    public string RequestId { get; set; } = "";
+    public string PaymentId { get; set; } = "";
+    public string InvoiceNo { get; set; } = "";
+    public string? ReceiptNo { get; set; }
+    public decimal Amount { get; set; }
+    public string PaymentMethod { get; set; } = "";
+    public string Reason { get; set; } = "";
+    public string Status { get; set; } = "";
+    public string? RejectionReason { get; set; }
+    public DateTime CreatedAt { get; set; }
+    public DateTime? ReviewedAt { get; set; }
 }
 
 public class CancellationRequestViewModel

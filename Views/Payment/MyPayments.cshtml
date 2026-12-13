@@ -11,6 +11,14 @@
             <h1>My Payment History</h1>
             <p class="page-subtitle">Your clinic bills, payment activity and outstanding balances in one place.</p>
         </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a asp-action="MyCancellationRequests" class="btn btn-outline-primary">
+                <i class="bi bi-x-circle" aria-hidden="true"></i> My cancellation requests
+            </a>
+            <a asp-action="SavedPaymentMethods" class="btn btn-outline-primary">
+                <i class="bi bi-credit-card" aria-hidden="true"></i> Saved payment methods
+            </a>
+        </div>
     </header>
 
     @foreach (var notification in Model.NewBillNotifications)
@@ -107,7 +115,17 @@
                                             <strong>RM @payment.Amount.ToString("N2")</strong>
                                             <span>@payment.PaymentMethod · @(payment.PaidAt?.ToLocalTime().ToString("dd MMM yyyy, HH:mm") ?? "Date unavailable")</span>
                                         </div>
-                                        <a asp-action="PaymentDetails" asp-route-id="@payment.PaymentId" class="btn btn-outline-primary btn-sm">Receipt <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
+                                        <div class="d-flex flex-wrap gap-2">
+                                            <a asp-action="PaymentDetails" asp-route-id="@payment.PaymentId" class="btn btn-outline-primary btn-sm">Receipt <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
+                                            @if (Model.PaymentsWithActiveCancellationRequests.Contains(payment.PaymentId))
+                                            {
+                                                <a asp-action="MyCancellationRequests" class="btn btn-outline-secondary btn-sm">View cancellation request</a>
+                                            }
+                                            else
+                                            {
+                                                <a asp-action="RequestCancellation" asp-route-id="@payment.PaymentId" class="btn btn-outline-warning btn-sm">Request cancellation</a>
+                                            }
+                                        </div>
                                     </div>
                                 }
                             }
@@ -131,3 +149,397 @@
         </div>
     }
 </div>
+
+<style>
+    /* Self-contained My Payment History styling: does not rely on theme.css payment rules. */
+    .payment-history-page {
+        width: 100%;
+        max-width: 1180px;
+        margin: 0 auto;
+        padding: 4px 0 40px;
+        color: #183b3a
+    }
+
+        .payment-history-page .page-header {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 12px;
+            margin: 0 0 26px;
+            padding: 0;
+            border: 0;
+            background: transparent
+        }
+
+            .payment-history-page .page-header h1 {
+                margin: 0;
+                color: #183b3a;
+                font-size: clamp(1.45rem,2vw,1.9rem);
+                font-weight: 700;
+                letter-spacing: -.035em
+            }
+
+        .payment-history-page .page-subtitle {
+            margin: 6px 0 0;
+            color: #718080;
+            font-size: .94rem
+        }
+
+    .payment-history-summary {
+        display: grid;
+        grid-template-columns: repeat(3,minmax(0,1fr));
+        gap: 16px;
+        margin: 0 0 26px
+    }
+
+    .payment-summary-card {
+        display: flex;
+        align-items: center;
+        gap: 13px;
+        min-width: 0;
+        padding: 17px 18px;
+        border: 1px solid #e7eeec;
+        border-radius: 14px;
+        background: #fff;
+        box-shadow: 0 3px 12px rgba(24,59,58,.045)
+    }
+
+    .payment-summary-icon, .payment-invoice-icon {
+        display: grid;
+        flex: 0 0 auto;
+        place-items: center;
+        width: 42px;
+        height: 42px;
+        border-radius: 11px;
+        background: #e8f4f1;
+        color: #16796f;
+        font-size: 1.1rem
+    }
+
+        .payment-summary-icon.is-warning {
+            background: #fff3df;
+            color: #a86b13
+        }
+
+        .payment-summary-icon.is-success {
+            background: #e8f5ed;
+            color: #25804d
+        }
+
+    .payment-summary-card > div {
+        display: grid;
+        gap: 3px
+    }
+
+    .payment-summary-label {
+        color: #7b8988;
+        font-size: .78rem;
+        font-weight: 500
+    }
+
+    .payment-summary-card strong {
+        color: #1c3433;
+        font-size: 1.35rem;
+        line-height: 1.2
+    }
+
+    .payment-history-list {
+        display: grid;
+        gap: 18px
+    }
+
+    .payment-history-page .payment-invoice-card {
+        position: relative;
+        display: block;
+        overflow: hidden;
+        padding: 0;
+        border: 1px solid #e8eeec;
+        border-radius: 15px;
+        background: #fff;
+        box-shadow: 0 4px 15px rgba(24,59,58,.055)
+    }
+
+    .payment-invoice-card:before {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        width: 4px;
+        background: #16796f;
+        content: ""
+    }
+
+    .payment-invoice-card.is-paid:before {
+        background: #26965c
+    }
+
+    .payment-invoice-card.is-unpaid:before {
+        background: #d94b4b
+    }
+
+    .payment-invoice-card.is-partial:before {
+        background: #d99a31
+    }
+
+    .payment-invoice-card.is-cancelled:before {
+        background: #9aa5a4
+    }
+
+    .payment-invoice-heading, .payment-invoice-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 17px 20px 17px 24px
+    }
+
+    .payment-invoice-heading {
+        border-bottom: 1px solid #edf1ef;
+        background: #fbfcfc
+    }
+
+    .payment-invoice-ident {
+        display: flex;
+        align-items: center;
+        gap: 13px;
+        min-width: 0
+    }
+
+    .payment-invoice-icon {
+        width: 39px;
+        height: 39px
+    }
+
+    .payment-invoice-ident h2 {
+        margin: 2px 0 3px;
+        color: #203a39;
+        font-size: 1.02rem;
+        font-weight: 700;
+        overflow-wrap: anywhere
+    }
+
+    .payment-invoice-ident .small {
+        color: #899392;
+        font-size: .8rem
+    }
+
+    .payment-status {
+        flex: 0 0 auto;
+        padding: 5px 11px;
+        border-radius: 999px;
+        font-size: .73rem;
+        font-weight: 700
+    }
+
+        .payment-status.is-paid, .payment-status.is-settled {
+            background: #e8f5ed;
+            color: #267b4c
+        }
+
+        .payment-status.is-unpaid {
+            background: #fdeced;
+            color: #b83d43
+        }
+
+        .payment-status.is-partial {
+            background: #fff3df;
+            color: #986414
+        }
+
+        .payment-status.is-cancelled {
+            background: #eef1f1;
+            color: #667271
+        }
+
+    .payment-invoice-content {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+        padding: 17px
+    }
+
+        .payment-invoice-content > section {
+            min-width: 0;
+            padding: 15px 16px;
+            border: 1px solid #e9efed;
+            border-radius: 11px;
+            background: #f8faf9
+        }
+
+        .payment-invoice-content h3 {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin: 0 0 12px;
+            color: #71817f;
+            font-size: .76rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: .045em
+        }
+
+            .payment-invoice-content h3 i {
+                color: #398c81;
+                font-size: .9rem
+            }
+
+    .payment-line-item, .payment-activity-row {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 8px 0;
+        border-bottom: 1px solid #e7edeb;
+        font-size: .87rem
+    }
+
+        .payment-line-item:last-child, .payment-activity-row:last-child {
+            border-bottom: 0
+        }
+
+        .payment-line-item > span {
+            min-width: 0;
+            overflow-wrap: anywhere;
+            color: #536260
+        }
+
+        .payment-line-item strong, .payment-activity-row strong {
+            flex: 0 0 auto;
+            color: #263b39;
+            font-weight: 700
+        }
+
+        .payment-activity-row > div {
+            display: grid;
+            gap: 4px
+        }
+
+            .payment-activity-row > div span {
+                color: #84908e;
+                font-size: .78rem
+            }
+
+        .payment-activity-row .btn {
+            white-space: nowrap;
+            border-color: #79aaa3;
+            color: #16796f;
+            background: #fff;
+            border-radius: 7px
+        }
+
+            .payment-activity-row .btn:hover {
+                background: #eaf5f2;
+                color: #12685f
+            }
+
+    .payment-no-activity {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 0;
+        color: #899391;
+        font-size: .86rem
+    }
+
+    .payment-invoice-footer {
+        border-top: 1px solid #edf1ef;
+        background: #fbfcfc
+    }
+
+    .payment-balance {
+        display: grid;
+        gap: 3px
+    }
+
+        .payment-balance > span {
+            color: #84908e;
+            font-size: .78rem
+        }
+
+        .payment-balance strong {
+            color: #263b39;
+            font-size: 1.25rem;
+            font-weight: 750
+        }
+
+    .payment-invoice-footer .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        min-height: 40px;
+        padding: 9px 17px;
+        border: 1px solid #16796f;
+        border-radius: 8px;
+        background: #16796f;
+        color: #fff;
+        font-size: .84rem;
+        font-weight: 600;
+        text-decoration: none;
+        box-shadow: 0 3px 8px rgba(22,121,111,.14)
+    }
+
+        .payment-invoice-footer .btn:hover {
+            background: #12685f;
+            border-color: #12685f;
+            color: #fff
+        }
+
+    .payment-history-page .empty-state {
+        padding: 42px 20px;
+        text-align: center;
+        border: 1px solid #e7eeec;
+        border-radius: 14px;
+        background: #fff
+    }
+
+    .payment-history-page .empty-title {
+        margin: 12px 0 5px;
+        font-size: 1.1rem;
+        font-weight: 700
+    }
+
+    .payment-history-page .empty-text {
+        color: #718080
+    }
+
+    @@media (max-width: 767.98px) {
+        .payment-history-summary {
+            grid-template-columns: 1fr;
+            gap: 10px
+        }
+
+        .payment-summary-card {
+            padding: 13px 15px
+        }
+
+        .payment-invoice-content {
+            grid-template-columns: 1fr;
+            padding: 13px
+        }
+
+        .payment-invoice-heading, .payment-invoice-footer {
+            padding: 14px 15px 14px 19px
+        }
+
+        .payment-invoice-ident {
+            gap: 10px
+        }
+    }
+
+    @@media (max-width: 420px) {
+        .payment-invoice-heading, .payment-invoice-footer {
+            align-items: flex-start;
+            flex-direction: column
+        }
+
+        .payment-status {
+            align-self: flex-start
+        }
+
+        .payment-activity-row {
+            flex-wrap: wrap
+        }
+    }
+</style>
