@@ -38,6 +38,7 @@
 
                         <input type="hidden"
                                asp-for="InvoiceId" />
+                        <div asp-validation-summary="All" class="text-danger"></div>
 
                         <div class="mb-3">
                             <label asp-for="PaymentMethod"
@@ -72,15 +73,20 @@
                             </span>
                         </div>
 
-                        <div class="form-check mb-3">
-                            <input asp-for="SendEReceipt" class="form-check-input" />
-                            <label asp-for="SendEReceipt" class="form-check-label"></label>
-                            <div class="form-text">We will send the PDF receipt to the email address on your account.</div>
+                        <div class="mb-3" data-saved-card-select hidden>
+                            <label for="saved-payment-method" class="form-label">Saved card</label>
+                            <select asp-for="SelectedSavedPaymentMethodId" id="saved-payment-method" class="form-select" data-saved-card>
+                                <option value="">Use a new card</option>
+                                @foreach (var card in Model.SavedPaymentMethods)
+                                {
+                                    <option value="@card.SavedPaymentMethodId">@card.CardBrand ending in @card.LastFour · expires @card.ExpiryMonth.ToString("D2")/@card.ExpiryYear</option>
+                                }
+                            </select>
+                            <span asp-validation-for="SelectedSavedPaymentMethodId" class="text-danger"></span>
                         </div>
 
-                        <fieldset class="mb-3" data-card-fields hidden aria-describedby="card-demo-note">
-                            <legend class="form-label">Card details</legend>
-                            <p id="card-demo-note" class="small text-muted">Demo only. These details are validated in your browser and are never sent to or stored by the clinic.</p>
+                        <fieldset class="mb-3" data-card-fields hidden>
+                            <legend class="form-label">New card details</legend>
 
                             <div class="mb-3">
                                 <label for="card-number" class="form-label">Card number</label>
@@ -90,8 +96,25 @@
 
                             <div class="row">
                                 <div class="col-sm-7 mb-3">
-                                    <label for="card-expiry" class="form-label">Expiry date</label>
-                                    <input id="card-expiry" class="form-control" type="month" autocomplete="cc-exp" data-card-expiry aria-describedby="card-expiry-error" />
+                                    <label for="card-expiry-month" class="form-label">Expiry date</label>
+                                    <div class="d-flex gap-2">
+                                        <select id="card-expiry-month" class="form-select" autocomplete="cc-exp-month" data-card-expiry-month-select aria-describedby="card-expiry-error">
+                                            <option value="">Month</option>
+                                            @for (var m = 1; m <= 12; m++)
+                                            {
+                                                <option value="@m.ToString("D2")">@m.ToString("D2")</option>
+                                            }
+                                        </select>
+                                        <select id="card-expiry-year" class="form-select" autocomplete="cc-exp-year" aria-label="Expiry year" data-card-expiry-year-select aria-describedby="card-expiry-error">
+                                            <option value="">Year</option>
+                                            @for (var y = DateTime.UtcNow.Year; y <= DateTime.UtcNow.Year + 15; y++)
+                                            {
+                                                <option value="@y">@y</option>
+                                            }
+                                        </select>
+                                    </div>
+                                    @* Combined "YYYY-MM" value kept by payment-checkout.js; it has no name, so it is never posted. *@
+                                    <input type="hidden" data-card-expiry />
                                     <span id="card-expiry-error" class="small text-danger" data-card-expiry-error aria-live="polite"></span>
                                 </div>
                                 <div class="col-sm-5 mb-3">
@@ -100,7 +123,18 @@
                                     <span id="card-cvv-error" class="small text-danger" data-card-cvv-error aria-live="polite"></span>
                                 </div>
                             </div>
+
+                            <div class="form-check mb-2">
+                                <input asp-for="SaveCardForFuturePayments" class="form-check-input" data-save-card />
+                                <label asp-for="SaveCardForFuturePayments" class="form-check-label">Save this card for future payments</label>
+                            </div>
+                            <span asp-validation-for="SaveCardForFuturePayments" class="text-danger"></span>
                         </fieldset>
+
+                        <input type="hidden" asp-for="CardBrand" data-card-brand />
+                        <input type="hidden" asp-for="CardLastFour" data-card-last-four />
+                        <input type="hidden" asp-for="CardExpiryMonth" data-card-expiry-month />
+                        <input type="hidden" asp-for="CardExpiryYear" data-card-expiry-year />
 
                         <button type="submit"
                                 class="btn btn-success w-100">

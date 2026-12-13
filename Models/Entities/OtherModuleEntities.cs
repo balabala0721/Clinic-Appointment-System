@@ -19,12 +19,10 @@ public class MedicalVisit
     public string PatientId { get; set; } = "";
     public string DoctorId { get; set; } = "";
     public DateTime VisitDate { get; set; }
-    [Required(ErrorMessage = "Enter the patient's symptoms.")]
     [MaxLength(1000)]
     [RegularExpression(@"^(?=[\s\S]{2,}$)(?=[\s\S]*[A-Za-z])[\s\S]*$", ErrorMessage = "Enter at least 2 characters and include at least one letter.")]
     public string? Symptoms { get; set; }
 
-    [Required(ErrorMessage = "Enter the diagnosis.")]
     [MaxLength(1000)]
     [RegularExpression(@"^(?=[\s\S]{2,}$)(?=[\s\S]*[A-Za-z])[\s\S]*$", ErrorMessage = "Enter at least 2 characters and include at least one letter.")]
     public string? Diagnosis { get; set; }
@@ -98,7 +96,7 @@ public class Invoice
 
 public class InvoiceItem
 {
-    public string InvoiceItemId { get; set; } = "";
+    public string InvoiceItemId { get; set; } = "TMP" + Guid.NewGuid().ToString("N");
     public string InvoiceId { get; set; } = "";
     [MaxLength(20)] public string ItemType { get; set; } = InvoiceItemType.Consultation;
     public string? PrescriptionId { get; set; }

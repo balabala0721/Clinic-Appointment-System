@@ -1,6 +1,7 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+using ClinicSystem.Models.Entities;
 
 namespace ClinicSystem.Models.Account
 {
@@ -65,5 +66,7 @@ namespace ClinicSystem.Models.Account
         public Nationality? Nationality { get; set; }
 
         public string? Address { get; set; }
+
+        public List<SavedPaymentMethod> SavedPaymentMethods { get; set; } = new();
     }
 }

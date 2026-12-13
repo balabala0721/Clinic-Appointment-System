@@ -16,7 +16,7 @@ partial class ClinicDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261209135602_AllowIncompleteMedicalVisitNotes";
+    public override string LastMigrationId => "20261212213409_AddSavedPaymentMethods";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -939,6 +939,62 @@ partial class ClinicDbContextModelSnapshot : ModelSnapshot
                     });
             });
 
+        modelBuilder.Entity("ClinicSystem.Models.Entities.SavedPaymentMethod", b =>
+            {
+                b.Property<string>("SavedPaymentMethodId")
+                    .HasMaxLength(16)
+                    .HasColumnType("nvarchar(16)");
+
+                b.Property<string>("CardBrand")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("nvarchar(20)");
+
+                b.Property<DateTime>("CreatedAt")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("datetime2")
+                    .HasDefaultValueSql("SYSUTCDATETIME()");
+
+                b.Property<int>("ExpiryMonth")
+                    .HasColumnType("int");
+
+                b.Property<int>("ExpiryYear")
+                    .HasColumnType("int");
+
+                b.Property<string>("LastFour")
+                    .IsRequired()
+                    .HasMaxLength(4)
+                    .HasColumnType("nvarchar(4)");
+
+                b.Property<string>("PatientId")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("nvarchar(16)");
+
+                b.Property<string>("PaymentMethodId")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)");
+
+                b.HasKey("SavedPaymentMethodId");
+
+                b.HasIndex("PaymentMethodId")
+                    .IsUnique();
+
+                b.HasIndex("PatientId", "CardBrand", "LastFour", "ExpiryMonth", "ExpiryYear")
+                    .IsUnique()
+                    .HasDatabaseName("UX_SavedPaymentMethods_DemoCard");
+
+                b.ToTable("SavedPaymentMethods", t =>
+                    {
+                        t.HasCheckConstraint("CK_SavedPaymentMethods_Brand", "[CardBrand] IN ('Visa','Mastercard')");
+
+                        t.HasCheckConstraint("CK_SavedPaymentMethods_ExpiryMonth", "[ExpiryMonth] BETWEEN 1 AND 12");
+
+                        t.HasCheckConstraint("CK_SavedPaymentMethods_LastFour", "LEN([LastFour]) = 4 AND [LastFour] NOT LIKE '%[^0-9]%'");
+                    });
+            });
+
         modelBuilder.Entity("ClinicSystem.Models.ViewModels.AppointmentReportView", b =>
             {
                 b.Property<DateOnly>("AppointmentDate")
@@ -1307,6 +1363,22 @@ partial class ClinicDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("Drug");
 
                 b.Navigation("Visit");
+            });
+
+        modelBuilder.Entity("ClinicSystem.Models.Entities.SavedPaymentMethod", b =>
+            {
+                b.HasOne("ClinicSystem.Models.Account.Patient", "Patient")
+                    .WithMany("SavedPaymentMethods")
+                    .HasForeignKey("PatientId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.Navigation("Patient");
+            });
+
+        modelBuilder.Entity("ClinicSystem.Models.Account.Patient", b =>
+            {
+                b.Navigation("SavedPaymentMethods");
             });
 
         modelBuilder.Entity("ClinicSystem.Models.Account.Specialisation", b =>

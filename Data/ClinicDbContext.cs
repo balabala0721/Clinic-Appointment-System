@@ -38,6 +38,7 @@ public class ClinicDbContext : DbContext
     public DbSet<Invoice> Invoices => Set<Invoice>();
     public DbSet<InvoiceItem> InvoiceItems => Set<InvoiceItem>();
     public DbSet<Payment> Payments => Set<Payment>();
+    public DbSet<SavedPaymentMethod> SavedPaymentMethods => Set<SavedPaymentMethod>();
     public DbSet<PaymentCancellationRequest> PaymentCancellationRequests => Set<PaymentCancellationRequest>();
     public DbSet<Notification> Notifications => Set<Notification>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
@@ -70,6 +71,7 @@ public class ClinicDbContext : DbContext
         AssignIds(Invoices, i => i.InvoiceId, "INV", (i, id) => i.InvoiceId = id);
         AssignIds(InvoiceItems, i => i.InvoiceItemId, "IIT", (i, id) => i.InvoiceItemId = id);
         AssignIds(Payments, p => p.PaymentId, "PAY", (p, id) => p.PaymentId = id);
+        AssignIds(SavedPaymentMethods, method => method.SavedPaymentMethodId, "SPM", (method, id) => method.SavedPaymentMethodId = id);
         AssignIds(PaymentCancellationRequests, r => r.RequestId, "PCR", (r, id) => r.RequestId = id);
         AssignIds(Notifications, n => n.NotificationId, "NTF", (n, id) => n.NotificationId = id);
         AssignIds(AuditLogs, a => a.AuditId, "AUD", (a, id) => a.AuditId = id);
@@ -90,6 +92,7 @@ public class ClinicDbContext : DbContext
         await AssignIdsAsync(Invoices, i => i.InvoiceId, "INV", (i, id) => i.InvoiceId = id, cancellationToken);
         await AssignIdsAsync(InvoiceItems, i => i.InvoiceItemId, "IIT", (i, id) => i.InvoiceItemId = id, cancellationToken);
         await AssignIdsAsync(Payments, p => p.PaymentId, "PAY", (p, id) => p.PaymentId = id, cancellationToken);
+        await AssignIdsAsync(SavedPaymentMethods, method => method.SavedPaymentMethodId, "SPM", (method, id) => method.SavedPaymentMethodId = id, cancellationToken);
         await AssignIdsAsync(PaymentCancellationRequests, r => r.RequestId, "PCR", (r, id) => r.RequestId = id, cancellationToken);
         await AssignIdsAsync(Notifications, n => n.NotificationId, "NTF", (n, id) => n.NotificationId = id, cancellationToken);
         await AssignIdsAsync(AuditLogs, a => a.AuditId, "AUD", (a, id) => a.AuditId = id, cancellationToken);
@@ -101,7 +104,8 @@ public class ClinicDbContext : DbContext
     {
         var getKey = keySelector.Compile();
         var added = ChangeTracker.Entries<TEntity>()
-            .Where(entry => entry.State == EntityState.Added && string.IsNullOrEmpty(getKey(entry.Entity)))
+            .Where(entry => entry.State == EntityState.Added &&
+                (string.IsNullOrEmpty(getKey(entry.Entity)) || getKey(entry.Entity).StartsWith("TMP", StringComparison.Ordinal)))
             .Select(entry => entry.Entity).ToList();
         if (added.Count == 0) return;
 
@@ -117,7 +121,8 @@ public class ClinicDbContext : DbContext
     {
         var getKey = keySelector.Compile();
         var added = ChangeTracker.Entries<TEntity>()
-            .Where(entry => entry.State == EntityState.Added && string.IsNullOrEmpty(getKey(entry.Entity)))
+            .Where(entry => entry.State == EntityState.Added &&
+                (string.IsNullOrEmpty(getKey(entry.Entity)) || getKey(entry.Entity).StartsWith("TMP", StringComparison.Ordinal)))
             .Select(entry => entry.Entity).ToList();
         if (added.Count == 0) return;
 
@@ -324,6 +329,30 @@ public class ClinicDbContext : DbContext
             e.HasOne(p => p.Invoice).WithMany(i => i.Payments).HasForeignKey(p => p.InvoiceId);
             e.HasOne<User>().WithMany().HasForeignKey(p => p.RecordedByUserId);
             e.HasIndex(p => p.ReceiptNo).IsUnique();
+        });
+
+        modelBuilder.Entity<SavedPaymentMethod>(e =>
+        {
+            e.ToTable("SavedPaymentMethods", t =>
+            {
+                t.HasCheckConstraint("CK_SavedPaymentMethods_Brand", "[CardBrand] IN ('Visa','Mastercard')");
+                t.HasCheckConstraint("CK_SavedPaymentMethods_LastFour", "LEN([LastFour]) = 4 AND [LastFour] NOT LIKE '%[^0-9]%'");
+                t.HasCheckConstraint("CK_SavedPaymentMethods_ExpiryMonth", "[ExpiryMonth] BETWEEN 1 AND 12");
+            });
+            e.HasOne(method => method.Patient)
+                .WithMany(patient => patient.SavedPaymentMethods)
+                .HasForeignKey(method => method.PatientId)
+                .OnDelete(DeleteBehavior.Restrict);
+            e.HasIndex(method => method.PaymentMethodId).IsUnique();
+            e.HasIndex(method => new
+            {
+                method.PatientId,
+                method.CardBrand,
+                method.LastFour,
+                method.ExpiryMonth,
+                method.ExpiryYear
+            }).IsUnique().HasDatabaseName("UX_SavedPaymentMethods_DemoCard");
+            e.Property(method => method.CreatedAt).HasDefaultValueSql(UtcNowSql);
         });
 
         modelBuilder.Entity<PaymentCancellationRequest>(e =>

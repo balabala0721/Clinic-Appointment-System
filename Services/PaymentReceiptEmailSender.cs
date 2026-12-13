@@ -9,6 +9,9 @@ namespace ClinicSystem.Services;
 public interface IPaymentReceiptEmailSender
 {
     Task<bool> SendAsync(string recipient, string patientName, Payment payment, Invoice invoice, byte[] pdfReceipt);
+
+    /// <summary>Reason the last SendAsync call failed (null if it succeeded). Shown on screen in Development only.</summary>
+    string? LastError { get; }
 }
 
 public sealed class PaymentReceiptEmailSender(
@@ -16,6 +19,8 @@ public sealed class PaymentReceiptEmailSender(
     IConfiguration configuration,
     ILogger<PaymentReceiptEmailSender> logger) : IPaymentReceiptEmailSender
 {
+    public string? LastError => null;
+
     public async Task<bool> SendAsync(string recipient, string patientName, Payment payment, Invoice invoice, byte[] pdfReceipt)
     {
         var settings = configuration.GetSection("ReceiptEmail");
@@ -48,7 +53,7 @@ public sealed class PaymentReceiptEmailSender(
                     <tr><td style="padding:6px 16px 6px 0"><strong>Invoice</strong></td><td>{WebUtility.HtmlEncode(invoice.InvoiceNo)}</td></tr>
                     <tr><td style="padding:6px 16px 6px 0"><strong>Amount</strong></td><td>RM {payment.Amount:N2}</td></tr>
                     <tr><td style="padding:6px 16px 6px 0"><strong>Payment method</strong></td><td>{WebUtility.HtmlEncode(payment.PaymentMethod)}</td></tr>
-                    <tr><td style="padding:6px 16px 6px 0"><strong>Payment date</strong></td><td>{payment.PaidAt?.ToLocalTime().ToString("dd/MM/yyyy HH:mm") ?? "-"}</td></tr>
+                    <tr><td style="padding:6px 16px 6px 0"><strong>Payment date</strong></td><td>{(payment.PaidAt is { } paidAt ? ClinicClock.FromUtc(paidAt).ToString("dd/MM/yyyy HH:mm") : null) ?? "-"}</td></tr>
                     <tr><td style="padding:6px 16px 6px 0"><strong>Transaction reference</strong></td><td>{WebUtility.HtmlEncode(payment.TransactionRef ?? "-")}</td></tr>
                     </table>
                     <p>You can also view or print this receipt from My Payment History.</p>
