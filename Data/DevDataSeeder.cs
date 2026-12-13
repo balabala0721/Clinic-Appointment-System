@@ -500,6 +500,23 @@ public static class DevDataSeeder
             }
         }
 
+        foreach (var patient in patients.Take(3))
+        {
+            var index = patients.IndexOf(patient);
+            db.SavedPaymentMethods.Add(new SavedPaymentMethod
+            {
+                SavedPaymentMethodId = "",
+                PatientId = patient.PatientId,
+                PaymentMethodId = $"DEMO-CARD-{patient.PatientId}",
+                CardBrand = index % 2 == 0 ? "Visa" : "Mastercard",
+                LastFour = new[] { "4242", "5555", "1234" }[index],
+                ExpiryMonth = 6 + index,
+                ExpiryYear = 2027 + index,
+                CreatedAt = today.ToDateTime(new TimeOnly(9, 30))
+            });
+        }
+        await db.SaveChangesAsync();
+
         var paymentForRequest = successfulPayments.FirstOrDefault();
         if (paymentForRequest != null)
         {
@@ -533,15 +550,22 @@ public static class DevDataSeeder
 
         foreach (var user in await db.Users.ToListAsync())
         {
+            var notification = user.Role switch
+            {
+                Role.Admin => ("SystemNotice", "Development data summary", "Formal demo records have been added for appointments, visits, billing, payments and reports."),
+                Role.Doctor => ("ScheduleReminder", "Upcoming clinic schedule", "Please review your scheduled appointments and approved leave before your next clinic session."),
+                _ => ("AppointmentReminder", "Appointment reminder", "Please arrive 15 minutes before your confirmed appointment and bring your identification document.")
+            };
+
             db.Notifications.Add(new Notification
             {
                 NotificationId = "",
                 UserId = user.UserId,
-                Type = "AppointmentReminder",
-                Title = "Demo appointment reminder",
-                Message = "This sample notification is included for development demonstrations.",
-                IsRead = false,
-                EmailSent = false,
+                Type = notification.Item1,
+                Title = notification.Item2,
+                Message = notification.Item3,
+                IsRead = user.Email.StartsWith("demo.", StringComparison.OrdinalIgnoreCase),
+                EmailSent = user.Role != Role.Patient,
                 CreatedAt = today.ToDateTime(new TimeOnly(8, 0))
             });
             await db.SaveChangesAsync();
@@ -552,11 +576,38 @@ public static class DevDataSeeder
         db.AuditLogs.Add(new AuditLog { AuditId = "", UserId = admin.UserId, Action = AuditAction.Export, TableName = "Reports", RecordId = null, NewValues = "Demo report exported", CreatedAt = DateTime.UtcNow.AddDays(-1) });
         await db.SaveChangesAsync();
 
-        db.GeneratedReportHistories.Add(new GeneratedReportHistory { ReportId = "", UserId = admin.UserId, ReportType = ReportType.AppointmentReport, GeneratedDateTime = DateTime.UtcNow.AddDays(-2), StartDate = today.AddDays(-30).ToDateTime(TimeOnly.MinValue), EndDate = today.ToDateTime(TimeOnly.MinValue) });
+        db.GeneratedReportHistories.Add(new GeneratedReportHistory
+        {
+            ReportId = "",
+            UserId = admin.UserId,
+            ReportType = ReportType.AppointmentReport,
+            GeneratedDateTime = DateTime.UtcNow.AddDays(-2),
+            StartDate = today.AddDays(-30).ToDateTime(TimeOnly.MinValue),
+            EndDate = today.ToDateTime(TimeOnly.MinValue),
+            FilterJson = "{\"ReportType\":\"AppointmentReport\",\"AppointmentStatus\":\"Completed\"}"
+        });
         await db.SaveChangesAsync();
-        db.GeneratedReportHistories.Add(new GeneratedReportHistory { ReportId = "", UserId = admin.UserId, ReportType = ReportType.PrescriptionReport, GeneratedDateTime = DateTime.UtcNow.AddDays(-1), StartDate = today.AddDays(-60).ToDateTime(TimeOnly.MinValue), EndDate = today.ToDateTime(TimeOnly.MinValue) });
+        db.GeneratedReportHistories.Add(new GeneratedReportHistory
+        {
+            ReportId = "",
+            UserId = admin.UserId,
+            ReportType = ReportType.PrescriptionReport,
+            GeneratedDateTime = DateTime.UtcNow.AddDays(-1),
+            StartDate = today.AddDays(-60).ToDateTime(TimeOnly.MinValue),
+            EndDate = today.ToDateTime(TimeOnly.MinValue),
+            FilterJson = "{\"ReportType\":\"PrescriptionReport\"}"
+        });
         await db.SaveChangesAsync();
-        db.GeneratedReportHistories.Add(new GeneratedReportHistory { ReportId = "", UserId = admin.UserId, ReportType = ReportType.DrugInventoryReport, GeneratedDateTime = DateTime.UtcNow, StartDate = today.AddDays(-90).ToDateTime(TimeOnly.MinValue), EndDate = today.ToDateTime(TimeOnly.MinValue) });
+        db.GeneratedReportHistories.Add(new GeneratedReportHistory
+        {
+            ReportId = "",
+            UserId = admin.UserId,
+            ReportType = ReportType.DrugInventoryReport,
+            GeneratedDateTime = DateTime.UtcNow,
+            StartDate = today.AddDays(-90).ToDateTime(TimeOnly.MinValue),
+            EndDate = today.ToDateTime(TimeOnly.MinValue),
+            FilterJson = "{\"ReportType\":\"DrugInventoryReport\",\"DrugStockAvailability\":\"LowStock\"}"
+        });
         await db.SaveChangesAsync();
         await transaction.CommitAsync();
     }

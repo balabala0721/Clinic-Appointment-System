@@ -28,19 +28,7 @@ public class GeneratedReportHistory
 
     public DateTime EndDate { get; set; } = DateTime.Today;
 
-    public string? AppointmentDoctorId { get; set; }
-
-    public string? AppointmentPatientId { get; set; }
-
-    public string? AppointmentStatus { get; set; }
-
-    public string? DrugCategory { get; set; }
-
-    public decimal? DrugMinPrice { get; set; }
-
-    public decimal? DrugMaxPrice { get; set; }
-
-    public string? DrugStockAvailability { get; set; }
+    public string? FilterJson { get; set; }
 
     [ForeignKey(nameof(UserId))]
     public User User { get; set; } = null!;

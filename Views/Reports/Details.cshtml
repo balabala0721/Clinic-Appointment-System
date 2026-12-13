@@ -3,14 +3,27 @@
 @{
     var name = ReportInfo.Name(Model.ReportType);
     ViewData["Title"] = name;
+    ClinicSystem.Models.ViewModels.GenerateReportViewModel? filterModel = null;
+    if (!string.IsNullOrWhiteSpace(Model.FilterJson))
+    {
+        try
+        {
+            filterModel = System.Text.Json.JsonSerializer.Deserialize<ClinicSystem.Models.ViewModels.GenerateReportViewModel>(Model.FilterJson);
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            filterModel = null;
+        }
+    }
+
     var filters = new List<(string Label, string Value)>();
-    if (!string.IsNullOrEmpty(Model.AppointmentStatus)) filters.Add(("Status", Ui.StatusLabel(Model.AppointmentStatus)));
-    if (!string.IsNullOrEmpty(Model.AppointmentDoctorId)) filters.Add(("Doctor", Model.AppointmentDoctorId));
-    if (!string.IsNullOrEmpty(Model.AppointmentPatientId)) filters.Add(("Patient", Model.AppointmentPatientId));
-    if (!string.IsNullOrEmpty(Model.DrugCategory)) filters.Add(("Category", Ui.Humanize(Model.DrugCategory)));
-    if (!string.IsNullOrEmpty(Model.DrugStockAvailability)) filters.Add(("Stock level", Ui.Humanize(Model.DrugStockAvailability)));
-    if (Model.DrugMinPrice.HasValue) filters.Add(("Price from", Ui.Money(Model.DrugMinPrice.Value)));
-    if (Model.DrugMaxPrice.HasValue) filters.Add(("Price to", Ui.Money(Model.DrugMaxPrice.Value)));
+    if (!string.IsNullOrEmpty(filterModel?.AppointmentStatus)) filters.Add(("Status", Ui.StatusLabel(filterModel.AppointmentStatus)));
+    if (!string.IsNullOrEmpty(filterModel?.AppointmentDoctorId)) filters.Add(("Doctor", filterModel.AppointmentDoctorId));
+    if (!string.IsNullOrEmpty(filterModel?.AppointmentPatientId)) filters.Add(("Patient", filterModel.AppointmentPatientId));
+    if (!string.IsNullOrEmpty(filterModel?.DrugCategory)) filters.Add(("Category", Ui.Humanize(filterModel.DrugCategory)));
+    if (!string.IsNullOrEmpty(filterModel?.DrugStockAvailability)) filters.Add(("Stock level", Ui.Humanize(filterModel.DrugStockAvailability)));
+    if (filterModel?.DrugMinPrice.HasValue == true) filters.Add(("Price from", Ui.Money(filterModel.DrugMinPrice.Value)));
+    if (filterModel?.DrugMaxPrice.HasValue == true) filters.Add(("Price to", Ui.Money(filterModel.DrugMaxPrice.Value)));
 }
 
 <a asp-action="History" class="back-link"><i class="bi bi-arrow-left" aria-hidden="true"></i> Report history</a>

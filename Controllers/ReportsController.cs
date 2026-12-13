@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using System.IO.Compression;
 using System.Security.Claims;
+using System.Text.Json;
 
 namespace ClinicSystem.Controllers;
 
@@ -77,6 +78,24 @@ public class ReportsController : Controller
         }
 
         return allowedTypes.Distinct().ToList();
+    }
+
+    private static string SerializeReportFilters(GenerateReportViewModel model) =>
+        JsonSerializer.Serialize(model);
+
+    private static GenerateReportViewModel DeserializeReportFilters(string? filterJson)
+    {
+        if (string.IsNullOrWhiteSpace(filterJson)) return new GenerateReportViewModel();
+
+        try
+        {
+            return JsonSerializer.Deserialize<GenerateReportViewModel>(filterJson)
+                ?? new GenerateReportViewModel();
+        }
+        catch (JsonException)
+        {
+            return new GenerateReportViewModel();
+        }
     }
 
     private void LoadReportTypes()
@@ -230,13 +249,7 @@ public class ReportsController : Controller
             GeneratedDateTime = DateTime.Now,
             StartDate = model.StartDate,
             EndDate = model.EndDate,
-            AppointmentDoctorId = User.IsInRole(Roles.Admin) && reportType == ReportType.AppointmentReport ? model.AppointmentDoctorId : null,
-            AppointmentPatientId = User.IsInRole(Roles.Admin) && reportType == ReportType.AppointmentReport ? model.AppointmentPatientId : null,
-            AppointmentStatus = (User.IsInRole(Roles.Admin) || User.IsInRole(Roles.Doctor) || User.IsInRole(Roles.Patient)) && reportType == ReportType.AppointmentReport ? model.AppointmentStatus : null,
-            DrugCategory = User.IsInRole(Roles.Admin) && reportType == ReportType.DrugInventoryReport ? model.DrugCategory : null,
-            DrugMinPrice = User.IsInRole(Roles.Admin) && reportType == ReportType.DrugInventoryReport ? model.DrugMinPrice : null,
-            DrugMaxPrice = User.IsInRole(Roles.Admin) && reportType == ReportType.DrugInventoryReport ? model.DrugMaxPrice : null,
-            DrugStockAvailability = User.IsInRole(Roles.Admin) && reportType == ReportType.DrugInventoryReport ? model.DrugStockAvailability : null
+            FilterJson = SerializeReportFilters(model)
         };
 
         string? patientId = null;
@@ -411,18 +424,19 @@ public class ReportsController : Controller
 
         LoadReportTypes();
         ViewBag.ReportId = id;
+        var filters = DeserializeReportFilters(report.FilterJson);
         var model = new GenerateReportViewModel
         {
             ReportType = report.ReportType.ToString(),
             StartDate = report.StartDate,
             EndDate = report.EndDate,
-            AppointmentDoctorId = report.AppointmentDoctorId,
-            AppointmentPatientId = report.AppointmentPatientId,
-            AppointmentStatus = report.AppointmentStatus,
-            DrugCategory = report.DrugCategory,
-            DrugMinPrice = report.DrugMinPrice,
-            DrugMaxPrice = report.DrugMaxPrice,
-            DrugStockAvailability = report.DrugStockAvailability
+            AppointmentDoctorId = filters.AppointmentDoctorId,
+            AppointmentPatientId = filters.AppointmentPatientId,
+            AppointmentStatus = filters.AppointmentStatus,
+            DrugCategory = filters.DrugCategory,
+            DrugMinPrice = filters.DrugMinPrice,
+            DrugMaxPrice = filters.DrugMaxPrice,
+            DrugStockAvailability = filters.DrugStockAvailability
         };
         LoadReportFilterOptions(model);
 
@@ -465,13 +479,7 @@ public class ReportsController : Controller
         report.ReportType = reportType;
         report.StartDate = model.StartDate;
         report.EndDate = model.EndDate;
-        report.AppointmentDoctorId = User.IsInRole(Roles.Admin) && reportType == ReportType.AppointmentReport ? model.AppointmentDoctorId : null;
-        report.AppointmentPatientId = User.IsInRole(Roles.Admin) && reportType == ReportType.AppointmentReport ? model.AppointmentPatientId : null;
-        report.AppointmentStatus = (User.IsInRole(Roles.Admin) || User.IsInRole(Roles.Doctor) || User.IsInRole(Roles.Patient)) && reportType == ReportType.AppointmentReport ? model.AppointmentStatus : null;
-        report.DrugCategory = User.IsInRole(Roles.Admin) && reportType == ReportType.DrugInventoryReport ? model.DrugCategory : null;
-        report.DrugMinPrice = User.IsInRole(Roles.Admin) && reportType == ReportType.DrugInventoryReport ? model.DrugMinPrice : null;
-        report.DrugMaxPrice = User.IsInRole(Roles.Admin) && reportType == ReportType.DrugInventoryReport ? model.DrugMaxPrice : null;
-        report.DrugStockAvailability = User.IsInRole(Roles.Admin) && reportType == ReportType.DrugInventoryReport ? model.DrugStockAvailability : null;
+        report.FilterJson = SerializeReportFilters(model);
         report.GeneratedDateTime = DateTime.Now;
 
         db.SaveChanges();
@@ -566,35 +574,36 @@ public class ReportsController : Controller
     private List<string> BuildReportDetails(GeneratedReportHistory report)
     {
         var details = new List<string> { $"Report reference: {report.ReportId}" };
+        var filters = DeserializeReportFilters(report.FilterJson);
 
-        if (!string.IsNullOrWhiteSpace(report.AppointmentDoctorId))
+        if (!string.IsNullOrWhiteSpace(filters.AppointmentDoctorId))
         {
             var doctorName = db.Doctors.AsNoTracking()
-                .Where(d => d.DoctorId == report.AppointmentDoctorId)
+                .Where(d => d.DoctorId == filters.AppointmentDoctorId)
                 .Select(d => d.User.FullName)
                 .FirstOrDefault();
-            details.Add($"Doctor: {doctorName ?? report.AppointmentDoctorId}");
+            details.Add($"Doctor: {doctorName ?? filters.AppointmentDoctorId}");
         }
 
-        if (!string.IsNullOrWhiteSpace(report.AppointmentPatientId))
+        if (!string.IsNullOrWhiteSpace(filters.AppointmentPatientId))
         {
             var patientName = db.Patients.AsNoTracking()
-                .Where(p => p.PatientId == report.AppointmentPatientId)
+                .Where(p => p.PatientId == filters.AppointmentPatientId)
                 .Select(p => p.User.FullName)
                 .FirstOrDefault();
-            details.Add($"Patient: {patientName ?? report.AppointmentPatientId}");
+            details.Add($"Patient: {patientName ?? filters.AppointmentPatientId}");
         }
 
-        if (!string.IsNullOrWhiteSpace(report.AppointmentStatus))
-            details.Add($"Appointment status: {Ui.Humanize(report.AppointmentStatus)}");
-        if (!string.IsNullOrWhiteSpace(report.DrugCategory))
-            details.Add($"Drug category: {Ui.Humanize(report.DrugCategory)}");
-        if (report.DrugMinPrice.HasValue)
-            details.Add($"Minimum drug price: RM {report.DrugMinPrice.Value:N2}");
-        if (report.DrugMaxPrice.HasValue)
-            details.Add($"Maximum drug price: RM {report.DrugMaxPrice.Value:N2}");
-        if (!string.IsNullOrWhiteSpace(report.DrugStockAvailability))
-            details.Add($"Stock availability: {Ui.Humanize(report.DrugStockAvailability)}");
+        if (!string.IsNullOrWhiteSpace(filters.AppointmentStatus))
+            details.Add($"Appointment status: {Ui.Humanize(filters.AppointmentStatus)}");
+        if (!string.IsNullOrWhiteSpace(filters.DrugCategory))
+            details.Add($"Drug category: {Ui.Humanize(filters.DrugCategory)}");
+        if (filters.DrugMinPrice.HasValue)
+            details.Add($"Minimum drug price: RM {filters.DrugMinPrice.Value:N2}");
+        if (filters.DrugMaxPrice.HasValue)
+            details.Add($"Maximum drug price: RM {filters.DrugMaxPrice.Value:N2}");
+        if (!string.IsNullOrWhiteSpace(filters.DrugStockAvailability))
+            details.Add($"Stock availability: {Ui.Humanize(filters.DrugStockAvailability)}");
 
         if (details.Count == 1)
             details.Add("Filters: None");
@@ -743,6 +752,7 @@ public class ReportsController : Controller
         var start = report.StartDate.Date;
         var endExclusive = report.EndDate.Date.AddDays(1);
         var rows = new List<IReadOnlyList<string>>();
+        var filters = DeserializeReportFilters(report.FilterJson);
 
         switch (report.ReportType)
         {
@@ -751,11 +761,11 @@ public class ReportsController : Controller
                 var query = db.AppointmentReports.AsNoTracking()
                     .Where(a => a.AppointmentDate >= DateOnly.FromDateTime(start)
                              && a.AppointmentDate < DateOnly.FromDateTime(endExclusive));
-                var selectedPatientId = patientId ?? report.AppointmentPatientId;
-                var selectedDoctorId = doctorId ?? report.AppointmentDoctorId;
+                var selectedPatientId = patientId ?? filters.AppointmentPatientId;
+                var selectedDoctorId = doctorId ?? filters.AppointmentDoctorId;
                 if (selectedPatientId != null) query = query.Where(a => a.PatientId == selectedPatientId);
                 if (selectedDoctorId != null) query = query.Where(a => a.DoctorId == selectedDoctorId);
-                if (!string.IsNullOrEmpty(report.AppointmentStatus)) query = query.Where(a => a.Status == report.AppointmentStatus);
+                if (!string.IsNullOrEmpty(filters.AppointmentStatus)) query = query.Where(a => a.Status == filters.AppointmentStatus);
                 rows.Add(new[] { "Appointment ID", "Appointment Date", "Start Time", "Patient", "Doctor", "Specialisation", "Status" });
                 foreach (var a in query.OrderBy(a => a.AppointmentDate).ThenBy(a => a.StartTime))
                     rows.Add(new[] { a.AppointmentId.ToString(), a.AppointmentDate.ToString("dd/MM/yyyy"), a.StartTime.ToString("HH:mm"), a.PatientName, a.DoctorName, a.Specialisation, a.Status });
@@ -765,14 +775,14 @@ public class ReportsController : Controller
             {
                 var query = db.DrugInventoryReports.AsNoTracking()
                     .Where(d => d.AddedDate >= start && d.AddedDate < endExclusive);
-                if (!string.IsNullOrEmpty(report.DrugCategory)
-                    && Enum.TryParse<DrugCategory>(report.DrugCategory, out var category))
+                if (!string.IsNullOrEmpty(filters.DrugCategory)
+                    && Enum.TryParse<DrugCategory>(filters.DrugCategory, out var category))
                     query = query.Where(d => d.DrugCategory == category);
-                if (report.DrugMinPrice.HasValue) query = query.Where(d => d.UnitPrice >= report.DrugMinPrice.Value);
-                if (report.DrugMaxPrice.HasValue) query = query.Where(d => d.UnitPrice <= report.DrugMaxPrice.Value);
-                if (report.DrugStockAvailability == "InStock") query = query.Where(d => d.StockStatus == StockStatus.InStock);
-                if (report.DrugStockAvailability == "LowStock") query = query.Where(d => d.StockStatus == StockStatus.LowStock);
-                if (report.DrugStockAvailability == "OutOfStock") query = query.Where(d => d.StockStatus == StockStatus.OutOfStock);
+                if (filters.DrugMinPrice.HasValue) query = query.Where(d => d.UnitPrice >= filters.DrugMinPrice.Value);
+                if (filters.DrugMaxPrice.HasValue) query = query.Where(d => d.UnitPrice <= filters.DrugMaxPrice.Value);
+                if (filters.DrugStockAvailability == "InStock") query = query.Where(d => d.StockStatus == StockStatus.InStock);
+                if (filters.DrugStockAvailability == "LowStock") query = query.Where(d => d.StockStatus == StockStatus.LowStock);
+                if (filters.DrugStockAvailability == "OutOfStock") query = query.Where(d => d.StockStatus == StockStatus.OutOfStock);
                 rows.Add(new[] { "Drug ID", "Drug Name", "Category", "Unit Price", "Stock", "Minimum Stock", "Status", "Added Date" });
                 foreach (var d in query.OrderBy(d => d.DrugId))
                     rows.Add(new[] { d.DrugId, d.DrugName, d.DrugCategory.ToString(), $"RM {d.UnitPrice:N2}", d.StockQuantity.ToString(), d.MinStockLevel.ToString(), d.StockStatus.ToString(), d.AddedDate.ToString("dd/MM/yyyy") });
