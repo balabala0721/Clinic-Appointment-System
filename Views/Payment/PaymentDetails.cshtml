@@ -1,75 +1,511 @@
 ﻿@model ClinicSystem.Models.ViewModels.PaymentVM.PaymentDetailsViewModel
 
 @{
-    ViewData["Title"] = "Payment Details";
+    ViewData["Title"] = "Payment Receipt";
+    var paid = Model.Status == PaymentStatus.Successful;
+    var methodIcon = Model.PaymentMethod switch
+    {
+        "Card" => "bi-credit-card-2-front",
+        "FPX" => "bi-bank",
+        "EWallet" => "bi-wallet2",
+        "Cash" => "bi-cash-coin",
+        _ => "bi-wallet"
+    };
+    var methodLabel = Model.PaymentMethod switch
+    {
+        "FPX" => "Online Banking (FPX)",
+        "EWallet" => "E-Wallet",
+        _ => Model.PaymentMethod
+    };
+    var firstName = string.IsNullOrWhiteSpace(Model.PatientName) ? "" : Model.PatientName.Trim().Split(' ')[0];
+    var thanks = firstName.Length > 0 ? $"Thank you, {firstName}." : "Thank you.";
+    var paidAtText = Model.PaidAt is { } paidUtc
+        ? ClinicClock.FromUtc(paidUtc).ToString("dd MMM yyyy, hh:mm tt")
+        : "-";
 }
 
-<div class="payment-receipt-page">
-    <header class="page-header payment-receipt-actions">
-        <div>
-            <h1>Payment receipt</h1>
-            <p class="page-subtitle">Your payment record and receipt details.</p>
-        </div>
-        <div class="page-actions">
-            @if (Model.Status == PaymentStatus.Successful)
-            {
-                <button type="button" class="btn btn-primary" onclick="window.print()">
-                    <i class="bi bi-printer" aria-hidden="true"></i> Print receipt
+<style>
+    .rcpt-page {
+        --rc-primary: var(--color-primary, #0f766e);
+        --rc-primary-dark: var(--color-primary-hover, #115e59);
+        --rc-soft: var(--color-primary-soft, #e3f2f0);
+        --rc-text: var(--color-text, #1d2733);
+        --rc-muted: var(--color-text-muted, #56636f);
+        --rc-border: var(--color-border, #e1e6ea);
+        --rc-bg: var(--color-bg, #f5f7f8);
+        max-width: 640px;
+        margin: 0 auto;
+        padding: 8px 0 48px;
+        color: var(--rc-text);
+    }
+
+    /* ---------- toolbar ---------- */
+    .rcpt-toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 18px;
+    }
+
+    .rcpt-back {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        color: var(--rc-muted);
+        font-weight: 600;
+        text-decoration: none;
+    }
+
+        .rcpt-back:hover {
+            color: var(--rc-primary);
+        }
+
+    .rcpt-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+    }
+
+        .rcpt-actions form {
+            margin: 0;
+        }
+
+    /* ---------- receipt card ---------- */
+    .rcpt {
+        position: relative;
+        overflow: hidden;
+        background: #fff;
+        border-radius: 22px;
+        box-shadow: 0 1px 2px rgba(16,24,40,.06), 0 18px 44px rgba(15,118,110,.14);
+        animation: rcpt-rise .5s ease both;
+    }
+
+    .rcpt-head {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 26px 30px 64px;
+        color: #fff;
+        background: radial-gradient(circle at 105% -20%, rgba(255,255,255,.22), transparent 45%), linear-gradient(135deg, var(--rc-primary-dark), var(--rc-primary) 60%, #14998d);
+    }
+
+    .rcpt-logo {
+        display: grid;
+        place-items: center;
+        flex: 0 0 48px;
+        width: 48px;
+        height: 48px;
+        border-radius: 14px;
+        background: rgba(255,255,255,.18);
+        font-size: 24px;
+    }
+
+    .rcpt-brand strong {
+        display: block;
+        font-size: 1.15rem;
+        line-height: 1.25;
+    }
+
+    .rcpt-brand span {
+        display: block;
+        margin-top: 2px;
+        font-size: .82rem;
+        opacity: .85;
+    }
+
+    .rcpt-hero {
+        padding: 0 30px 26px;
+        text-align: center;
+    }
+
+    .rcpt-badge {
+        display: grid;
+        place-items: center;
+        width: 72px;
+        height: 72px;
+        margin: -36px auto 14px;
+        border: 5px solid #fff;
+        border-radius: 50%;
+        background: var(--color-success, #15803d);
+        color: #fff;
+        font-size: 34px;
+        box-shadow: 0 8px 20px rgba(21,128,61,.35);
+        animation: rcpt-pop .55s .15s cubic-bezier(.2,1.4,.4,1) both;
+    }
+
+    .rcpt--muted .rcpt-badge {
+        background: var(--color-warning, #b45309);
+        box-shadow: 0 8px 20px rgba(180,83,9,.3);
+    }
+
+    .rcpt-hero h1 {
+        margin: 0;
+        font-size: 1.4rem;
+        font-weight: 800;
+    }
+
+    .rcpt-hero p {
+        margin: 6px 0 0;
+        color: var(--rc-muted);
+    }
+
+    .rcpt-amount {
+        margin: 22px 0 14px;
+    }
+
+        .rcpt-amount small {
+            display: block;
+            color: var(--rc-muted);
+            font-size: .78rem;
+            font-weight: 700;
+            letter-spacing: .1em;
+            text-transform: uppercase;
+        }
+
+        .rcpt-amount strong {
+            display: block;
+            margin-top: 4px;
+            color: var(--rc-primary);
+            font-size: 2.6rem;
+            line-height: 1.1;
+            font-weight: 800;
+            letter-spacing: -.02em;
+        }
+
+            .rcpt-amount strong span {
+                margin-right: 6px;
+                font-size: 1.2rem;
+                font-weight: 700;
+                letter-spacing: 0;
+                color: var(--rc-muted);
+            }
+
+    .rcpt-no {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 7px 14px;
+        border-radius: 999px;
+        background: var(--rc-soft);
+        color: var(--color-primary-strong, #0b5d56);
+        font-size: .85rem;
+        font-weight: 700;
+        overflow-wrap: anywhere;
+    }
+
+    /* ---------- perforated tear line ---------- */
+    .rcpt-tear {
+        position: relative;
+        height: 0;
+        margin: 6px 22px;
+        border-top: 2px dashed var(--rc-border);
+    }
+
+        .rcpt-tear::before, .rcpt-tear::after {
+            content: "";
+            position: absolute;
+            top: -15px;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: var(--rc-bg);
+            box-shadow: inset 0 2px 4px rgba(16,24,40,.08);
+        }
+
+        .rcpt-tear::before {
+            left: -36px;
+        }
+
+        .rcpt-tear::after {
+            right: -36px;
+        }
+
+    /* ---------- detail rows ---------- */
+    .rcpt-rows {
+        margin: 0;
+        padding: 18px 30px 6px;
+    }
+
+    .rcpt-row {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 18px;
+        padding: 13px 0;
+        border-bottom: 1px solid #eef1f3;
+    }
+
+        .rcpt-row:last-child {
+            border-bottom: 0;
+        }
+
+        .rcpt-row dt {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            margin: 0;
+            color: var(--rc-muted);
+            font-size: .88rem;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+            .rcpt-row dt i {
+                color: var(--rc-primary);
+                font-size: 1rem;
+            }
+
+        .rcpt-row dd {
+            margin: 0;
+            font-weight: 700;
+            text-align: right;
+            overflow-wrap: anywhere;
+        }
+
+    .rcpt-mono {
+        font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+        font-size: .86rem;
+        font-weight: 600 !important;
+    }
+
+    .rcpt-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 4px 11px;
+        border-radius: 999px;
+        background: var(--color-surface-muted, #eef2f4);
+        font-size: .86rem;
+    }
+
+    /* ---------- footer ---------- */
+    .rcpt-foot {
+        margin: 8px 0 0;
+        padding: 20px 30px 26px;
+        background: #f8fafb;
+        border-top: 1px solid #eef1f3;
+        text-align: center;
+        color: var(--rc-muted);
+        font-size: .85rem;
+    }
+
+        .rcpt-foot strong {
+            display: block;
+            margin-bottom: 4px;
+            color: var(--rc-text);
+            font-size: .95rem;
+        }
+
+        .rcpt-foot small {
+            display: block;
+            margin-top: 10px;
+            font-size: .75rem;
+            opacity: .8;
+        }
+
+    .rcpt-cancel {
+        margin-top: 18px;
+        text-align: center;
+    }
+
+    @@keyframes rcpt-rise {
+        from {
+            opacity: 0;
+            transform: translateY(14px);
+        }
+
+        to {
+            opacity: 1;
+            transform: none;
+        }
+    }
+
+    @@keyframes rcpt-pop {
+        from {
+            opacity: 0;
+            transform: scale(.4);
+        }
+
+        to {
+            opacity: 1;
+            transform: none;
+        }
+    }
+
+    @@media (prefers-reduced-motion: reduce) {
+        .rcpt, .rcpt-badge {
+            animation: none;
+        }
+    }
+
+    @@media (max-width: 560px) {
+        .rcpt-head {
+            padding: 22px 20px 60px;
+        }
+
+        .rcpt-hero, .rcpt-rows, .rcpt-foot {
+            padding-left: 20px;
+            padding-right: 20px;
+        }
+
+        .rcpt-row {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 4px;
+        }
+
+            .rcpt-row dd {
+                text-align: left;
+            }
+
+        .rcpt-amount strong {
+            font-size: 2.2rem;
+        }
+    }
+
+    @@media print {
+        body {
+            background: #fff !important;
+        }
+
+        .rcpt-noprint {
+            display: none !important;
+        }
+
+        .rcpt-page {
+            max-width: none;
+            padding: 0;
+        }
+
+        .rcpt {
+            border-radius: 0;
+            box-shadow: none;
+            animation: none;
+            print-color-adjust: exact;
+            -webkit-print-color-adjust: exact;
+        }
+
+        .rcpt-tear::before, .rcpt-tear::after {
+            background: #fff;
+            box-shadow: none;
+        }
+    }
+</style>
+
+<div class="rcpt-page">
+    <div class="rcpt-toolbar rcpt-noprint">
+        <a asp-action="MyPayments" class="rcpt-back">
+            <i class="bi bi-arrow-left" aria-hidden="true"></i> Payment history
+        </a>
+        @if (paid)
+        {
+            <div class="rcpt-actions">
+                <button type="button" class="btn btn-primary btn-sm" onclick="window.print()">
+                    <i class="bi bi-printer" aria-hidden="true"></i> Print
                 </button>
-                <a asp-action="DownloadReceipt" asp-route-id="@Model.PaymentId" class="btn btn-outline-secondary">
-                    <i class="bi bi-download" aria-hidden="true"></i> Download PDF receipt
+                <a asp-action="DownloadReceipt" asp-route-id="@Model.PaymentId" class="btn btn-outline-secondary btn-sm">
+                    <i class="bi bi-file-earmark-pdf" aria-hidden="true"></i> PDF
                 </a>
-                <form asp-action="EmailReceipt" asp-route-id="@Model.PaymentId" method="post" class="m-0 payment-receipt-actions">
-                    <button type="submit" class="btn btn-outline-primary">
-                        <i class="bi bi-envelope" aria-hidden="true"></i> Email receipt
+                <form asp-action="EmailReceipt" asp-route-id="@Model.PaymentId" method="post">
+                    <button type="submit" class="btn btn-outline-primary btn-sm">
+                        <i class="bi bi-envelope" aria-hidden="true"></i> Email me
                     </button>
                 </form>
-            }
-            <a asp-action="MyPayments" class="btn btn-secondary payment-receipt-actions">Back to payment history</a>
-        </div>
-    </header>
-
-    <article class="card-clean payment-receipt-card">
-        <div class="payment-receipt-brand">
-            <span class="payment-receipt-mark"><i class="bi bi-heart-pulse" aria-hidden="true"></i></span>
-            <div><strong>@ClinicInfo.Name</strong><span>@ClinicInfo.Address</span></div>
-        </div>
-
-        <div class="payment-receipt-title">
-            <div>
-                <span class="payment-summary-label">Payment receipt</span>
-                <h2>@Model.ReceiptNo</h2>
             </div>
-            @if (Model.Status == PaymentStatus.Successful)
+        }
+    </div>
+
+    <article class="rcpt @(paid ? "" : "rcpt--muted")">
+        <header class="rcpt-head">
+            <span class="rcpt-logo"><i class="bi bi-heart-pulse" aria-hidden="true"></i></span>
+            <div class="rcpt-brand">
+                <strong>@ClinicInfo.Name</strong>
+                <span>@ClinicInfo.Address</span>
+            </div>
+        </header>
+
+        <section class="rcpt-hero">
+            <div class="rcpt-badge" aria-hidden="true">
+                <i class="bi @(paid ? "bi-check-lg" : "bi-info-lg")"></i>
+            </div>
+            @if (paid)
             {
-                <span class="payment-status is-paid"><i class="bi bi-check-circle-fill" aria-hidden="true"></i> Paid</span>
+                <h1>Payment successful</h1>
+                <p>@thanks We have received your payment.</p>
             }
             else
             {
-                <span class="payment-status is-cancelled">@Model.Status</span>
+                <h1>Payment @Model.Status.ToLowerInvariant()</h1>
+                <p>This payment is not currently marked as paid.</p>
             }
-        </div>
 
-        <div class="payment-receipt-amount">
-            <span>Amount paid</span>
-            <strong>RM @Model.Amount.ToString("N2")</strong>
-        </div>
+            <div class="rcpt-amount">
+                <small>Amount paid</small>
+                <strong><span>RM</span>@Model.Amount.ToString("N2")</strong>
+            </div>
 
-        <dl class="payment-receipt-details">
-            <div><dt>Invoice number</dt><dd>@Model.InvoiceNo</dd></div>
-            <div><dt>Payment date</dt><dd>@(Model.PaidAt?.ToLocalTime().ToString("dd MMM yyyy, HH:mm") ?? "-")</dd></div>
-            <div><dt>Payment method</dt><dd>@Model.PaymentMethod</dd></div>
-            <div><dt>Transaction reference</dt><dd>@(Model.TransactionRef ?? "-")</dd></div>
-            <div><dt>Visit reference</dt><dd>@Model.VisitId</dd></div>
-            <div><dt>Payment ID</dt><dd>@Model.PaymentId</dd></div>
+            <span class="rcpt-no"><i class="bi bi-receipt" aria-hidden="true"></i> @(Model.ReceiptNo ?? "-")</span>
+        </section>
+
+        <div class="rcpt-tear" aria-hidden="true"></div>
+
+        <dl class="rcpt-rows">
+            <div class="rcpt-row"><dt><i class="bi bi-person" aria-hidden="true"></i> Patient</dt><dd>@Model.PatientName</dd></div>
+            <div class="rcpt-row"><dt><i class="bi bi-file-text" aria-hidden="true"></i> Invoice number</dt><dd>@Model.InvoiceNo</dd></div>
+            <div class="rcpt-row"><dt><i class="bi bi-clipboard2-pulse" aria-hidden="true"></i> Visit reference</dt><dd class="rcpt-mono">@Model.VisitId</dd></div>
+            <div class="rcpt-row"><dt><i class="bi bi-calendar-check" aria-hidden="true"></i> Payment date</dt><dd>@paidAtText</dd></div>
+            <div class="rcpt-row">
+                <dt><i class="bi bi-wallet2" aria-hidden="true"></i> Payment method</dt>
+                <dd><span class="rcpt-chip"><i class="bi @methodIcon" aria-hidden="true"></i> @methodLabel</span></dd>
+            </div>
+            <div class="rcpt-row"><dt><i class="bi bi-hash" aria-hidden="true"></i> Transaction ref.</dt><dd class="rcpt-mono">@(Model.TransactionRef ?? "-")</dd></div>
+            <div class="rcpt-row"><dt><i class="bi bi-fingerprint" aria-hidden="true"></i> Payment ID</dt><dd class="rcpt-mono">@Model.PaymentId</dd></div>
         </dl>
 
-        <footer class="payment-receipt-footer">
-            <span>Thank you for choosing @ClinicInfo.Name.</span>
-            @if (Model.Status == PaymentStatus.Successful)
-            {
-                <a asp-action="RequestCancellation" asp-route-id="@Model.PaymentId" class="btn btn-outline-secondary payment-receipt-actions">Request cancellation</a>
-            }
+        <footer class="rcpt-foot">
+            <strong>Thank you for choosing @ClinicInfo.Name</strong>
+            Questions about this receipt? Call @ClinicInfo.Phone or email @ClinicInfo.Email.
+            <small>This is a computer-generated receipt and does not require a signature.</small>
         </footer>
     </article>
+
+    @if (paid)
+    {
+        <div class="rcpt-cancel rcpt-noprint mt-3">
+            @if (Model.CancellationStatus == LeaveStatus.Pending)
+            {
+                <div class="alert alert-warning mb-0" role="status">
+                    <strong>Cancellation request pending.</strong> <a asp-action="MyCancellationRequests">View my requests</a>.
+                    Submitted @(Model.CancellationRequestedAt?.ToLocalTime().ToString("dd MMM yyyy, HH:mm")). The clinic will review it shortly.
+                    <div class="small mt-1">Your reason: @Model.CancellationReason</div>
+                </div>
+            }
+            else if (Model.CancellationStatus == LeaveStatus.Approved)
+            {
+                <div class="alert alert-success mb-0" role="status">
+                    <strong>Cancellation request approved.</strong>
+                    This receipt stays on record. The clinic will arrange any refund with you.
+                </div>
+            }
+            else
+            {
+                if (Model.CancellationStatus == LeaveStatus.Rejected)
+                {
+                    <div class="alert alert-danger" role="status">
+                        <strong>Your previous cancellation request was rejected.</strong>
+                        @if (!string.IsNullOrWhiteSpace(Model.CancellationRejectionReason))
+                        {
+                            <div class="small mt-1">Reason: @Model.CancellationRejectionReason</div>
+                        }
+                    </div>
+                }
+                <a asp-action="RequestCancellation" asp-route-id="@Model.PaymentId" class="btn btn-outline-warning btn-sm">
+                    <i class="bi bi-x-circle" aria-hidden="true"></i> Request payment cancellation
+                </a>
+            }
+        </div>
+    }
 </div>

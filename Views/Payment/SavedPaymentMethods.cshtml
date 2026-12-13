@@ -1,0 +1,148 @@
+@model List<ClinicSystem.Models.ViewModels.PaymentVM.SavedPaymentMethodViewModel>
+
+@{
+    ViewData["Title"] = "Saved Payment Methods";
+}
+
+<div class="payment-history-page saved-methods-page">
+    <header class="page-header">
+        <div>
+            <h1>Saved Payment Methods</h1>
+            <p class="page-subtitle">Manage the cards available for future clinic payments.</p>
+        </div>
+        <a asp-action="MyPayments" class="btn btn-outline-primary">
+            <i class="bi bi-arrow-left" aria-hidden="true"></i> Payment history
+        </a>
+    </header>
+
+    <div class="alert alert-info" role="note">
+        Only the card brand, last four digits and expiry are saved. Full card numbers and security codes are never stored.
+    </div>
+
+    @if (Model.Count == 0)
+    {
+        <section class="card-clean saved-method-empty">
+            <i class="bi bi-credit-card" aria-hidden="true"></i>
+            <h2>No saved payment methods</h2>
+            <p>Choose “Save this card for future payments” during a successful demo card payment to add one.</p>
+            <a asp-action="MyPayments" class="btn btn-primary">Return to payment history</a>
+        </section>
+    }
+    else
+    {
+        <section class="saved-method-list" aria-label="Saved cards">
+            @foreach (var card in Model)
+            {
+                <article class="card-clean saved-method-card">
+                    <div class="saved-method-icon" aria-hidden="true"><i class="bi bi-credit-card-2-front"></i></div>
+                    <div class="saved-method-details">
+                        <h2>@card.CardBrand <span>ending in @card.LastFour</span></h2>
+                        <p>Expires @card.ExpiryMonth.ToString("D2")/@card.ExpiryYear</p>
+                        @if (card.IsExpired)
+                        {
+                            <span class="badge text-bg-warning">Expired</span>
+                        }
+                    </div>
+                    <form asp-action="RemoveSavedPaymentMethod" method="post" class="saved-method-remove">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@card.SavedPaymentMethodId" />
+                        <button type="submit" class="btn btn-outline-danger" aria-label="Remove @card.CardBrand card ending in @card.LastFour"
+                                data-confirm="This card will no longer be available for future payments. Your previous payments and receipts are not affected."
+                                data-confirm-title="Remove saved card?" data-confirm-ok="Remove card">
+                            <i class="bi bi-trash" aria-hidden="true"></i> Remove
+                        </button>
+                    </form>
+                </article>
+            }
+        </section>
+    }
+</div>
+
+<style>
+    .saved-method-list {
+        display: grid;
+        gap: 14px
+    }
+
+    .saved-method-card {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        padding: 18px 20px;
+        border: 1px solid #e7eeec;
+        border-radius: 14px;
+        background: #fff;
+        box-shadow: 0 3px 12px rgba(24,59,58,.045)
+    }
+
+    .saved-method-icon {
+        display: grid;
+        flex: 0 0 44px;
+        place-items: center;
+        width: 44px;
+        height: 44px;
+        border-radius: 12px;
+        background: #e8f4f1;
+        color: #16796f;
+        font-size: 1.2rem
+    }
+
+    .saved-method-details {
+        min-width: 0;
+        flex: 1
+    }
+
+        .saved-method-details h2 {
+            margin: 0;
+            color: #203a39;
+            font-size: 1rem;
+            font-weight: 700
+        }
+
+            .saved-method-details h2 span {
+                color: #718080;
+                font-weight: 500
+            }
+
+        .saved-method-details p {
+            margin: 4px 0 0;
+            color: #84908e;
+            font-size: .85rem
+        }
+
+    .saved-method-remove {
+        margin: 0
+    }
+
+    .saved-method-empty {
+        padding: 40px 20px;
+        text-align: center
+    }
+
+        .saved-method-empty > i {
+            color: #16796f;
+            font-size: 2rem
+        }
+
+        .saved-method-empty h2 {
+            margin: 12px 0 6px;
+            font-size: 1.1rem
+        }
+
+        .saved-method-empty p {
+            color: #718080
+        }
+
+    @@media (max-width: 575.98px) {
+        .saved-method-card {
+            align-items: flex-start;
+            flex-wrap: wrap;
+            padding: 15px
+        }
+
+        .saved-method-remove {
+            width: 100%;
+            margin-left: 60px
+        }
+    }
+</style>

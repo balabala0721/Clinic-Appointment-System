@@ -1,101 +1,210 @@
-﻿@model IEnumerable<ClinicSystem.Models.Entities.PaymentCancellationRequest>
+﻿@model List<ClinicSystem.Models.ViewModels.PaymentVM.PatientCancellationRequestViewModel>
 
 @{
-    ViewData["Title"] = "Payment Cancellation Requests";
-    var requests = Model.ToList();
-    var pendingCount = requests.Count(request => request.Status == LeaveStatus.Pending);
+    ViewData["Title"] = "My Cancellation Requests";
+    var pending = Model.Count(request => request.Status == LeaveStatus.Pending);
+    var approved = Model.Count(request => request.Status == LeaveStatus.Approved);
+    var rejected = Model.Count(request => request.Status == LeaveStatus.Rejected);
 }
 
-<div class="admin-cancellation-page">
-    <header class="page-header admin-cancellation-header">
+<div class="payment-history-page my-cancellations-page">
+    <header class="page-header">
         <div>
-            <span class="admin-cancellation-eyebrow"><i class="bi bi-shield-check" aria-hidden="true"></i> Payment administration</span>
-            <h1>Cancellation requests</h1>
-            <p class="page-subtitle">Review patient requests and record a clear decision.</p>
+            <h1>My Cancellation Requests</h1>
+            <p class="page-subtitle">Payment cancellation requests you have submitted and the clinic's decisions.</p>
         </div>
-        <div class="page-actions">
-            <a asp-action="Index" class="btn btn-outline-secondary"><i class="bi bi-arrow-left" aria-hidden="true"></i> Back to payments</a>
-        </div>
+        <a asp-action="MyPayments" class="btn btn-outline-primary">
+            <i class="bi bi-arrow-left" aria-hidden="true"></i> Payment history
+        </a>
     </header>
 
-    <section class="admin-cancellation-summary" aria-label="Request totals">
-        <article class="admin-cancellation-stat">
-            <span class="admin-cancellation-stat-icon"><i class="bi bi-inbox" aria-hidden="true"></i></span>
-            <div><span>Total requests</span><strong>@requests.Count</strong></div>
-        </article>
-        <article class="admin-cancellation-stat is-pending">
-            <span class="admin-cancellation-stat-icon"><i class="bi bi-hourglass-split" aria-hidden="true"></i></span>
-            <div><span>Awaiting review</span><strong>@pendingCount</strong></div>
-        </article>
-    </section>
-
-    @if (requests.Count == 0)
+    @if (Model.Count == 0)
     {
-        <section class="card-clean admin-cancellation-empty">
-            <span class="admin-cancellation-empty-icon"><i class="bi bi-check2-circle" aria-hidden="true"></i></span>
-            <h2>All caught up</h2>
-            <p>There are no payment cancellation requests to review.</p>
+        <section class="card-clean">
+            <div class="empty-state">
+                <div class="empty-icon" aria-hidden="true"><i class="bi bi-x-circle"></i></div>
+                <div class="empty-title">No cancellation requests</div>
+                <p class="empty-text">When you request a payment cancellation from a receipt, it will be listed here with its status.</p>
+                <a asp-action="MyPayments" class="btn btn-primary">Go to payment history</a>
+            </div>
         </section>
     }
     else
     {
-        <section class="admin-cancellation-list" aria-label="Cancellation requests">
-            @foreach (var request in requests)
+        <div class="cancel-summary" role="status">
+            <span class="cancel-chip cancel-pending">Pending <strong>@pending</strong></span>
+            <span class="cancel-chip cancel-approved">Approved <strong>@approved</strong></span>
+            <span class="cancel-chip cancel-rejected">Rejected <strong>@rejected</strong></span>
+        </div>
+
+        <section class="cancel-list" aria-label="Cancellation requests">
+            @foreach (var request in Model)
             {
-                var patientName = request.Payment?.Invoice?.Patient?.User?.FullName ?? "Patient unavailable";
-                var statusClass = request.Status == LeaveStatus.Pending ? "status-pending" :
-                    request.Status == LeaveStatus.Approved ? "status-approved" : "status-rejected";
+                var statusClass = request.Status == LeaveStatus.Pending ? "cancel-pending"
+                    : request.Status == LeaveStatus.Approved ? "cancel-approved" : "cancel-rejected";
+                <article class="card-clean cancel-card @statusClass-card">
+                    <div class="cancel-card-head">
+                        <div>
+                            <h2>Invoice @request.InvoiceNo</h2>
+                            <p>
+                                RM @request.Amount.ToString("N2") · @request.PaymentMethod
+                                @if (!string.IsNullOrWhiteSpace(request.ReceiptNo))
+                                {
+                                    <text> · Receipt @request.ReceiptNo</text>
+                                }
+                            </p>
+                        </div>
+                        <span class="cancel-chip @statusClass">@request.Status</span>
+                    </div>
 
-                <article class="card-clean admin-cancellation-card">
-                    <div class="admin-cancellation-card-head">
-                        <div class="admin-cancellation-patient">
-                            <span class="admin-cancellation-avatar" aria-hidden="true"><i class="bi bi-person"></i></span>
+                    <dl class="cancel-details">
+                        <div>
+                            <dt>Submitted</dt>
+                            <dd>@request.CreatedAt.ToLocalTime().ToString("dd MMM yyyy, HH:mm")</dd>
+                        </div>
+                        <div class="is-wide">
+                            <dt>Your reason</dt>
+                            <dd>@request.Reason</dd>
+                        </div>
+                        @if (request.Status != LeaveStatus.Pending)
+                        {
                             <div>
-                                <h2>@patientName</h2>
-                                <span>Requested @request.CreatedAt.ToLocalTime().ToString("dd MMM yyyy, HH:mm")</span>
+                                <dt>Reviewed</dt>
+                                <dd>@(request.ReviewedAt?.ToLocalTime().ToString("dd MMM yyyy, HH:mm") ?? "-")</dd>
                             </div>
-                        </div>
-                        <span class="status-badge @statusClass">@request.Status</span>
-                    </div>
+                        }
+                        @if (request.Status == LeaveStatus.Rejected && !string.IsNullOrWhiteSpace(request.RejectionReason))
+                        {
+                            <div class="is-wide">
+                                <dt>Clinic's reason for rejecting</dt>
+                                <dd>@request.RejectionReason</dd>
+                            </div>
+                        }
+                    </dl>
 
-                    <div class="admin-cancellation-meta">
-                        <div><span>Request ID</span><strong>@request.RequestId</strong></div>
-                        <div><span>Payment ID</span><strong>@request.PaymentId</strong></div>
-                    </div>
-
-                    <section class="admin-cancellation-reason" aria-label="Patient's reason">
-                        <span>Reason for cancellation</span>
-                        <p>@request.Reason</p>
-                    </section>
-
-                    @if (request.Status == LeaveStatus.Pending)
+                    @if (request.Status == LeaveStatus.Approved)
                     {
-                        <div class="admin-cancellation-actions">
-                            <form asp-action="ReviewCancellation" method="post">
-                                @Html.AntiForgeryToken()
-                                <input type="hidden" name="id" value="@request.RequestId" />
-                                <input type="hidden" name="decision" value="Approved" />
-                                <button type="submit" class="btn btn-success"><i class="bi bi-check-lg" aria-hidden="true"></i> Approve request</button>
-                            </form>
-                            <form asp-action="ReviewCancellation" method="post" class="admin-cancellation-reject-form">
-                                @Html.AntiForgeryToken()
-                                <input type="hidden" name="id" value="@request.RequestId" />
-                                <input type="hidden" name="decision" value="Rejected" />
-                                <label class="visually-hidden" for="rejection-@request.RequestId">Reason for rejecting this request</label>
-                                <input id="rejection-@request.RequestId" type="text" name="rejectionReason" class="form-control" placeholder="Explain why you are rejecting" required />
-                                <button type="submit" class="btn btn-outline-danger"><i class="bi bi-x-lg" aria-hidden="true"></i> Reject</button>
-                            </form>
-                        </div>
+                        <p class="cancel-note">Approved. The original receipt stays on record, and the clinic will arrange any refund with you.</p>
                     }
-                    else if (!string.IsNullOrWhiteSpace(request.RejectionReason))
+                    else if (request.Status == LeaveStatus.Pending)
                     {
-                        <section class="admin-cancellation-reason is-review-note" aria-label="Review note">
-                            <span>Rejection note</span>
-                            <p>@request.RejectionReason</p>
-                        </section>
+                        <p class="cancel-note">Waiting for the clinic to review your request.</p>
                     }
+
+                    <div class="cancel-actions">
+                        <a asp-action="PaymentDetails" asp-route-id="@request.PaymentId" class="btn btn-outline-primary btn-sm">
+                            View receipt <i class="bi bi-arrow-up-right" aria-hidden="true"></i>
+                        </a>
+                    </div>
                 </article>
             }
         </section>
     }
 </div>
+
+<style>
+    .cancel-summary {
+        display: flex;
+        flex-wrap: wrap;
+        gap: .5rem;
+        margin-bottom: 1rem;
+    }
+
+    .cancel-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: .35rem;
+        padding: .25rem .7rem;
+        border-radius: 999px;
+        font-size: .85rem;
+        font-weight: 600;
+    }
+
+    .cancel-pending {
+        background: #fff3cd;
+        color: #664d03;
+    }
+
+    .cancel-approved {
+        background: #d1e7dd;
+        color: #0f5132;
+    }
+
+    .cancel-rejected {
+        background: #f8d7da;
+        color: #842029;
+    }
+
+    .cancel-list {
+        display: grid;
+        gap: 1rem;
+    }
+
+    .cancel-card {
+        border-left: 4px solid #adb5bd;
+    }
+
+    .cancel-pending-card {
+        border-left-color: #ffc107;
+    }
+
+    .cancel-approved-card {
+        border-left-color: #198754;
+    }
+
+    .cancel-rejected-card {
+        border-left-color: #dc3545;
+    }
+
+    .cancel-card-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 1rem;
+    }
+
+        .cancel-card-head h2 {
+            font-size: 1.05rem;
+            margin: 0;
+        }
+
+        .cancel-card-head p {
+            margin: .15rem 0 0;
+            color: #6c757d;
+            font-size: .9rem;
+        }
+
+    .cancel-details {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        gap: .75rem 1.25rem;
+        margin: 1rem 0 .5rem;
+    }
+
+        .cancel-details .is-wide {
+            grid-column: 1 / -1;
+        }
+
+        .cancel-details dt {
+            font-size: .75rem;
+            text-transform: uppercase;
+            letter-spacing: .04em;
+            color: #6c757d;
+            font-weight: 600;
+        }
+
+        .cancel-details dd {
+            margin: 0;
+            overflow-wrap: anywhere;
+        }
+
+    .cancel-note {
+        margin: .25rem 0 0;
+        font-size: .9rem;
+        color: #495057;
+    }
+
+    .cancel-actions {
+        margin-top: .75rem;
+    }
+</style>
