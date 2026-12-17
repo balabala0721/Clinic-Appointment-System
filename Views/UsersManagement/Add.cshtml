@@ -69,7 +69,7 @@
             </div>
 
             <div class="col-12">
-                <label asp-for="PhotoFile" class="form-label">Update Profile Photo <span class="optional">(optional) (only accept JPG/JPEG/PNG, and up to 2 MB size)</span></label>
+                <label asp-for="PhotoFile" class="form-label">Profile Photo <span class="optional">(optional) (only accept JPG/JPEG/PNG, and up to 2 MB size)</span></label>
                 <div class="d-flex align-items-center gap-3">
                     <img id="photoPreview" class="rounded-circle border flex-shrink-0 d-none" style="width: 64px; height: 64px; object-fit: cover;" hidden />
                     <div class="photo-file-picker">
@@ -240,6 +240,24 @@
 
     <script>
         document.addEventListener("DOMContentLoaded", function () {
+            const photoInput = document.querySelector("[data-photo-input]");
+            const photoPreview = document.getElementById("photoPreview");
+            const photoFileName = document.getElementById("photoFileName");
+            photoInput?.addEventListener("change", () => {
+                if (!(photoInput instanceof HTMLInputElement) || !(photoPreview instanceof HTMLImageElement)) return;
+                const file = photoInput.files?.[0];
+                if (photoFileName) photoFileName.textContent = file?.name ?? "No file chosen";
+                if (photoPreview.src.startsWith("blob:")) URL.revokeObjectURL(photoPreview.src);
+                if (!file) {
+                    photoPreview.hidden = true;
+                    photoPreview.classList.add("d-none");
+                    return;
+                }
+                photoPreview.src = URL.createObjectURL(file);
+                photoPreview.hidden = false;
+                photoPreview.classList.remove("d-none");
+            });
+
             // Update the placeholder for ID Number based on the selected ID Type
             const idTypeSelect = document.getElementById("IdType");
             const idNumberInput = document.getElementById("IdNumber");

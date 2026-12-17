@@ -67,7 +67,7 @@
                 <label class="choice">
                     <input type="radio" name="doctor" value="@d.DoctorId" data-spec="@d.SpecialisationId"
                            data-name="@d.User.FullName" data-spec-name="@d.Specialisation?.Name" data-fee="@Ui.Money(d.ConsultationFee)" />
-                    <span class="avatar" aria-hidden="true">@Ui.Initials(d.User.FullName)</span>
+                    <img class="avatar object-fit-cover" src="@(string.IsNullOrWhiteSpace(d.User.PhotoUrl) ? "/images/UsersPhotoPlaceholder.jpg" : d.User.PhotoUrl)" alt="" aria-hidden="true" />
                     <span class="min-w-0"><span class="choice-title d-block">@d.User.FullName</span><span class="choice-sub">@d.Specialisation?.Name</span></span>
                     <span class="choice-end">@Ui.Money(d.ConsultationFee)</span>
                 </label>

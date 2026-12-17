@@ -36,7 +36,7 @@ public class AppointmentsController : Controller
         var vm = new BookPageViewModel
         {
             Specialisations = await _db.Specialisations.OrderBy(s => s.Name).AsNoTracking().ToListAsync(),
-            Doctors = await _db.Doctors.Include(d => d.Specialisation)
+            Doctors = await _db.Doctors.Include(d => d.Specialisation).Where(d => d.User.AccountStatus == Models.Account.AccountStatus.Active)
                                .OrderBy(d => d.User.FullName).AsNoTracking().ToListAsync(),
             PreselectedDoctorId = doctorId,
             PreselectedTime = time?.ToString("HH:mm"),
